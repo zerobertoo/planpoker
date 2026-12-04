@@ -104,11 +104,11 @@ describe('grouping cards on the retro canvas', () => {
     expect(
       (await ana.socket.emitWithAck('retro:group:rename', { groupId, title: 'Deploys' })).ok,
     ).toBe(true)
-    expect((await ana.socket.emitWithAck('retro:group:move', { groupId, x: 0.2, y: 2 })).ok).toBe(
+    expect((await ana.socket.emitWithAck('retro:group:move', { groupId, x: 0.1, y: 2 })).ok).toBe(
       true,
     )
     await vi.waitFor(() =>
-      expect(bia.retro?.groups[0]).toMatchObject({ title: 'Deploys', x: 0.2, y: 2 }),
+      expect(bia.retro?.groups[0]).toMatchObject({ title: 'Deploys', x: 0.1, y: 2 }),
     )
 
     expect((await ana.socket.emitWithAck('retro:group:dissolve', { groupId })).ok).toBe(true)

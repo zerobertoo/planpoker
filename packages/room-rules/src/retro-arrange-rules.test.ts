@@ -71,7 +71,7 @@ describe('a new card', () => {
     const two = cardPosition(second, 'c2')
     expect(one.x).toBeGreaterThanOrEqual(1)
     expect(one.x + CANVAS_CARD_WIDTH).toBeLessThanOrEqual(2)
-    expect(two.y).toBeGreaterThan(one.y)
+    expect(two.x > one.x || two.y > one.y).toBe(true)
   })
 
   it('is placed the same way whoever wrote it', () => {

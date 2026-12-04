@@ -8,7 +8,7 @@ import {
 export const CANVAS_KEYBOARD_STEP = 0.05
 export const CANVAS_KEYBOARD_STEP_LARGE = 0.25
 
-const MIN_LANE_PIXELS = 240
+const MIN_LANE_PIXELS = 480
 const MIN_VISIBLE_HEIGHT = 3
 const ROOM_BELOW_LOWEST_CARD = 1.5
 

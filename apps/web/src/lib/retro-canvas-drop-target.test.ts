@@ -10,7 +10,7 @@ const groups = [{ id: 'g1', x: 4, y: 1 }]
 
 describe('findDropTarget', () => {
   it('returns the loose card under the point', () => {
-    expect(findDropTarget({ x: 2.4, y: 1.3 }, 'dragged', cards, groups)).toEqual({
+    expect(findDropTarget({ x: 2.1, y: 1.1 }, 'dragged', cards, groups)).toEqual({
       kind: 'card',
       cardId: 'loose',
     })
@@ -28,6 +28,6 @@ describe('findDropTarget', () => {
   })
 
   it('never targets the dragged card itself', () => {
-    expect(findDropTarget({ x: 0.3, y: 0.3 }, 'dragged', cards, groups)).toBeNull()
+    expect(findDropTarget({ x: 0.1, y: 0.1 }, 'dragged', cards, groups)).toBeNull()
   })
 })

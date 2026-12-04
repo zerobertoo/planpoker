@@ -234,10 +234,10 @@ describe('title and position', () => {
     const before = cardOf(grouped, 'c1')
     const group = grouped.groups[0]
     if (!group) throw new Error('missing group')
-    const room = asRetro(expectOk(moveRetroGroup(grouped, 'p1', { groupId: 'g1', x: 0.2, y: 2 })))
+    const room = asRetro(expectOk(moveRetroGroup(grouped, 'p1', { groupId: 'g1', x: 0.1, y: 2 })))
     const moved = room.groups[0]
-    expect(moved).toMatchObject({ x: 0.2, y: 2 })
-    expect(cardOf(room, 'c1').x - before.x).toBeCloseTo(0.2 - group.x)
+    expect(moved).toMatchObject({ x: 0.1, y: 2 })
+    expect(cardOf(room, 'c1').x - before.x).toBeCloseTo(0.1 - group.x)
     expect(cardOf(room, 'c1').y - before.y).toBeCloseTo(2 - group.y)
     const far = asRetro(expectOk(moveRetroGroup(grouped, 'p1', { groupId: 'g1', x: 99, y: 99 })))
     for (const id of ['c1', 'c2']) {

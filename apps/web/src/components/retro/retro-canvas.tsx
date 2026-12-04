@@ -32,6 +32,7 @@ import { RetroCanvasGroup } from './retro-canvas-group.tsx'
 import { RetroCanvasToolbar } from './retro-canvas-toolbar.tsx'
 import { RetroCard } from './retro-card.tsx'
 import { RetroLiveLayer } from './retro-live-layer.tsx'
+import { RetroStickyNote } from './retro-sticky-note.tsx'
 
 interface RetroCanvasProps {
   live: ReturnType<typeof useRetroLive>
@@ -490,7 +491,7 @@ export function RetroCanvas({
             <div
               key={card.id}
               data-live-key={`card:${card.id}`}
-              className={`absolute ${holding ? 'z-30' : 'z-10'} ${
+              className={`absolute focus-within:z-30 ${holding ? 'z-30' : 'z-10'} ${
                 holding || inCarriedGroup
                   ? ''
                   : 'motion-safe:transition-[left,top] motion-safe:duration-150'
@@ -499,7 +500,7 @@ export function RetroCanvas({
                 left: place.x * unit,
                 top: place.y * unit,
                 width: CANVAS_CARD_WIDTH * unit,
-                minHeight: CANVAS_CARD_HEIGHT * unit,
+                height: CANVAS_CARD_HEIGHT * unit,
               }}
             >
               {canArrange && (
@@ -520,18 +521,17 @@ export function RetroCanvas({
                   <GripVertical className="size-3.5 rotate-90" aria-hidden="true" />
                 </button>
               )}
-              <ul className="m-0 p-0">
-                <RetroCard
-                  card={card}
-                  stage={stage}
-                  canModerate={canModerate}
-                  onEdit={onEdit}
-                  onDelete={onDelete}
-                  onPick={onPick}
-                  onSetVisibility={onSetVisibility}
-                  onSetSticker={onSetSticker}
-                />
-              </ul>
+              <RetroStickyNote
+                card={card}
+                columnIndex={columns.findIndex((column) => column.id === card.column)}
+                stage={stage}
+                canModerate={canModerate}
+                onEdit={onEdit}
+                onDelete={onDelete}
+                onPick={onPick}
+                onSetVisibility={onSetVisibility}
+                onSetSticker={onSetSticker}
+              />
               {isPartner && (
                 <p className="absolute -bottom-5 left-0 font-mono text-xs text-primary">
                   {copy.retro.canvas.group.dropHint}

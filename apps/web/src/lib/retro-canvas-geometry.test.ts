@@ -11,15 +11,15 @@ import {
 
 describe('worldSize', () => {
   it('fits the lanes to the width, so a lane is the same share of the screen at any width', () => {
-    const narrow = worldSize(3, 900)
-    const wide = worldSize(3, 1500)
-    expect(narrow.unit).toBeCloseTo(300)
-    expect(wide.unit).toBeCloseTo(500)
-    expect(wide.height).toBeCloseTo(MAX_CANVAS_HEIGHT * 500)
+    const narrow = worldSize(2, 1200)
+    const wide = worldSize(2, 2000)
+    expect(narrow.unit).toBeCloseTo(600)
+    expect(wide.unit).toBeCloseTo(1000)
+    expect(wide.height).toBeCloseTo(MAX_CANVAS_HEIGHT * 1000)
   })
 
   it('never goes below a readable lane, so a crowded board scrolls instead of squeezing', () => {
-    expect(worldSize(8, 800).unit).toBeGreaterThanOrEqual(240)
+    expect(worldSize(8, 800).unit).toBeGreaterThanOrEqual(480)
   })
 })
 
