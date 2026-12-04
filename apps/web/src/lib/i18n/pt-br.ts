@@ -149,6 +149,15 @@ export const ptBR: Copy = {
       cursorsBlockedByArranging: 'Os cursores ficam desligados enquanto todos podem arrumar',
       hideCursors: 'Esconder os outros cursores',
       showCursors: 'Mostrar os outros cursores',
+      camera: {
+        toolbar: 'Controles de zoom',
+        zoomIn: 'Aproximar',
+        zoomOut: 'Afastar',
+        resetZoom: (percent: number) => `Zoom ${percent}%, voltar para 100%`,
+        fit: 'Ajustar o quadro à tela',
+        zoomed: (percent: number) => `Zoom ${percent}%`,
+        hint: 'Ctrl e rolagem dão zoom; arraste o fundo ou segure Espaço para se mover.',
+      },
       group: {
         untitled: 'Grupo sem título',
         titleLabel: 'Título do grupo',

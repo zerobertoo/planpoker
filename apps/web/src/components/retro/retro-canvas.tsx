@@ -2,6 +2,8 @@ import {
   type BaseParticipantView,
   CANVAS_CARD_HEIGHT,
   CANVAS_CARD_WIDTH,
+  CANVAS_GROUP_HEIGHT,
+  CANVAS_GROUP_WIDTH,
   type CanvasPoint,
   clampGroupToCanvas,
   type GroupRetroCardPayload,
@@ -11,21 +13,23 @@ import {
   type RetroLiveItem,
   type RetroStickerKind,
 } from '@sprintkit/shared'
-import { GripVertical, MousePointer2 } from 'lucide-react'
+import { GripVertical } from 'lucide-react'
 import { useReducedMotion } from 'motion/react'
-import { type KeyboardEvent, type PointerEvent, useEffect, useRef, useState } from 'react'
+import { type KeyboardEvent, type PointerEvent, useEffect, useId, useRef, useState } from 'react'
+import { useCanvasCamera } from '../../hooks/use-canvas-camera.ts'
 import { useCopy } from '../../hooks/use-copy.ts'
 import type { useRetroLive } from '../../hooks/use-retro-live.ts'
+import { clampScale, ZOOM_BUTTON_STEP } from '../../lib/retro-canvas-camera.ts'
 import { type DropTarget, findDropTarget } from '../../lib/retro-canvas-drop-target.ts'
 import {
   CANVAS_KEYBOARD_STEP,
   CANVAS_KEYBOARD_STEP_LARGE,
   dragPosition,
   moveByKey,
-  visibleCanvasHeight,
   worldSize,
 } from '../../lib/retro-canvas-geometry.ts'
 import { RetroCanvasGroup } from './retro-canvas-group.tsx'
+import { RetroCanvasToolbar } from './retro-canvas-toolbar.tsx'
 import { RetroCard } from './retro-card.tsx'
 import { RetroLiveLayer } from './retro-live-layer.tsx'
 
@@ -98,7 +102,7 @@ export function RetroCanvas({
   onSetSticker,
 }: RetroCanvasProps) {
   const copy = useCopy()
-  const frameRef = useRef<HTMLFieldSetElement>(null)
+  const frameRef = useRef<HTMLDivElement>(null)
   const [frameWidth, setFrameWidth] = useState(0)
   const [carrying, setCarrying] = useState<Carrying | null>(null)
   const [keyboardCarrying, setKeyboardCarrying] = useState<Carrying | null>(null)
@@ -124,8 +128,44 @@ export function RetroCanvas({
   }, [])
 
   const laneCount = columns.length
-  const { unit, width } = worldSize(laneCount, frameWidth || 1)
-  const height = visibleCanvasHeight(cards) * unit
+  const { unit, width, height: worldHeight } = worldSize(laneCount, frameWidth || 1)
+  const hintId = useId()
+  const camera = useCanvasCamera({
+    viewportRef: frameRef,
+    worldRef,
+    world: { width, height: worldHeight },
+    contentBounds: contentBoundsInPixels,
+    reducedMotion,
+  })
+  const scale = camera.cameraRef.current.scale
+
+  function contentBoundsInPixels() {
+    const boxes = [
+      ...cards.map((card) => ({
+        x: card.x,
+        y: card.y,
+        width: CANVAS_CARD_WIDTH,
+        height: CANVAS_CARD_HEIGHT,
+      })),
+      ...groups.map((group) => ({
+        x: group.x,
+        y: group.y,
+        width: CANVAS_GROUP_WIDTH,
+        height: CANVAS_GROUP_HEIGHT,
+      })),
+    ]
+    if (boxes.length === 0) return null
+    const left = Math.min(...boxes.map((box) => box.x))
+    const top = Math.min(...boxes.map((box) => box.y))
+    const right = Math.max(...boxes.map((box) => box.x + box.width))
+    const bottom = Math.max(...boxes.map((box) => box.y + box.height))
+    return {
+      x: left * unit,
+      y: top * unit,
+      width: (right - left) * unit,
+      height: (bottom - top) * unit,
+    }
+  }
 
   const heldCard = carrying ?? keyboardCarrying
   const dropTarget: DropTarget | null = heldCard
@@ -193,7 +233,7 @@ export function RetroCanvas({
     const next = dragPosition(
       drag.origin,
       { dx: event.clientX - drag.startX, dy: event.clientY - drag.startY },
-      unit,
+      unit * scale,
       laneCount,
     )
     setCarrying({ cardId: drag.origin.cardId, ...next })
@@ -243,6 +283,12 @@ export function RetroCanvas({
     if (next) {
       event.preventDefault()
       setKeyboardCarrying({ cardId: card.id, ...next })
+      camera.panToKeepVisible({
+        x: next.x * unit,
+        y: next.y * unit,
+        width: CANVAS_CARD_WIDTH * unit,
+        height: CANVAS_CARD_HEIGHT * unit,
+      })
     }
   }
 
@@ -259,8 +305,8 @@ export function RetroCanvas({
     if (!drag || !(unit > 0)) return
     const next = clampGroupToCanvas(
       {
-        x: drag.origin.x + (event.clientX - drag.startX) / unit,
-        y: drag.origin.y + (event.clientY - drag.startY) / unit,
+        x: drag.origin.x + (event.clientX - drag.startX) / (unit * scale),
+        y: drag.origin.y + (event.clientY - drag.startY) / (unit * scale),
       },
       laneCount,
     )
@@ -289,9 +335,10 @@ export function RetroCanvas({
       return
     }
     const box = world.getBoundingClientRect()
+    // The box is already scaled and offset by the camera, so dividing by the zoom too gives lane units.
     live.sendCursor({
-      x: (event.clientX - box.left) / unit,
-      y: (event.clientY - box.top) / unit,
+      x: (event.clientX - box.left) / (unit * scale),
+      y: (event.clientY - box.top) / (unit * scale),
     })
   }
 
@@ -329,27 +376,57 @@ export function RetroCanvas({
     onMoveGroup(group.id, next.x, next.y)
   }
 
+  function handleViewportKey(event: KeyboardEvent<HTMLDivElement>) {
+    if (event.target !== event.currentTarget) return
+    if (event.key === '+' || event.key === '=') zoomWith(ZOOM_BUTTON_STEP)
+    else if (event.key === '-') zoomWith(1 / ZOOM_BUTTON_STEP)
+    else if (event.key === '0') camera.reset()
+    else if (event.key === '!' || (event.shiftKey && event.key === '1')) camera.fit()
+    else return
+    event.preventDefault()
+  }
+
+  function zoomWith(factor: number) {
+    camera.zoomBy(factor)
+    setAnnouncement(
+      copy.retro.canvas.camera.zoomed(
+        Math.round(clampScale(camera.cameraRef.current.scale * factor) * 100),
+      ),
+    )
+  }
+
   return (
-    <fieldset
+    <div
       ref={frameRef}
-      className="table-surface relative m-0 my-8 min-w-0 overflow-x-auto rounded-[2rem] border-0 p-0"
+      role="application"
+      // biome-ignore lint/a11y/noNoninteractiveTabindex: the canvas takes keyboard shortcuts (+, -, 0, Shift+1), so it must be focusable
+      tabIndex={0}
+      aria-label={copy.retro.canvas.region}
+      aria-describedby={hintId}
+      onKeyDown={handleViewportKey}
+      onPointerDown={camera.handlers.onPointerDown}
+      onPointerMove={camera.handlers.onPointerMove}
+      onPointerUp={camera.handlers.onPointerUp}
+      onPointerCancel={camera.handlers.onPointerUp}
+      className="table-surface relative m-0 my-8 h-[clamp(480px,75vh,900px)] min-w-0 touch-none overflow-hidden rounded-[2rem] border-0 p-0 focus-visible:outline-2 focus-visible:outline-primary"
     >
-      <legend className="sr-only">{copy.retro.canvas.region}</legend>
-      {cursorsActive && (
-        <button
-          type="button"
-          aria-pressed={hideCursors}
-          onClick={() => setHideCursors(!hideCursors)}
-          className="sticky left-3 z-50 float-left m-3 inline-flex min-h-8 cursor-pointer items-center gap-2 rounded-full border border-border-strong bg-surface px-3 text-xs"
-        >
-          <MousePointer2 className="size-3.5" aria-hidden="true" />
-          {hideCursors ? copy.retro.canvas.showCursors : copy.retro.canvas.hideCursors}
-        </button>
-      )}
+      <p id={hintId} className="sr-only">
+        {copy.retro.canvas.camera.hint}
+      </p>
+      <RetroCanvasToolbar
+        percent={camera.percent}
+        onZoomIn={() => zoomWith(ZOOM_BUTTON_STEP)}
+        onZoomOut={() => zoomWith(1 / ZOOM_BUTTON_STEP)}
+        onReset={camera.reset}
+        onFit={camera.fit}
+        showCursorToggle={cursorsActive}
+        cursorsHidden={hideCursors}
+        onToggleCursors={() => setHideCursors(!hideCursors)}
+      />
       <div
         ref={worldRef}
-        className="relative"
-        style={{ width, height }}
+        className="absolute top-0 left-0 origin-top-left"
+        style={{ width, height: worldHeight }}
         onPointerMove={reportCursor}
       >
         <RetroLiveLayer
@@ -456,6 +533,6 @@ export function RetroCanvas({
       <p role="status" aria-live="polite" className="sr-only">
         {announcement}
       </p>
-    </fieldset>
+    </div>
   )
 }

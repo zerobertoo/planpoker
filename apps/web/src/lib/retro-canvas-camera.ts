@@ -4,6 +4,7 @@ export const MAX_SCALE = 2
 const PAN_MARGIN = 64
 const FIT_PADDING = 32
 const WHEEL_SENSITIVITY = 0.002
+export const ZOOM_BUTTON_STEP = 1.25
 
 /** `x` and `y` are where the world origin sits on screen, in pixels. */
 export interface Camera {
