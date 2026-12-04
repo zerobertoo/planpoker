@@ -91,6 +91,8 @@ try {
   const host = await hostContext.newPage()
   const guest = await guestContext.newPage()
 
+  // The guest shows the home page from the first frame, so the right half of the GIF is never blank.
+  await guest.goto(baseUrl)
   await host.goto(baseUrl)
   await pause(1500)
   await host.getByLabel('Your name').pressSequentially('Alice', { delay: typingDelayMs })
