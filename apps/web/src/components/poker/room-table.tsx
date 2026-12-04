@@ -165,7 +165,7 @@ export function RoomTable({
   return (
     <div className="relative mx-auto h-[32.5rem] w-full max-w-[44rem]">
       <div
-        className={`table-surface absolute inset-x-[14%] inset-y-[24%] flex items-center justify-center rounded-[125px] border-8 border-background outline outline-1 ${ringClasses}`}
+        className={`table-surface absolute inset-x-[20%] inset-y-[24%] flex items-center justify-center rounded-[125px] border-8 border-background outline outline-1 ${ringClasses}`}
       >
         {center}
       </div>
