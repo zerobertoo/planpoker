@@ -6,6 +6,7 @@ import {
   deleteRetroCard,
   editRetroCard,
   pickRetroCard,
+  setRetroSong,
   setRetroStage,
 } from './retro-rules.ts'
 import { addParticipant, expectOk } from './room-fixtures.ts'
@@ -254,5 +255,30 @@ describe('retro rules in a poker room', () => {
   it('are refused with WRONG_MODE, and poker rules are refused in a retro', () => {
     const retro = buildRetro()
     expect(castVote(retro, 'p1', '5')).toEqual({ ok: false, error: 'WRONG_MODE' })
+  })
+})
+
+describe('retro song', () => {
+  const base = createRetroRoom({
+    roomId: 'r',
+    facilitatorName: 'Ana',
+    facilitatorId: 'ana',
+    facilitatorToken: 't',
+    now: 0,
+  })
+
+  it('stores a clean link and rejects a link from another site', () => {
+    const ok = setRetroSong(base, 'ana', { url: 'https://youtu.be/abc?si=x', title: 'Song' })
+    expect(ok.ok && ok.value.kind === 'retro' && ok.value.song?.url).toBe('https://youtu.be/abc')
+    expect(setRetroSong(base, 'ana', { url: 'https://evil.com/x' })).toEqual({
+      ok: false,
+      error: 'INVALID_PAYLOAD',
+    })
+  })
+
+  it('clears the song and refuses strangers', () => {
+    expect(setRetroSong(base, 'nobody', { url: null })).toEqual({ ok: false, error: 'FORBIDDEN' })
+    const cleared = setRetroSong(base, 'ana', { url: null })
+    expect(cleared.ok && cleared.value.kind === 'retro' && cleared.value.song).toBeNull()
   })
 })

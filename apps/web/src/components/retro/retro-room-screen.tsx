@@ -1,12 +1,14 @@
 import { RETRO_COLUMNS, type RetroRoomView } from '@sprintkit/shared'
-import { ArrowRight, Lock, LockOpen, Undo2, UserX } from 'lucide-react'
+import { ArrowRight, FileText, Lock, LockOpen, Undo2, UserX } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useCopy } from '../../hooks/use-copy.ts'
+import { buildRetroMarkdown } from '../../lib/retro-export.ts'
 import { useRoomStore } from '../../stores/room-store.ts'
 import { PageFooter, PageHeader } from '../poker/page-chrome.tsx'
 import { TimerDisplay, TimerPicker } from '../poker/timer-controls.tsx'
 import { Button } from '../ui/button.tsx'
 import { RetroColumnView } from './retro-column.tsx'
+import { RetroSongCard } from './retro-song-card.tsx'
 
 type CopyState = 'idle' | 'copied' | 'failed'
 
@@ -22,7 +24,9 @@ export function RetroRoomScreen({ view }: { view: RetroRoomView }) {
   const stopTimer = useRoomStore((state) => state.stopTimer)
   const removeParticipant = useRoomStore((state) => state.removeParticipant)
   const setLocked = useRoomStore((state) => state.setLocked)
+  const setRetroSong = useRoomStore((state) => state.setRetroSong)
   const [copyState, setCopyState] = useState<CopyState>('idle')
+  const [exportState, setExportState] = useState<'idle' | 'done' | 'failed'>('idle')
 
   const isFacilitator = view.viewerId === view.facilitatorId
   const connectedCount = view.participants.filter((participant) => participant.connected).length
@@ -39,6 +43,22 @@ export function RetroRoomScreen({ view }: { view: RetroRoomView }) {
       setCopyState('copied')
     } catch {
       setCopyState('failed')
+    }
+  }
+
+  async function exportMarkdown() {
+    const markdown = buildRetroMarkdown(view, {
+      title: copy.export.heading,
+      columns: copy.retro.columns,
+      anonymous: copy.retro.noAuthor,
+      wantToTalk: copy.retro.wantToTalk,
+      song: copy.export.songHeading,
+    })
+    try {
+      await navigator.clipboard.writeText(markdown)
+      setExportState('done')
+    } catch {
+      setExportState('failed')
     }
   }
 
@@ -135,6 +155,22 @@ export function RetroRoomScreen({ view }: { view: RetroRoomView }) {
               onPick={(cardId, picked) => void pickRetroCard(cardId, picked)}
             />
           ))}
+        </div>
+
+        <RetroSongCard song={view.song} onSet={(song) => void setRetroSong(song)} />
+
+        <div className="flex items-center gap-3 border-t border-border py-6">
+          <Button variant="outline" onClick={() => void exportMarkdown()}>
+            <FileText className="size-4" aria-hidden="true" />
+            {copy.export.button}
+          </Button>
+          <span className="text-[0.8125rem] text-muted-foreground" aria-live="polite">
+            {exportState === 'done'
+              ? copy.export.done
+              : exportState === 'failed'
+                ? copy.export.failed
+                : ''}
+          </span>
         </div>
 
         <section aria-labelledby="retro-people" className="border-t border-border py-6">

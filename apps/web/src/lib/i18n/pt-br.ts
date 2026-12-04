@@ -130,6 +130,27 @@ export const ptBR: Copy = {
     unlock: 'Destrancar a sala',
     lockedNote: 'Trancada: ninguém novo entra',
   },
+  song: {
+    title: 'Música da retro',
+    from: (host: string) => `Música do ${host}`,
+    open: 'Abrir em uma nova aba',
+    add: 'Adicionar uma música',
+    replace: 'Trocar a música',
+    clear: 'Remover a música',
+    linkLabel: 'Link da música',
+    hosts: 'Links do YouTube, YouTube Music e Spotify. Abre em uma nova aba e nunca toca aqui.',
+    invalidLink: 'Cole um link https do YouTube, YouTube Music ou Spotify.',
+    titleLabel: 'Título (opcional)',
+    artistLabel: 'Artista (opcional)',
+    save: 'Salvar música',
+  },
+  export: {
+    button: 'Exportar em Markdown',
+    done: 'Markdown copiado',
+    failed: 'Não foi possível copiar',
+    heading: 'Retrospectiva',
+    songHeading: 'Música',
+  },
   team: {
     createTitle: 'Rodízio de música',
     createNote:

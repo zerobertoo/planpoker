@@ -2,6 +2,7 @@ import {
   MAX_RETRO_CARD_LENGTH,
   MAX_RETRO_CARDS_PER_PARTICIPANT,
   MAX_RETRO_CARDS_PER_ROOM,
+  parseSongUrl,
   RETRO_COLUMNS,
   RETRO_STAGES,
   type RetroColumn,
@@ -49,6 +50,7 @@ export function createRetroRoom(input: CreateRetroRoomInput): RetroRoom {
     emptySince: null,
     stage: 'writing',
     cards: [],
+    song: null,
     picks: {},
   }
 }
@@ -150,6 +152,31 @@ export function setRetroStage(
   if (participantId !== room.facilitatorId) return failure('FORBIDDEN')
   if (!RETRO_STAGES.includes(stage)) return failure('INVALID_PAYLOAD')
   return { ok: true, value: { ...room, stage } }
+}
+
+// Any participant can set the song (the chosen person pastes it); the facilitator can clear or replace it.
+export function setRetroSong(
+  room: Room,
+  participantId: string,
+  input: { url: string | null; title?: string; artist?: string },
+): RuleResult<Room> {
+  if (room.kind !== 'retro') return failure('WRONG_MODE')
+  if (!room.participants[participantId]) return failure('FORBIDDEN')
+  if (input.url === null) return { ok: true, value: { ...room, song: null } }
+  const parsed = parseSongUrl(input.url)
+  if (!parsed.ok) return failure('INVALID_PAYLOAD')
+  return {
+    ok: true,
+    value: {
+      ...room,
+      song: {
+        url: parsed.url,
+        host: parsed.host,
+        title: input.title || null,
+        artist: input.artist || null,
+      },
+    },
+  }
 }
 
 // One pick per column: choosing another card in the same column replaces the previous one.

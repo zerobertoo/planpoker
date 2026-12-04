@@ -6,6 +6,7 @@ import type {
   RetroStage,
   RoomView,
   Session,
+  SetRetroSongPayload,
 } from '@sprintkit/shared'
 import { create } from 'zustand'
 import { clearSession, loadSession, saveSession } from '../lib/session-storage.ts'
@@ -44,6 +45,7 @@ interface RoomStore {
   deleteRetroCard: (cardId: string) => Promise<void>
   setRetroStage: (stage: RetroStage) => Promise<void>
   pickRetroCard: (cardId: string, picked: boolean) => Promise<void>
+  setRetroSong: (song: SetRetroSongPayload) => Promise<void>
   enterRoom: (roomId: string) => Promise<void>
   joinWithName: (name: string) => Promise<void>
   vote: (card: string | null) => Promise<void>
@@ -187,6 +189,7 @@ export const useRoomStore = create<RoomStore>((set, get) => {
     setRetroStage: (stage) => act(() => socket.emitWithAck('retro:stage:set', { stage })),
     pickRetroCard: (cardId, picked) =>
       act(() => socket.emitWithAck('retro:pick', { cardId, picked })),
+    setRetroSong: (song) => act(() => socket.emitWithAck('retro:song:set', song)),
 
     async enterRoom(roomId) {
       const current = get()

@@ -16,6 +16,11 @@ Kit open source para as cerimônias da sprint, começando pelo planning poker. C
 - O facilitador pode iniciar um cronômetro da rodada (de 30 s a 5 min). Todos veem a mesma contagem, alinhada ao relógio do servidor, e são avisados aos dez segundos e ao zerar. Ele só avisa o fim: nunca revela as cartas nem trava a votação.
 - O facilitador revela as cartas e inicia uma nova rodada.
 - Depois de revelar: distribuição dos votos, média, mediana e indicação de consenso. No baralho T-shirt aparece só a distribuição.
+- O facilitador pode trancar a sala para novas pessoas e remover (banir) alguém, por exemplo um bot ou uma pessoa desconhecida.
+- **Sala de retrospectiva**: duas colunas ("o que foi bom", "o que pode melhorar") com cartões curtos que todos veem enquanto são escritos. Cada cartão pode ser anônimo: o servidor guarda o autor só para a pessoa editar os próprios cartões e nunca o envia. Na etapa de discussão cada pessoa escolhe um cartão por coluna para falar.
+- **Música da retro**: cole um link do YouTube, YouTube Music ou Spotify e ele aparece como um cartão que abre em uma nova aba. Nada é incorporado nem tocado no app.
+- **Rodízio da música**: crie um time (um link de convite que só lê e um link de admin que edita) e sorteie quem escolhe a música. Ninguém repete até todos terem escolhido. Os times persistem em SQLite quando `DATABASE_PATH` está em um volume; as salas ficam em memória.
+- Exportar a retrospectiva em Markdown (cartões anônimos sem autor).
 - Recarregar a página ou reconectar mantém a sua identidade e o seu voto.
 - Copiar o link da sala com um clique. Colado em um chat, ele aparece como um cartão de prévia (defina `PUBLIC_URL`, veja [`docs/DEPLOY.md`](docs/DEPLOY.md)).
 - Interface em inglês e português do Brasil, escolhida pelo idioma do navegador e alterável no cabeçalho.

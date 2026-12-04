@@ -6,9 +6,14 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 First public version.
 
-The project is named SprintKit: planning poker is its first module, and a sprint retrospective is planned next (see `docs/SCRUMKIT.md`).
+The project is named SprintKit: planning poker is its first module, and a sprint retrospective is the second (see `docs/SCRUMKIT.md`).
 
 ### Added
+
+- Retrospective room with two columns, per-card anonymity, writing and discussion stages, and one pick per column.
+- Facilitator moderation: lock the room and remove (ban) a participant.
+- Teams with invite and admin secret links and a song rotation, persisted in SQLite through `DATABASE_PATH`.
+- Song card from a YouTube, YouTube Music or Spotify link, and Markdown export of a retrospective.
 
 - Rooms with a facilitator, a connected-participants list and hidden votes until the reveal.
 - Decks: Fibonacci, modified Fibonacci, powers of two, T-shirt and custom cards.
