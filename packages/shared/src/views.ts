@@ -33,6 +33,7 @@ export interface TimerView {
 interface RoomViewBase {
   id: string
   deck: Deck
+  cards: string[]
   round: number
   facilitatorId: string
   participants: ParticipantView[]

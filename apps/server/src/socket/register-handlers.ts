@@ -16,8 +16,10 @@ import {
 import {
   type Ack,
   type CreateRoomPayload,
+  CUSTOM_DECK,
   castVotePayloadSchema,
   createRoomPayloadSchema,
+  DECK_CARDS,
   type ErrorCode,
   joinRoomPayloadSchema,
   type Session,
@@ -105,6 +107,7 @@ export function registerSocketHandlers(dependencies: SocketDependencies): void {
     const room = createRoom({
       roomId: dependencies.newRoomId(),
       deck: payload.deck,
+      cards: payload.deck === CUSTOM_DECK ? (payload.customCards ?? []) : DECK_CARDS[payload.deck],
       facilitatorName: payload.name,
       facilitatorId: dependencies.newParticipantId(),
       facilitatorToken: dependencies.newToken(),

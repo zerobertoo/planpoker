@@ -16,6 +16,12 @@ export const ptBR: Copy = {
     creating: 'Criando…',
     createFailed: 'Não foi possível criar a sala. Verifique a conexão e tente de novo.',
     rateLimited: 'Muitas salas no momento. Aguarde um instante e tente de novo.',
+    customCardsLabel: 'Suas cartas',
+    customCardsPlaceholder: '3, 6, 9, 12, 18, 24, 30, 36, 48, ?',
+    customCardsHint: (min: number, max: number, length: number) =>
+      `Separe as cartas com vírgulas: de ${min} a ${max} cartas, até ${length} caracteres cada.`,
+    customCardsInvalid: (min: number, max: number, length: number) =>
+      `Informe de ${min} a ${max} cartas diferentes, com até ${length} caracteres cada e sem espaços.`,
     accessCodeLabel: 'Código de acesso',
     accessCodeRequired: 'Este servidor pede um código de acesso para criar salas.',
     accessCodeWrong: 'O código de acesso não confere.',
@@ -27,12 +33,14 @@ export const ptBR: Copy = {
     tshirt: 'Camiseta',
     'modified-fibonacci': 'Fibonacci modificado',
     'powers-of-two': 'Potências de 2',
+    custom: 'Personalizado',
   },
   deckSamples: {
     fibonacci: '1, 2, 3…',
     tshirt: 'P, M, G…',
     'modified-fibonacci': '1, 20, 100…',
     'powers-of-two': '2, 4, 8…',
+    custom: 'Suas próprias cartas',
   },
   theme: { toLight: 'Mudar para o tema claro', toDark: 'Mudar para o tema escuro' },
   language: { label: 'Idioma' },

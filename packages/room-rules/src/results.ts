@@ -1,15 +1,12 @@
-import {
-  COFFEE_CARD,
-  cardNumericValue,
-  DECK_CARDS,
-  type Deck,
-  type RoundResults,
-} from '@planpoker/shared'
+import { COFFEE_CARD, cardNumericValue, type RoundResults } from '@planpoker/shared'
 
-export function calculateResults(deck: Deck, votes: Record<string, string>): RoundResults {
+export function calculateResults(
+  cards: readonly string[],
+  votes: Record<string, string>,
+): RoundResults {
   const cast = Object.values(votes)
 
-  const distribution = DECK_CARDS[deck]
+  const distribution = cards
     .map((card) => ({ card, count: cast.filter((vote) => vote === card).length }))
     .filter((entry) => entry.count > 0)
 
