@@ -1,3 +1,6 @@
+export const RETRO_ARRANGE_MODES = ['facilitator', 'everyone'] as const
+export type RetroArrangeMode = (typeof RETRO_ARRANGE_MODES)[number]
+
 export const RETRO_STICKER_KINDS = [
   'agree',
   'important',

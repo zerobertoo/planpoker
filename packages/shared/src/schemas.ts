@@ -12,7 +12,12 @@ import {
   MIN_RETRO_COLUMNS,
   MIN_TIMER_SECONDS,
 } from './limits.ts'
-import { isValidRetroThrowPath, RETRO_STICKER_KINDS, RETRO_THROW_KINDS } from './retro-extras.ts'
+import {
+  isValidRetroThrowPath,
+  RETRO_ARRANGE_MODES,
+  RETRO_STICKER_KINDS,
+  RETRO_THROW_KINDS,
+} from './retro-extras.ts'
 import { MAX_SONG_POSITION_MS, MAX_SONG_TEXT_LENGTH, MAX_SONG_URL_LENGTH } from './song.ts'
 import { RETRO_STAGES, ROOM_KINDS } from './views.ts'
 
@@ -172,11 +177,23 @@ export const setRetroSongPayloadSchema = z.object({
   artist: z.string().trim().max(MAX_SONG_TEXT_LENGTH).optional(),
 })
 
+export const moveRetroCardPayloadSchema = z.strictObject({
+  cardId: retroCardIdSchema,
+  x: z.number().finite(),
+  y: z.number().finite(),
+})
+
+export const setRetroArrangeModePayloadSchema = z.strictObject({
+  mode: z.enum(RETRO_ARRANGE_MODES),
+})
+
 export const setRetroSongPlaybackPayloadSchema = z.object({
   playing: z.boolean(),
   positionMs: z.number().finite().min(0).max(MAX_SONG_POSITION_MS),
 })
 
+export type MoveRetroCardPayload = z.infer<typeof moveRetroCardPayloadSchema>
+export type SetRetroArrangeModePayload = z.infer<typeof setRetroArrangeModePayloadSchema>
 export type SetRetroSongPlaybackPayload = z.infer<typeof setRetroSongPlaybackPayloadSchema>
 export type SetRetroSongPayload = z.infer<typeof setRetroSongPayloadSchema>
 export type AddRetroCardPayload = z.infer<typeof addRetroCardPayloadSchema>

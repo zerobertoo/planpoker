@@ -1,0 +1,52 @@
+import {
+  CANVAS_CARD_HEIGHT,
+  CANVAS_CARD_WIDTH,
+  type CanvasPoint,
+  clampToCanvas,
+  MAX_CANVAS_HEIGHT,
+} from '@sprintkit/shared'
+
+const SPAWN_TOP = 0.1
+const SPAWN_GAP = 0.05
+
+function overlaps(first: CanvasPoint, second: CanvasPoint): boolean {
+  return (
+    Math.abs(first.x - second.x) < CANVAS_CARD_WIDTH &&
+    Math.abs(first.y - second.y) < CANVAS_CARD_HEIGHT
+  )
+}
+
+/**
+ * Where a new card appears: the first free place from the top of its lane. It only looks at the lane
+ * and at what is already placed, never at who wrote the card or when.
+ */
+export function spawnSlot(placed: CanvasPoint[], laneIndex: number): CanvasPoint {
+  const x = laneIndex + (1 - CANVAS_CARD_WIDTH) / 2
+  const lastY = MAX_CANVAS_HEIGHT - CANVAS_CARD_HEIGHT
+  for (let y = SPAWN_TOP; y <= lastY; y += CANVAS_CARD_HEIGHT + SPAWN_GAP) {
+    const candidate = { x, y }
+    if (!placed.some((card) => overlaps(card, candidate))) return candidate
+  }
+  return { x, y: lastY }
+}
+
+/**
+ * Cards follow the column they sit over when columns are reordered or removed, keeping their offset
+ * inside the lane. A card whose column is gone is only clamped into the remaining lanes.
+ */
+export function relayoutAfterColumnChange(
+  cards: CanvasPoint[],
+  previousOrder: string[],
+  nextOrder: string[],
+): CanvasPoint[] {
+  const lastLane = previousOrder.length - 1
+  return cards.map((card) => {
+    const centre = card.x + CANVAS_CARD_WIDTH / 2
+    const previousLane = Math.min(Math.max(Math.floor(centre), 0), lastLane)
+    const columnId = previousOrder[previousLane]
+    const nextLane = columnId === undefined ? -1 : nextOrder.indexOf(columnId)
+    const shifted = nextLane === -1 ? card : { x: card.x + (nextLane - previousLane), y: card.y }
+    const inside = clampToCanvas(shifted, nextOrder.length)
+    return inside.x === shifted.x && inside.y === shifted.y ? shifted : inside
+  })
+}

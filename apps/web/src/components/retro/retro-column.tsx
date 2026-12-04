@@ -29,6 +29,8 @@ interface RetroColumnProps {
   onPick: (cardId: string, picked: boolean) => void
   onSetVisibility: (cardId: string, anonymous: boolean) => void
   onSetSticker: (cardId: string, kind: RetroStickerKind, on: boolean) => void
+  // The canvas draws the cards itself, so its columns keep only the heading and the place to write.
+  composerOnly?: boolean
 }
 
 export function RetroColumnView({
@@ -45,6 +47,7 @@ export function RetroColumnView({
   onPick,
   onSetVisibility,
   onSetSticker,
+  composerOnly = false,
 }: RetroColumnProps) {
   const copy = useCopy()
   const [text, setText] = useState('')
@@ -158,7 +161,7 @@ export function RetroColumnView({
         </form>
       )}
 
-      {cards.length === 0 && othersDrafts.length === 0 ? (
+      {composerOnly ? null : cards.length === 0 && othersDrafts.length === 0 ? (
         <p className="mt-4 text-[0.8125rem] text-muted-foreground">{copy.retro.emptyColumn}</p>
       ) : (
         <ul className="m-0 mt-4 flex flex-col gap-3 p-0">

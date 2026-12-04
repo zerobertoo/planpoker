@@ -1,4 +1,5 @@
-import { Columns3, Lock, LockOpen, Settings2, Sparkles } from 'lucide-react'
+import type { RetroArrangeMode } from '@sprintkit/shared'
+import { Columns3, Lock, LockOpen, Move, Settings2, Sparkles } from 'lucide-react'
 import { useCallback, useId, useRef, useState } from 'react'
 import { useCopy } from '../../hooks/use-copy.ts'
 import { useDismissOnOutside } from '../../hooks/use-dismiss-on-outside.ts'
@@ -8,10 +9,12 @@ import { StableLabel } from '../ui/stable-label.tsx'
 interface RetroRoomMenuProps {
   locked: boolean
   throwsEnabled: boolean
+  arrangeMode: RetroArrangeMode
   canEditColumns: boolean
   editingColumns: boolean
   onToggleLocked: () => void
   onToggleThrows: () => void
+  onToggleArrangeMode: () => void
   onToggleEditingColumns: () => void
 }
 
@@ -21,10 +24,12 @@ const ITEM_CLASSES =
 export function RetroRoomMenu({
   locked,
   throwsEnabled,
+  arrangeMode,
   canEditColumns,
   editingColumns,
   onToggleLocked,
   onToggleThrows,
+  onToggleArrangeMode,
   onToggleEditingColumns,
 }: RetroRoomMenuProps) {
   const copy = useCopy()
@@ -78,6 +83,26 @@ export function RetroRoomMenu({
             <StableLabel
               labels={[copy.retro.throwsOn, copy.retro.throwsOff]}
               current={throwsEnabled ? copy.retro.throwsOn : copy.retro.throwsOff}
+            />
+          </button>
+          <button
+            type="button"
+            role="switch"
+            aria-checked={arrangeMode === 'everyone'}
+            onClick={onToggleArrangeMode}
+            className={ITEM_CLASSES}
+          >
+            <Move className="size-4 shrink-0" aria-hidden="true" />
+            <StableLabel
+              labels={[
+                copy.retro.canvas.everyoneArranges,
+                copy.retro.canvas.onlyFacilitatorArranges,
+              ]}
+              current={
+                arrangeMode === 'everyone'
+                  ? copy.retro.canvas.everyoneArranges
+                  : copy.retro.canvas.onlyFacilitatorArranges
+              }
             />
           </button>
           {canEditColumns && (

@@ -2,6 +2,7 @@ import type {
   Ack,
   Deck,
   ErrorCode,
+  RetroArrangeMode,
   RetroStage,
   RetroStickerKind,
   RetroThrowPayload,
@@ -62,6 +63,8 @@ interface RoomStore {
   pickRetroCard: (cardId: string, picked: boolean) => Promise<void>
   setRetroSong: (song: SetRetroSongPayload) => Promise<void>
   setRetroSongPlayback: (playing: boolean, positionMs: number) => Promise<void>
+  moveRetroCard: (cardId: string, x: number, y: number) => Promise<void>
+  setRetroArrangeMode: (mode: RetroArrangeMode) => Promise<void>
   enterRoom: (roomId: string) => Promise<void>
   joinWithName: (name: string) => Promise<void>
   vote: (card: string | null) => Promise<void>
@@ -232,6 +235,9 @@ export const useRoomStore = create<RoomStore>((set, get) => {
     pickRetroCard: (cardId, picked) =>
       act(() => socket.emitWithAck('retro:pick', { cardId, picked })),
     setRetroSong: (song) => act(() => socket.emitWithAck('retro:song:set', song)),
+    moveRetroCard: (cardId, x, y) =>
+      act(() => socket.emitWithAck('retro:card:move', { cardId, x, y })),
+    setRetroArrangeMode: (mode) => act(() => socket.emitWithAck('retro:arrange:set', { mode })),
     setRetroSongPlayback: (playing, positionMs) =>
       act(() => socket.emitWithAck('retro:song:playback', { playing, positionMs })),
 

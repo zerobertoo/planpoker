@@ -1,4 +1,5 @@
 import {
+  clampToCanvas,
   MAX_RETRO_CARD_LENGTH,
   MAX_RETRO_CARDS_PER_PARTICIPANT,
   MAX_RETRO_CARDS_PER_ROOM,
@@ -7,13 +8,16 @@ import {
   MAX_SONG_POSITION_MS,
   MIN_RETRO_COLUMNS,
   parseSongUrl,
+  RETRO_ARRANGE_MODES,
   RETRO_STAGES,
   RETRO_STICKER_KINDS,
+  type RetroArrangeMode,
   type RetroColumnDef,
   type RetroStage,
   type RetroStickerKind,
   youtubeVideoIdOf,
 } from '@sprintkit/shared'
+import { relayoutAfterColumnChange, spawnSlot } from './retro-canvas.ts'
 import type { Participant, RetroCard, RetroRoom, Room, RuleResult } from './types.ts'
 
 const failure = (
@@ -70,9 +74,23 @@ export function createRetroRoom(input: CreateRetroRoomInput): RetroRoom {
     cards: [],
     drafts: {},
     throwsEnabled: true,
+    arrangeMode: 'facilitator',
     song: null,
     picks: {},
   }
+}
+
+function relaidCards(
+  cards: RetroCard[],
+  previous: RetroColumnDef[],
+  next: RetroColumnDef[],
+): RetroCard[] {
+  const positions = relayoutAfterColumnChange(
+    cards,
+    previous.map(({ id }) => id),
+    next.map(({ id }) => id),
+  )
+  return cards.map((card, index) => ({ ...card, ...positions[index] }))
 }
 
 function isValidText(text: string): boolean {
@@ -152,7 +170,10 @@ export function moveRetroColumn(
   }
   const others = room.columns.filter(({ id }) => id !== columnId)
   others.splice(toIndex, 0, column)
-  return { ok: true, value: { ...room, columns: others } }
+  return {
+    ok: true,
+    value: { ...room, columns: others, cards: relaidCards(room.cards, room.columns, others) },
+  }
 }
 
 // The cards in the column and the picks on them go with it; the last column cannot be removed.
@@ -180,12 +201,14 @@ export function removeRetroColumn(
   const drafts = Object.fromEntries(
     Object.entries(room.drafts).filter(([, draft]) => draft.column !== columnId),
   )
+  const remainingColumns = room.columns.filter(({ id }) => id !== columnId)
+  const remainingCards = room.cards.filter((card) => card.column !== columnId)
   return {
     ok: true,
     value: {
       ...room,
-      columns: room.columns.filter(({ id }) => id !== columnId),
-      cards: room.cards.filter((card) => card.column !== columnId),
+      columns: remainingColumns,
+      cards: relaidCards(remainingCards, room.columns, remainingColumns),
       drafts,
       picks,
     },
@@ -225,6 +248,10 @@ export function addRetroCard(
     authorId: participantId,
     authorName: anonymous ? null : author.name,
     createdAt: input.now,
+    ...spawnSlot(
+      room.cards,
+      room.columns.findIndex(({ id }) => id === input.column),
+    ),
     stickers: [],
   }
   const { [participantId]: _consumedDraft, ...otherDrafts } = room.drafts
@@ -469,6 +496,42 @@ export function setRetroSongPlayback(
     ok: true,
     value: { ...room, song: { ...room.song, playing, positionMs, positionUpdatedAt: now } },
   }
+}
+
+// Arranging reveals nothing: the rule looks at the room's mode and the facilitator role, never at who wrote the card.
+function mayArrange(room: RetroRoom, participantId: string): boolean {
+  if (!room.participants[participantId]) return false
+  return room.arrangeMode === 'everyone' || participantId === room.facilitatorId
+}
+
+export function moveRetroCard(
+  room: Room,
+  participantId: string,
+  input: { cardId: string; x: number; y: number },
+): RuleResult<Room> {
+  if (room.kind !== 'retro') return failure('WRONG_MODE')
+  if (!mayArrange(room, participantId)) return failure('FORBIDDEN')
+  if (!Number.isFinite(input.x) || !Number.isFinite(input.y)) return failure('INVALID_PAYLOAD')
+  if (!room.cards.some(({ id }) => id === input.cardId)) return failure('INVALID_PAYLOAD')
+  const position = clampToCanvas(input, room.columns.length)
+  return {
+    ok: true,
+    value: {
+      ...room,
+      cards: room.cards.map((card) => (card.id === input.cardId ? { ...card, ...position } : card)),
+    },
+  }
+}
+
+export function setRetroArrangeMode(
+  room: Room,
+  participantId: string,
+  mode: RetroArrangeMode,
+): RuleResult<Room> {
+  if (room.kind !== 'retro') return failure('WRONG_MODE')
+  if (participantId !== room.facilitatorId) return failure('FORBIDDEN')
+  if (!RETRO_ARRANGE_MODES.includes(mode)) return failure('INVALID_PAYLOAD')
+  return { ok: true, value: { ...room, arrangeMode: mode } }
 }
 
 // One pick per column: choosing another card in the same column replaces the previous one.

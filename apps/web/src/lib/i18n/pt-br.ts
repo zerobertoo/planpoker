@@ -129,6 +129,22 @@ export const ptBR: Copy = {
     unmuteThrows: 'Reativar arremessos',
     throwsOn: 'Arremessos ligados',
     throwsOff: 'Arremessos desligados',
+    view: {
+      label: 'Visão do quadro',
+      list: 'Lista',
+      canvas: 'Canvas',
+    },
+    canvas: {
+      region: 'Canvas do quadro. Arraste um card para movê-lo, ou foque nele e use as setas.',
+      cardMoved: (text: string) => `Movido: ${text}`,
+      grabbed: (text: string) => `Pegou: ${text}. As setas movem, Enter solta, Esc cancela.`,
+      dropped: (text: string) => `Soltou: ${text}`,
+      cancelled: 'Movimento cancelado',
+      handle: (text: string) => `Mover card: ${text}`,
+      everyoneArranges: 'Todos podem arrumar',
+      onlyFacilitatorArranges: 'Só quem facilita arruma',
+      readOnlyHint: 'Só quem facilita arruma o quadro.',
+    },
     throwTooFast: 'Calma, espere um instante.',
     throwFailed: 'O arremesso não passou. Tente de novo.',
     throwAnnouncement: (authorName: string, objectName: string) =>
