@@ -6,13 +6,27 @@ SprintKit ships as one container: Fastify serves the web app, Socket.IO and `GET
 
 ## Dokploy
 
+There are two ways to deploy, and both run the same image. Pick **Docker Compose** if you use teams and the song rotation, because it already declares the volume that keeps them. Pick **Application** if you only want rooms, or if you prefer to configure the volume in the panel.
+
+### Option A: Docker Compose (recommended)
+
+1. Create a **Compose** service, connect the GitHub repository `zerobertoo/sprintkit`, branch `main`, and set the compose path to `./compose.yaml`.
+2. Under **Environment** you can leave everything unset. Set `PUBLIC_URL` and `ACCESS_CODE` if you need them (see the table below).
+3. Under **Domains** add your domain, pick the `sprintkit` service, container port `3000`, and enable HTTPS.
+4. Deploy.
+
+`compose.yaml` builds `docker/Dockerfile`, mounts the named volume `sprintkit-data` on `/data` and publishes no port on the host. Dokploy runs `docker compose -f ./compose.yaml`, which skips `compose.override.yaml`, so nothing competes for host port `3000`. Publishing it would fail with `port is already allocated`.
+
+### Option B: Application with the Dockerfile
+
 1. Create an **Application** and connect the GitHub repository `zerobertoo/sprintkit`, branch `main`.
 2. Under **Build Type** choose **Dockerfile** and set:
    - Dockerfile path: `docker/Dockerfile`
    - Docker context path: `.` (the repository root, because the build needs the whole monorepo)
-3. Under **Environment** you can leave everything unset. The defaults are `PORT=3000` and `HOST=0.0.0.0`.
-4. Under **Domains** add your domain, container port `3000`, and enable HTTPS.
-5. Deploy.
+3. Under **Advanced → Volumes** add a volume mounted on `/data`. Without it the database is created inside the container and disappears with it, so teams are lost on every deploy.
+4. Under **Environment** you can leave everything unset. The defaults are `PORT=3000` and `HOST=0.0.0.0`.
+5. Under **Domains** add your domain, container port `3000`, and enable HTTPS.
+6. Deploy.
 
 ### Things to check
 
@@ -22,17 +36,13 @@ SprintKit ships as one container: Fastify serves the web app, Socket.IO and `GET
 - **Health check.** `GET /health` answers `{"status":"ok"}`. The image already declares a Docker `HEALTHCHECK` against it.
 - **Auto deploy.** Enable it for the `main` branch if you want each merge to publish. The CI runs on every push, so a red CI is a good reason to hold a deploy.
 
-## Docker Compose
-
-`compose.yaml` at the repository root builds the image and mounts a named volume on `/data`, so teams and the song rotation survive restarts and new deploys:
+## Docker Compose on your own host
 
 ```sh
 docker compose up -d --build
 ```
 
-`compose.yaml` publishes no port on the host: it only exposes `3000` to the proxy. That is what a deploy behind Traefik needs, because the host port is often already taken (publishing it fails with `port is already allocated`). For local runs, `compose.override.yaml` is loaded automatically by `docker compose up` and publishes the port; set `SPRINTKIT_PORT` to use another one. A tool that names the file explicitly with `-f compose.yaml`, as Dokploy does, skips the override.
-
-On Dokploy you can use it too (choose **Docker Compose** instead of **Application**). Under **Domains** add your domain, pick the `sprintkit` service and container port `3000`. Or keep the Dockerfile build and add a volume mounted on `/data` under **Advanced → Volumes**. Without a volume the database is created inside the container and disappears with it.
+`docker compose up` loads `compose.yaml` and `compose.override.yaml` together. The override publishes the port, so the app answers on `http://localhost:3000`; set `SPRINTKIT_PORT` to use another host port. The named volume keeps teams and the song rotation across restarts and new deploys.
 
 To back up the teams, copy the file out of the volume while the app is idle, for example `docker compose cp sprintkit:/data/sprintkit.db ./sprintkit-backup.db`.
 
@@ -40,8 +50,10 @@ To back up the teams, copy the file out of the volume while the app is idle, for
 
 ```sh
 docker build -f docker/Dockerfile -t sprintkit .
-docker run -d --restart unless-stopped -p 3000:3000 sprintkit
+docker run -d --restart unless-stopped -p 3000:3000 -v sprintkit-data:/data sprintkit
 ```
+
+The `-v` flag is what keeps the teams; leave it out if you do not use them.
 
 Put a reverse proxy with HTTPS in front of it and forward WebSocket upgrades. For nginx, that means the `Upgrade` and `Connection` headers on the `/socket.io/` location.
 
