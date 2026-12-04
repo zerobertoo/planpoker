@@ -438,6 +438,7 @@ export function RetroCanvas({
           reducedMotion={reducedMotion}
           resolveDrag={resolveRemoteDrag}
           isHeldHere={isHeldHere}
+          zoomRef={camera.cameraRef}
         />
         {columns.map((column, index) => (
           <div
