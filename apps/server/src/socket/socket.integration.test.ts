@@ -1,3 +1,4 @@
+import { InMemoryRoomStore } from '@planpoker/room-rules'
 import type {
   Ack,
   ClientToServerEvents,
@@ -8,7 +9,6 @@ import type {
 import { io as connect, type Socket } from 'socket.io-client'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { type AppOptions, buildApp } from '../app.ts'
-import { InMemoryRoomStore } from '../rooms/index.ts'
 
 type ClientSocket = Socket<ServerToClientEvents, ClientToServerEvents>
 

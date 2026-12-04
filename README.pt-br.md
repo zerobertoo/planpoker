@@ -72,9 +72,9 @@ Para hospedar por conta própria (Dokploy ou qualquer host Docker), veja [`docs/
 apps/
   web/                React, Vite, Tailwind, Zustand
   server/
-    src/rooms/        regras puras da sala e o RoomStore
     src/socket/       handlers do Socket.IO
 packages/
+  room-rules/         regras puras da sala e o RoomStore
   shared/             tipos, eventos e schemas Zod
 docker/
 ```

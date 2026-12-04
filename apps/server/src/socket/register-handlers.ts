@@ -1,14 +1,5 @@
 import { createHash, timingSafeEqual } from 'node:crypto'
 import {
-  type Ack,
-  type CreateRoomPayload,
-  castVotePayloadSchema,
-  createRoomPayloadSchema,
-  type ErrorCode,
-  joinRoomPayloadSchema,
-  type Session,
-} from '@planpoker/shared'
-import {
   castVote,
   createRoom,
   disconnectParticipant,
@@ -17,7 +8,16 @@ import {
   type RuleResult,
   resetRound,
   revealRound,
-} from '../rooms/index.ts'
+} from '@planpoker/room-rules'
+import {
+  type Ack,
+  type CreateRoomPayload,
+  castVotePayloadSchema,
+  createRoomPayloadSchema,
+  type ErrorCode,
+  joinRoomPayloadSchema,
+  type Session,
+} from '@planpoker/shared'
 import { broadcastRoomState } from './broadcast.ts'
 import type { PokerSocket, SocketDependencies } from './types.ts'
 

@@ -193,6 +193,9 @@ importers:
       '@fastify/static':
         specifier: ^11.0.0
         version: 11.0.0
+      '@planpoker/room-rules':
+        specifier: workspace:*
+        version: link:../../packages/room-rules
       '@planpoker/shared':
         specifier: workspace:*
         version: link:../../packages/shared
@@ -264,6 +267,12 @@ importers:
       vite:
         specifier: ^8.4.1
         version: 8.4.1(@types/node@26.6.11)(jiti@2.7.0)
+
+  packages/room-rules:
+    dependencies:
+      '@planpoker/shared':
+        specifier: workspace:*
+        version: link:../shared
 
   packages/shared:
     dependencies:

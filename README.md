@@ -72,16 +72,16 @@ To host it yourself (Dokploy or any Docker host), see [`docs/DEPLOY.md`](docs/DE
 apps/
   web/                React, Vite, Tailwind, Zustand
   server/
-    src/rooms/        pure room rules and the RoomStore
     src/socket/       Socket.IO handlers
 packages/
+  room-rules/         pure room rules and the RoomStore
   shared/             types, events and Zod schemas
 docker/
 ```
 
 - The server is the source of truth. Each client receives its own filtered `RoomView`: no tokens, and no vote values before the reveal.
-- `rooms/` imports neither Fastify nor Socket.IO. Handlers only validate, call a rule, save and emit the new state.
-- `web` and `server` import from `shared`, never from each other.
+- `room-rules` imports neither Fastify nor Socket.IO. Handlers only validate, call a rule, save and emit the new state.
+- `web` and `server` import from `shared`, never from each other. `room-rules` depends only on `shared`, so the same rules can run in a browser.
 - Room state sits behind the `RoomStore` interface, so a persistent store can replace the in-memory one later.
 
 Room rules:
