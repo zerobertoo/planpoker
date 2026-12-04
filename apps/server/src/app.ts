@@ -7,7 +7,12 @@ import {
   type RoomStore,
   type TeamStore,
 } from '@sprintkit/room-rules'
-import { MAX_RETRO_DRAFT_UPDATES_PER_TEN_SECONDS } from '@sprintkit/shared'
+import {
+  MAX_RETRO_DRAFT_UPDATES_PER_TEN_SECONDS,
+  MAX_RETRO_THROWS_PER_PERSON_PER_MINUTE,
+  MAX_RETRO_THROWS_PER_ROOM_PER_MINUTE,
+  RETRO_THROW_COOLDOWN_MS,
+} from '@sprintkit/shared'
 import Fastify, { type FastifyReply } from 'fastify'
 import { Server } from 'socket.io'
 import {
@@ -45,6 +50,9 @@ export interface AppOptions {
   eventsPerTenSeconds?: number
   // Retro draft updates per socket per 10 seconds, counted apart from the other events.
   draftUpdatesPerTenSeconds?: number
+  // Retro throws per person and per room per minute.
+  personThrowsPerMinute?: number
+  roomThrowsPerMinute?: number
 }
 
 const DEFAULT_MAX_ROOMS = 1_000
@@ -98,6 +106,17 @@ export function buildApp(options: AppOptions = {}) {
       draftLimiter: new RateLimiter(
         options.draftUpdatesPerTenSeconds ?? MAX_RETRO_DRAFT_UPDATES_PER_TEN_SECONDS,
         10_000,
+        now,
+      ),
+      throwCooldownLimiter: new RateLimiter(1, RETRO_THROW_COOLDOWN_MS, now),
+      throwMinuteLimiter: new RateLimiter(
+        options.personThrowsPerMinute ?? MAX_RETRO_THROWS_PER_PERSON_PER_MINUTE,
+        60_000,
+        now,
+      ),
+      roomThrowLimiter: new RateLimiter(
+        options.roomThrowsPerMinute ?? MAX_RETRO_THROWS_PER_ROOM_PER_MINUTE,
+        60_000,
         now,
       ),
       accessCode: options.accessCode || undefined,
