@@ -11,6 +11,7 @@ import {
   editRetroCard,
   expireTimerIfDue,
   joinRoom,
+  moveRetroCard,
   moveRetroColumn,
   pickRetroCard,
   type Room,
@@ -22,6 +23,7 @@ import {
   resetRound,
   resolveRetroThrow,
   revealRound,
+  setRetroArrangeMode,
   setRetroCardVisibility,
   setRetroSong,
   setRetroSongPlayback,
@@ -49,6 +51,7 @@ import {
   editRetroCardPayloadSchema,
   joinRoomPayloadSchema,
   lockRoomPayloadSchema,
+  moveRetroCardPayloadSchema,
   moveRetroColumnPayloadSchema,
   pickRetroCardPayloadSchema,
   type RetroThrowPayload,
@@ -57,6 +60,7 @@ import {
   renameRetroColumnPayloadSchema,
   retroThrowPayloadSchema,
   type Session,
+  setRetroArrangeModePayloadSchema,
   setRetroCardVisibilityPayloadSchema,
   setRetroSongPayloadSchema,
   setRetroSongPlaybackPayloadSchema,
@@ -625,6 +629,30 @@ export function registerSocketHandlers(dependencies: SocketDependencies): void {
           if (!parsed.success) return fail('INVALID_PAYLOAD')
           return applyRule(socket, (room, participantId) =>
             setRetroSongPlayback(room, participantId, parsed.data, now()),
+          )
+        }),
+      ),
+    )
+    socket.on('retro:card:move', (payload, ack) =>
+      respond(
+        ack,
+        throttled(async () => {
+          const parsed = moveRetroCardPayloadSchema.safeParse(payload)
+          if (!parsed.success) return fail('INVALID_PAYLOAD')
+          return applyRule(socket, (room, participantId) =>
+            moveRetroCard(room, participantId, parsed.data),
+          )
+        }),
+      ),
+    )
+    socket.on('retro:arrange:set', (payload, ack) =>
+      respond(
+        ack,
+        throttled(async () => {
+          const parsed = setRetroArrangeModePayloadSchema.safeParse(payload)
+          if (!parsed.success) return fail('INVALID_PAYLOAD')
+          return applyRule(socket, (room, participantId) =>
+            setRetroArrangeMode(room, participantId, parsed.data.mode),
           )
         }),
       ),

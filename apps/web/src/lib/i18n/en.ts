@@ -125,6 +125,23 @@ export const en = {
     unmuteThrows: 'Unmute throws',
     throwsOn: 'Throws on',
     throwsOff: 'Throws off',
+    view: {
+      label: 'Board view',
+      list: 'List',
+      canvas: 'Canvas',
+    },
+    canvas: {
+      region: 'Board canvas. Drag a card to move it, or focus it and use the arrow keys.',
+      cardMoved: (text: string) => `Moved: ${text}`,
+      grabbed: (text: string) =>
+        `Picked up: ${text}. Arrow keys move it, Enter drops it, Escape cancels.`,
+      dropped: (text: string) => `Dropped: ${text}`,
+      cancelled: 'Move cancelled',
+      handle: (text: string) => `Move card: ${text}`,
+      everyoneArranges: 'Everyone can arrange',
+      onlyFacilitatorArranges: 'Only the facilitator arranges',
+      readOnlyHint: 'Only the facilitator arranges the board.',
+    },
     throwTooFast: 'Easy there, wait a moment.',
     throwFailed: 'The throw did not go through. Try again.',
     throwAnnouncement: (authorName: string, objectName: string) =>

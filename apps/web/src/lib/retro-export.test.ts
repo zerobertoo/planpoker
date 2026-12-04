@@ -33,10 +33,13 @@ function viewWith(authorName: string | null): RetroRoomView {
         pickCount: 0,
         picked: false,
         stickers: [],
+        x: 0,
+        y: 0,
       },
     ],
     drafts: [],
     throwsEnabled: true,
+    arrangeMode: 'facilitator',
     song: null,
   }
 }

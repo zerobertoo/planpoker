@@ -5,10 +5,17 @@ import { useCopy } from '../../hooks/use-copy.ts'
 import { useRetroThrows } from '../../hooks/use-retro-throws.ts'
 import { useThrowPlayback } from '../../hooks/use-throw-playback.ts'
 import { buildRetroMarkdown } from '../../lib/retro-export.ts'
+import {
+  loadRetroViewMode,
+  type RetroViewMode,
+  resolveRetroViewMode,
+  saveRetroViewMode,
+} from '../../lib/retro-view-mode.ts'
 import { useRoomStore } from '../../stores/room-store.ts'
 import { PageFooter, PageHeader } from '../poker/page-chrome.tsx'
 import { TimerDisplay, TimerPicker } from '../poker/timer-controls.tsx'
 import { Button } from '../ui/button.tsx'
+import { RetroCanvas } from './retro-canvas.tsx'
 import { RetroColumnView } from './retro-column.tsx'
 import { RetroColumnEditor } from './retro-column-editor.tsx'
 import { type ExportState, RetroExportButton } from './retro-export-button.tsx'
@@ -17,6 +24,7 @@ import { RetroRoomMenu } from './retro-room-menu.tsx'
 import { RetroSongCard } from './retro-song-card.tsx'
 import { RetroThrowLayer } from './retro-throw-layer.tsx'
 import { RetroThrowTray } from './retro-throw-tray.tsx'
+import { RetroViewToggle } from './retro-view-toggle.tsx'
 
 type CopyState = 'idle' | 'copied' | 'failed'
 
@@ -52,6 +60,8 @@ export function RetroRoomScreen({ view }: { view: RetroRoomView }) {
   const regenerateAvatar = useRoomStore((state) => state.regenerateAvatar)
   const setRetroSong = useRoomStore((state) => state.setRetroSong)
   const setRetroSongPlayback = useRoomStore((state) => state.setRetroSongPlayback)
+  const moveRetroCard = useRoomStore((state) => state.moveRetroCard)
+  const setRetroArrangeMode = useRoomStore((state) => state.setRetroArrangeMode)
   const setRetroSticker = useRoomStore((state) => state.setRetroSticker)
   const setRetroThrowsEnabled = useRoomStore((state) => state.setRetroThrowsEnabled)
   const throwRetroObject = useRoomStore((state) => state.throwRetroObject)
@@ -61,6 +71,18 @@ export function RetroRoomScreen({ view }: { view: RetroRoomView }) {
   const [exportState, setExportState] = useState<ExportState>('idle')
   const resetExportState = useCallback(() => setExportState('idle'), [])
   const [editingColumns, setEditingColumns] = useState(false)
+  const [chosenViewMode, setChosenViewMode] = useState(() => loadRetroViewMode(window.localStorage))
+  const [viewportWidth, setViewportWidth] = useState(() => window.innerWidth)
+  useEffect(() => {
+    const onResize = () => setViewportWidth(window.innerWidth)
+    window.addEventListener('resize', onResize)
+    return () => window.removeEventListener('resize', onResize)
+  }, [])
+  const viewMode = resolveRetroViewMode(chosenViewMode, viewportWidth)
+  function changeViewMode(mode: RetroViewMode) {
+    setChosenViewMode(mode)
+    saveRetroViewMode(window.localStorage, mode)
+  }
 
   const isFacilitator = view.viewerId === view.facilitatorId
   const cardCountByColumn: Record<string, number> = {}
@@ -167,6 +189,12 @@ export function RetroRoomScreen({ view }: { view: RetroRoomView }) {
                 editingColumns={editingColumns}
                 onToggleLocked={() => void setLocked(!view.locked)}
                 onToggleThrows={() => void setRetroThrowsEnabled(!view.throwsEnabled)}
+                arrangeMode={view.arrangeMode}
+                onToggleArrangeMode={() =>
+                  void setRetroArrangeMode(
+                    view.arrangeMode === 'everyone' ? 'facilitator' : 'everyone',
+                  )
+                }
                 onToggleEditingColumns={() => setEditingColumns(!editingColumns)}
               />
             </>
@@ -178,6 +206,7 @@ export function RetroRoomScreen({ view }: { view: RetroRoomView }) {
             </p>
           )}
           {view.timer && <TimerDisplay timer={view.timer} />}
+          <RetroViewToggle mode={viewMode} onChange={changeViewMode} />
         </div>
 
         <p className="mt-3 text-[0.8125rem] text-muted-foreground">
@@ -231,9 +260,26 @@ export function RetroRoomScreen({ view }: { view: RetroRoomView }) {
                 void setRetroCardVisibility(cardId, anonymous)
               }
               onSetSticker={(cardId, kind, on) => void setRetroSticker(cardId, kind, on)}
+              composerOnly={viewMode === 'canvas'}
             />
           ))}
         </div>
+
+        {viewMode === 'canvas' && (
+          <RetroCanvas
+            columns={view.columns}
+            cards={view.cards}
+            stage={view.stage}
+            canArrange={isFacilitator || view.arrangeMode === 'everyone'}
+            canModerate={isFacilitator}
+            onMove={(cardId, x, y) => void moveRetroCard(cardId, x, y)}
+            onEdit={(cardId, text) => void editRetroCard(cardId, text)}
+            onDelete={(cardId) => void deleteRetroCard(cardId)}
+            onPick={(cardId, picked) => void pickRetroCard(cardId, picked)}
+            onSetVisibility={(cardId, anonymous) => void setRetroCardVisibility(cardId, anonymous)}
+            onSetSticker={(cardId, kind, on) => void setRetroSticker(cardId, kind, on)}
+          />
+        )}
 
         <RetroSongCard
           song={view.song}
