@@ -186,7 +186,7 @@ export function RoomRoute() {
       <StatusScreen
         title={copy.status.notFoundTitle}
         note={copy.status.notFoundNote}
-        illustration="/illustrations/room-not-found.png"
+        showNotFoundIllustration
         action={
           <Link
             to="/"

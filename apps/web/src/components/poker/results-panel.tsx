@@ -2,6 +2,7 @@ import NumberFlow from '@number-flow/react'
 import type { RevealedRoomView } from '@planpoker/shared'
 import { motion, useReducedMotion } from 'motion/react'
 import { copy } from '../../lib/copy.ts'
+import { EmptyTableIllustration } from './illustrations.tsx'
 
 interface ResultsPanelProps {
   view: RevealedRoomView | null
@@ -11,13 +12,7 @@ interface ResultsPanelProps {
 function EmptyResults() {
   return (
     <div className="flex min-h-64 flex-col items-start justify-center">
-      <img
-        src="/illustrations/empty-table.png"
-        alt=""
-        width={168}
-        height={118}
-        className="mb-6 h-auto w-40"
-      />
+      <EmptyTableIllustration className="mb-6 h-auto w-40" />
       <h2 className="font-serif text-2xl leading-tight">{copy.results.emptyTitle}</h2>
       <p className="mt-2 text-[0.8125rem] text-muted-foreground">{copy.results.emptyNote}</p>
     </div>

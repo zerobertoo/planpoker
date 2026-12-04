@@ -7,7 +7,7 @@ export function NotFoundRoute() {
     <StatusScreen
       title={copy.status.pageNotFoundTitle}
       note={copy.status.pageNotFoundNote}
-      illustration="/illustrations/room-not-found.png"
+      showNotFoundIllustration
       action={
         <Link
           to="/"
