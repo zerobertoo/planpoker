@@ -3,7 +3,7 @@ import { Check, Crown, UserX, WifiOff } from 'lucide-react'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { useCopy } from '../../hooks/use-copy.ts'
 import type { Copy } from '../../lib/i18n/en.ts'
-import { avatarColorOf, initialsOf } from '../../lib/round.ts'
+import { Avatar } from '../ui/avatar.tsx'
 import { PlayingCard } from './playing-card.tsx'
 
 export type ExtremeKind = 'lowest' | 'highest' | null
@@ -117,16 +117,7 @@ export function Seat({
         </AnimatePresence>
       </div>
       <div className="relative mt-2 size-11">
-        <span
-          className="flex size-full items-center justify-center rounded-full font-mono text-xs"
-          style={{
-            background: `var(--avatar-${avatarColorOf(participant.id)})`,
-            color: 'var(--avatar-ink)',
-          }}
-          aria-hidden="true"
-        >
-          {initialsOf(participant.name)}
-        </span>
+        <Avatar seed={participant.avatarSeed} size="medium" dimmed={!participant.connected} />
         {participant.hasVoted && (
           <span className="absolute -right-1 -bottom-1 grid size-5 place-items-center rounded-full border-2 border-table bg-primary text-primary-foreground">
             <Check className="size-3" strokeWidth={3} aria-hidden="true" />
