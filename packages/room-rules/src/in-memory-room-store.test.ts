@@ -15,7 +15,8 @@ describe('InMemoryRoomStore', () => {
 
     const updated = { ...room, round: 2 }
     await store.save(updated)
-    expect((await store.get(room.id))?.round).toBe(2)
+    const stored = await store.get(room.id)
+    expect(stored?.kind === 'poker' && stored.round).toBe(2)
     expect(await store.list()).toHaveLength(1)
 
     await store.delete(room.id)

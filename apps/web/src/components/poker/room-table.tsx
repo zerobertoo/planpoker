@@ -1,4 +1,4 @@
-import type { RoomView } from '@sprintkit/shared'
+import type { PokerRoomView } from '@sprintkit/shared'
 import { Eye, Lock, LockOpen, RotateCcw, Users } from 'lucide-react'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { useCopy } from '../../hooks/use-copy.ts'
@@ -11,7 +11,7 @@ import { TimerDisplay, TimerPicker } from './timer-controls.tsx'
 const MAX_SEATS_AROUND_TABLE = 8
 
 interface RoomTableProps {
-  view: RoomView
+  view: PokerRoomView
   revealed: boolean
   countdown: number | null
   consensus: boolean

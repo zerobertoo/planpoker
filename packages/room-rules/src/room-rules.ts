@@ -11,7 +11,7 @@ import {
   EMPTY_ROOM_TTL_MS,
   FACILITATOR_ABSENCE_LIMIT_MS,
 } from './constants.ts'
-import type { Participant, Room, RuleResult } from './types.ts'
+import type { Participant, PokerRoom, Room, RuleResult } from './types.ts'
 
 export interface CreateRoomInput {
   roomId: string
@@ -31,13 +31,13 @@ export interface JoinRoomInput {
   now: number
 }
 
-export interface JoinOutcome {
-  room: Room
+export interface JoinOutcome<Kind extends Room = Room> {
+  room: Kind
   participantId: string
   token: string
 }
 
-export function createRoom(input: CreateRoomInput): Room {
+export function createRoom(input: CreateRoomInput): PokerRoom {
   const facilitator: Participant = {
     id: input.facilitatorId,
     token: input.facilitatorToken,
@@ -64,7 +64,10 @@ export function createRoom(input: CreateRoomInput): Room {
 }
 
 // A known token restores the existing identity (and its vote); anything else joins as a new participant.
-export function joinRoom(room: Room, input: JoinRoomInput): RuleResult<JoinOutcome> {
+export function joinRoom<Kind extends Room>(
+  room: Kind,
+  input: JoinRoomInput,
+): RuleResult<JoinOutcome<Kind>> {
   if (input.token && room.bannedTokens.includes(input.token)) {
     return { ok: false, error: 'BANNED' }
   }
@@ -122,7 +125,11 @@ export function joinRoom(room: Room, input: JoinRoomInput): RuleResult<JoinOutco
   }
 }
 
-export function disconnectParticipant(room: Room, participantId: string, now: number): Room {
+export function disconnectParticipant<Kind extends Room>(
+  room: Kind,
+  participantId: string,
+  now: number,
+): Kind {
   const participant = room.participants[participantId]
   if (!participant?.connected) return room
 
@@ -134,7 +141,12 @@ export function disconnectParticipant(room: Room, participantId: string, now: nu
   return { ...room, participants, emptySince: nobodyConnected ? now : room.emptySince }
 }
 
-export function castVote(room: Room, participantId: string, card: string | null): RuleResult<Room> {
+export function castVote<Kind extends Room>(
+  room: Kind,
+  participantId: string,
+  card: string | null,
+): RuleResult<Kind> {
+  if (room.kind !== 'poker') return { ok: false, error: 'WRONG_MODE' }
   if (!room.participants[participantId]) return { ok: false, error: 'FORBIDDEN' }
   if (room.phase !== 'voting') return { ok: false, error: 'INVALID_PHASE' }
 
@@ -146,14 +158,19 @@ export function castVote(room: Room, participantId: string, card: string | null)
   return { ok: true, value: { ...room, votes: { ...room.votes, [participantId]: card } } }
 }
 
-export function revealRound(room: Room, participantId: string): RuleResult<Room> {
+export function revealRound<Kind extends Room>(
+  room: Kind,
+  participantId: string,
+): RuleResult<Kind> {
+  if (room.kind !== 'poker') return { ok: false, error: 'WRONG_MODE' }
   if (participantId !== room.facilitatorId) return { ok: false, error: 'FORBIDDEN' }
   if (room.phase !== 'voting') return { ok: false, error: 'INVALID_PHASE' }
   return { ok: true, value: { ...room, phase: 'revealed', timer: null } }
 }
 
 // Allowed in any phase so the facilitator can also discard a round that is still open.
-export function resetRound(room: Room, participantId: string): RuleResult<Room> {
+export function resetRound<Kind extends Room>(room: Kind, participantId: string): RuleResult<Kind> {
+  if (room.kind !== 'poker') return { ok: false, error: 'WRONG_MODE' }
   if (participantId !== room.facilitatorId) return { ok: false, error: 'FORBIDDEN' }
   return {
     ok: true,
@@ -162,14 +179,15 @@ export function resetRound(room: Room, participantId: string): RuleResult<Room> 
 }
 
 // Restarting while one is running simply replaces it, so "5 min" can be tapped again to start over.
-export function startTimer(
-  room: Room,
+export function startTimer<Kind extends Room>(
+  room: Kind,
   participantId: string,
   seconds: number,
   now: number,
-): RuleResult<Room> {
+): RuleResult<Kind> {
   if (participantId !== room.facilitatorId) return { ok: false, error: 'FORBIDDEN' }
-  if (room.phase !== 'voting') return { ok: false, error: 'INVALID_PHASE' }
+  // A poker round only times the voting; a retrospective timer runs in either stage.
+  if (room.kind === 'poker' && room.phase !== 'voting') return { ok: false, error: 'INVALID_PHASE' }
   if (!Number.isInteger(seconds) || seconds < MIN_TIMER_SECONDS || seconds > MAX_TIMER_SECONDS) {
     return { ok: false, error: 'INVALID_PAYLOAD' }
   }
@@ -177,23 +195,23 @@ export function startTimer(
   return { ok: true, value: { ...room, timer: { durationMs, endsAt: now + durationMs } } }
 }
 
-export function stopTimer(room: Room, participantId: string): RuleResult<Room> {
+export function stopTimer<Kind extends Room>(room: Kind, participantId: string): RuleResult<Kind> {
   if (participantId !== room.facilitatorId) return { ok: false, error: 'FORBIDDEN' }
   return { ok: true, value: { ...room, timer: null } }
 }
 
 // The timer only announces the end: it never reveals or locks voting, so the facilitator stays in charge.
-export function expireTimerIfDue(room: Room, now: number): Room {
+export function expireTimerIfDue<Kind extends Room>(room: Kind, now: number): Kind {
   if (!room.timer || now < room.timer.endsAt) return room
   return { ...room, timer: null }
 }
 
 // The target must be someone present: handing the room to a person who left would leave it without a facilitator.
-export function transferFacilitator(
-  room: Room,
+export function transferFacilitator<Kind extends Room>(
+  room: Kind,
   participantId: string,
   targetId: string,
-): RuleResult<Room> {
+): RuleResult<Kind> {
   if (participantId !== room.facilitatorId) return { ok: false, error: 'FORBIDDEN' }
   const target = room.participants[targetId]
   if (!target?.connected || targetId === participantId)
@@ -202,39 +220,53 @@ export function transferFacilitator(
 }
 
 // Locking only stops newcomers: someone already in, or returning with their token, keeps their place.
-export function setRoomLocked(
-  room: Room,
+export function setRoomLocked<Kind extends Room>(
+  room: Kind,
   participantId: string,
   locked: boolean,
-): RuleResult<Room> {
+): RuleResult<Kind> {
   if (participantId !== room.facilitatorId) return { ok: false, error: 'FORBIDDEN' }
   return { ok: true, value: { ...room, locked } }
 }
 
 // The vote goes with the person, so a removed participant can no longer move the round's result.
-export function removeParticipant(
-  room: Room,
+export function removeParticipant<Kind extends Room>(
+  room: Kind,
   participantId: string,
   targetId: string,
-): RuleResult<Room> {
+): RuleResult<Kind> {
   if (participantId !== room.facilitatorId) return { ok: false, error: 'FORBIDDEN' }
   const target = room.participants[targetId]
   if (!target || targetId === participantId) return { ok: false, error: 'INVALID_PAYLOAD' }
 
   const { [targetId]: _removedParticipant, ...participants } = room.participants
-  const { [targetId]: _removedVote, ...votes } = room.votes
-  return {
-    ok: true,
-    value: {
-      ...room,
-      participants,
-      votes,
-      bannedTokens: [...room.bannedTokens, target.token],
-    },
+  const common = { participants, bannedTokens: [...room.bannedTokens, target.token] }
+
+  if (room.kind === 'poker') {
+    const { [targetId]: _removedVote, ...votes } = room.votes
+    return { ok: true, value: { ...room, ...common, votes } }
   }
+
+  // Cards and picks go with the person, so removing someone also cleans up what they posted.
+  const remainingCards = room.cards.filter((card) => card.authorId !== targetId)
+  const remainingIds = new Set(remainingCards.map(({ id }) => id))
+  const picks = Object.fromEntries(
+    Object.entries(room.picks)
+      .filter(([id]) => id !== targetId)
+      .map(([id, list]) => [id, list.filter((cardId) => remainingIds.has(cardId))]),
+  )
+  return { ok: true, value: { ...room, ...common, cards: remainingCards, picks } }
 }
 
-export function promoteFacilitatorIfAbsent(room: Room, now: number): Room {
+function hasContributed(room: Room, participantId: string): boolean {
+  if (room.kind === 'poker') return participantId in room.votes
+  return (
+    room.cards.some((card) => card.authorId === participantId) ||
+    (room.picks[participantId]?.length ?? 0) > 0
+  )
+}
+
+export function promoteFacilitatorIfAbsent<Kind extends Room>(room: Kind, now: number): Kind {
   const facilitator = room.participants[room.facilitatorId]
   if (!facilitator || facilitator.connected || facilitator.disconnectedAt === null) return room
   if (now - facilitator.disconnectedAt < FACILITATOR_ABSENCE_LIMIT_MS) return room
@@ -245,11 +277,11 @@ export function promoteFacilitatorIfAbsent(room: Room, now: number): Room {
   return successor ? { ...room, facilitatorId: successor.id } : room
 }
 
-// Keeps the facilitator and anyone who voted: removing a vote would change the round's result.
-export function pruneAbsentParticipants(room: Room, now: number): Room {
+// Keeps the facilitator and anyone who voted or posted: removing them would change the round's result.
+export function pruneAbsentParticipants<Kind extends Room>(room: Kind, now: number): Kind {
   const kept = Object.entries(room.participants).filter(([id, participant]) => {
     if (participant.connected || participant.disconnectedAt === null) return true
-    if (id === room.facilitatorId || id in room.votes) return true
+    if (id === room.facilitatorId || hasContributed(room, id)) return true
     return now - participant.disconnectedAt < ABSENT_PARTICIPANT_TTL_MS
   })
   if (kept.length === Object.keys(room.participants).length) return room

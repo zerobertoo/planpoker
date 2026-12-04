@@ -22,7 +22,7 @@ export async function runMaintenance(dependencies: SocketDependencies): Promise<
       if (isRoomExpired(room, currentTime)) {
         timers.cancel(id)
         await store.delete(id)
-        logger.info({ round: room.round }, 'Room expired')
+        logger.info({ kind: room.kind }, 'Room expired')
         return
       }
 

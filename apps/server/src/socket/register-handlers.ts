@@ -1,15 +1,21 @@
 import { createHash, timingSafeEqual } from 'node:crypto'
 import {
+  addRetroCard,
   castVote,
+  createRetroRoom,
   createRoom,
+  deleteRetroCard,
   disconnectParticipant,
+  editRetroCard,
   expireTimerIfDue,
   joinRoom,
+  pickRetroCard,
   type Room,
   type RuleResult,
   removeParticipant,
   resetRound,
   revealRound,
+  setRetroStage,
   setRoomLocked,
   startTimer,
   stopTimer,
@@ -17,16 +23,21 @@ import {
 } from '@sprintkit/room-rules'
 import {
   type Ack,
+  addRetroCardPayloadSchema,
   type CreateRoomPayload,
   CUSTOM_DECK,
   castVotePayloadSchema,
   createRoomPayloadSchema,
   DECK_CARDS,
+  deleteRetroCardPayloadSchema,
   type ErrorCode,
+  editRetroCardPayloadSchema,
   joinRoomPayloadSchema,
   lockRoomPayloadSchema,
+  pickRetroCardPayloadSchema,
   removeParticipantPayloadSchema,
   type Session,
+  setRetroStagePayloadSchema,
   startTimerPayloadSchema,
   transferFacilitatorPayloadSchema,
 } from '@sprintkit/shared'
@@ -108,18 +119,28 @@ export function registerSocketHandlers(dependencies: SocketDependencies): void {
     socket: PokerSocket,
     payload: CreateRoomPayload,
   ): Promise<Ack<Session>> {
-    const room = createRoom({
+    const identity = {
       roomId: dependencies.newRoomId(),
-      deck: payload.deck,
-      cards: payload.deck === CUSTOM_DECK ? (payload.customCards ?? []) : DECK_CARDS[payload.deck],
       facilitatorName: payload.name,
       facilitatorId: dependencies.newParticipantId(),
       facilitatorToken: dependencies.newToken(),
       now: now(),
-    })
+    }
+    const room: Room =
+      payload.kind === 'retro'
+        ? createRetroRoom(identity)
+        : createRoom({
+            ...identity,
+            // The schema guarantees a deck for every poker room.
+            deck: payload.deck ?? 'fibonacci',
+            cards:
+              payload.deck === CUSTOM_DECK
+                ? (payload.customCards ?? [])
+                : DECK_CARDS[payload.deck ?? 'fibonacci'],
+          })
     await store.save(room)
     // The room id is the secret behind the link, so logs only carry counts.
-    logger.info({ deck: room.deck, roomsAlive: (await store.list()).length }, 'Room created')
+    logger.info({ kind: room.kind, roomsAlive: (await store.list()).length }, 'Room created')
 
     const facilitator = room.participants[room.facilitatorId]
     if (!facilitator) throw new Error('Created room has no facilitator')
@@ -323,6 +344,72 @@ export function registerSocketHandlers(dependencies: SocketDependencies): void {
           if (!parsed.success) return fail('INVALID_PAYLOAD')
           return applyRule(socket, (room, participantId) =>
             transferFacilitator(room, participantId, parsed.data.participantId),
+          )
+        }),
+      ),
+    )
+    socket.on('retro:card:add', (payload, ack) =>
+      respond(
+        ack,
+        throttled(async () => {
+          const parsed = addRetroCardPayloadSchema.safeParse(payload)
+          if (!parsed.success) return fail('INVALID_PAYLOAD')
+          return applyRule(socket, (room, participantId) =>
+            addRetroCard(room, participantId, {
+              cardId: dependencies.newParticipantId(),
+              column: parsed.data.column,
+              text: parsed.data.text,
+              anonymous: parsed.data.anonymous,
+              now: now(),
+            }),
+          )
+        }),
+      ),
+    )
+    socket.on('retro:card:edit', (payload, ack) =>
+      respond(
+        ack,
+        throttled(async () => {
+          const parsed = editRetroCardPayloadSchema.safeParse(payload)
+          if (!parsed.success) return fail('INVALID_PAYLOAD')
+          return applyRule(socket, (room, participantId) =>
+            editRetroCard(room, participantId, parsed.data.cardId, parsed.data.text),
+          )
+        }),
+      ),
+    )
+    socket.on('retro:card:delete', (payload, ack) =>
+      respond(
+        ack,
+        throttled(async () => {
+          const parsed = deleteRetroCardPayloadSchema.safeParse(payload)
+          if (!parsed.success) return fail('INVALID_PAYLOAD')
+          return applyRule(socket, (room, participantId) =>
+            deleteRetroCard(room, participantId, parsed.data.cardId),
+          )
+        }),
+      ),
+    )
+    socket.on('retro:stage:set', (payload, ack) =>
+      respond(
+        ack,
+        throttled(async () => {
+          const parsed = setRetroStagePayloadSchema.safeParse(payload)
+          if (!parsed.success) return fail('INVALID_PAYLOAD')
+          return applyRule(socket, (room, participantId) =>
+            setRetroStage(room, participantId, parsed.data.stage),
+          )
+        }),
+      ),
+    )
+    socket.on('retro:pick', (payload, ack) =>
+      respond(
+        ack,
+        throttled(async () => {
+          const parsed = pickRetroCardPayloadSchema.safeParse(payload)
+          if (!parsed.success) return fail('INVALID_PAYLOAD')
+          return applyRule(socket, (room, participantId) =>
+            pickRetroCard(room, participantId, parsed.data.cardId, parsed.data.picked),
           )
         }),
       ),
