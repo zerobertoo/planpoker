@@ -205,7 +205,7 @@ export function RetroRoomScreen({ view }: { view: RetroRoomView }) {
         )}
 
         <div
-          className={`grid gap-8 py-8 ${
+          className={`table-surface relative my-8 grid gap-0 rounded-[2rem] p-6 min-[800px]:p-10 ${
             view.columns.length === 1 ? '' : 'min-[800px]:grid-cols-2'
           } ${view.columns.length > 2 ? 'min-[1200px]:grid-cols-3' : ''}`}
         >

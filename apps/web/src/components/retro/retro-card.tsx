@@ -40,8 +40,8 @@ export function RetroCard({
 
   return (
     <li
-      className={`list-none rounded-md border bg-surface p-4 ${
-        card.picked ? 'border-primary' : 'border-border-strong'
+      className={`list-none rounded-md border bg-surface p-4 shadow-small-card motion-safe:transition-transform motion-safe:hover:-translate-y-0.5 ${
+        card.picked ? 'border-primary' : 'border-border'
       }`}
     >
       {editing ? (
