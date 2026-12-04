@@ -1,3 +1,4 @@
+import { createHash, timingSafeEqual } from 'node:crypto'
 import {
   type Ack,
   type CreateRoomPayload,
@@ -22,8 +23,19 @@ import type { PokerSocket, SocketDependencies } from './types.ts'
 
 const fail = (error: ErrorCode) => ({ ok: false, error }) as const
 
+// Hashing first gives both sides the same length, which timingSafeEqual requires.
+function isAccessCodeValid(expected: string, received: string | undefined): boolean {
+  if (received === undefined) return false
+  const digest = (value: string) => createHash('sha256').update(value).digest()
+  return timingSafeEqual(digest(expected), digest(received))
+}
+
+function clientAddressOf(socket: PokerSocket): string {
+  return socket.handshake.address
+}
+
 export function registerSocketHandlers(dependencies: SocketDependencies): void {
-  const { io, store, mutex, logger, now } = dependencies
+  const { io, store, mutex, logger, now, limits } = dependencies
   // The session is only set after async work, so a second create/join on the same socket must be refused meanwhile.
   const socketsEntering = new WeakSet<PokerSocket>()
 
@@ -43,6 +55,13 @@ export function registerSocketHandlers(dependencies: SocketDependencies): void {
   async function createRoomForSocket(socket: PokerSocket, payload: unknown): Promise<Ack<Session>> {
     const parsed = createRoomPayloadSchema.safeParse(payload)
     if (!parsed.success) return fail('INVALID_PAYLOAD')
+
+    if (limits.accessCode && !isAccessCodeValid(limits.accessCode, parsed.data.accessCode)) {
+      return fail('UNAUTHORIZED')
+    }
+    if (!limits.createRoomLimiter.allow(clientAddressOf(socket))) return fail('RATE_LIMITED')
+    // Counted after the rate check on purpose: a flood must not be able to read the room total from the error.
+    if ((await store.list()).length >= limits.maxRooms) return fail('RATE_LIMITED')
 
     return enterOnce(socket, () => createAndAttach(socket, parsed.data))
   }
@@ -174,22 +193,48 @@ export function registerSocketHandlers(dependencies: SocketDependencies): void {
   }
 
   io.on('connection', (socket) => {
+    // One flooding socket must not be able to make the server broadcast without limit.
+    const throttled = <Result extends Ack<Session> | Ack>(work: () => Promise<Result>) =>
+      limits.eventLimiter.allow(socket.id) ? work : async () => fail('RATE_LIMITED')
+
     socket.on('room:create', (payload, ack) =>
-      respond(ack, () => createRoomForSocket(socket, payload)),
+      respond(
+        ack,
+        throttled(() => createRoomForSocket(socket, payload)),
+      ),
     )
-    socket.on('room:join', (payload, ack) => respond(ack, () => joinRoomForSocket(socket, payload)))
+    socket.on('room:join', (payload, ack) =>
+      respond(
+        ack,
+        throttled(() => joinRoomForSocket(socket, payload)),
+      ),
+    )
     socket.on('vote:cast', (payload, ack) =>
-      respond(ack, async () => {
-        const parsed = castVotePayloadSchema.safeParse(payload)
-        if (!parsed.success) return fail('INVALID_PAYLOAD')
-        return applyRule(socket, (room, participantId) =>
-          castVote(room, participantId, parsed.data.card),
-        )
-      }),
+      respond(
+        ack,
+        throttled(async () => {
+          const parsed = castVotePayloadSchema.safeParse(payload)
+          if (!parsed.success) return fail('INVALID_PAYLOAD')
+          return applyRule(socket, (room, participantId) =>
+            castVote(room, participantId, parsed.data.card),
+          )
+        }),
+      ),
     )
-    socket.on('round:reveal', (ack) => respond(ack, () => applyRule(socket, revealRound)))
-    socket.on('round:reset', (ack) => respond(ack, () => applyRule(socket, resetRound)))
+    socket.on('round:reveal', (ack) =>
+      respond(
+        ack,
+        throttled(() => applyRule(socket, revealRound)),
+      ),
+    )
+    socket.on('round:reset', (ack) =>
+      respond(
+        ack,
+        throttled(() => applyRule(socket, resetRound)),
+      ),
+    )
     socket.on('disconnect', () => {
+      limits.eventLimiter.forget(socket.id)
       releaseSocket(socket).catch((error: unknown) => {
         logger.error({ err: error }, 'Failed to release socket')
       })

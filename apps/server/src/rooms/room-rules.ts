@@ -4,7 +4,11 @@ import {
   MAX_NAME_LENGTH,
   MAX_PARTICIPANTS_PER_ROOM,
 } from '@planpoker/shared'
-import { EMPTY_ROOM_TTL_MS, FACILITATOR_ABSENCE_LIMIT_MS } from './constants.ts'
+import {
+  ABSENT_PARTICIPANT_TTL_MS,
+  EMPTY_ROOM_TTL_MS,
+  FACILITATOR_ABSENCE_LIMIT_MS,
+} from './constants.ts'
 import type { Participant, Room, RuleResult } from './types.ts'
 
 export interface CreateRoomInput {
@@ -150,6 +154,17 @@ export function promoteFacilitatorIfAbsent(room: Room, now: number): Room {
     .filter((participant) => participant.connected)
     .sort((first, second) => first.joinedAt - second.joinedAt)[0]
   return successor ? { ...room, facilitatorId: successor.id } : room
+}
+
+// Keeps the facilitator and anyone who voted: removing a vote would change the round's result.
+export function pruneAbsentParticipants(room: Room, now: number): Room {
+  const kept = Object.entries(room.participants).filter(([id, participant]) => {
+    if (participant.connected || participant.disconnectedAt === null) return true
+    if (id === room.facilitatorId || id in room.votes) return true
+    return now - participant.disconnectedAt < ABSENT_PARTICIPANT_TTL_MS
+  })
+  if (kept.length === Object.keys(room.participants).length) return room
+  return { ...room, participants: Object.fromEntries(kept) }
 }
 
 export function isRoomExpired(room: Room, now: number): boolean {

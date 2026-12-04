@@ -2,6 +2,14 @@ import { existsSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { buildApp } from './app.ts'
 
+function numberFromEnvironment(name: string): number | undefined {
+  const raw = process.env[name]
+  if (!raw) return undefined
+  const value = Number(raw)
+  if (!Number.isInteger(value) || value <= 0) throw new Error(`${name} must be a positive integer`)
+  return value
+}
+
 const port = Number(process.env.PORT ?? 3000)
 const host = process.env.HOST ?? '0.0.0.0'
 
@@ -12,6 +20,8 @@ const { app } = buildApp({
   logger: true,
   webRoot: existsSync(webRoot) ? webRoot : undefined,
   publicUrl: process.env.PUBLIC_URL,
+  accessCode: process.env.ACCESS_CODE,
+  maxRooms: numberFromEnvironment('MAX_ROOMS'),
 })
 
 for (const signal of ['SIGINT', 'SIGTERM'] as const) {

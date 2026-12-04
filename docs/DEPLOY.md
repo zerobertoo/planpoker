@@ -18,6 +18,7 @@ PlanPoker ships as one container: Fastify serves the web app, Socket.IO and `GET
 
 - **WebSocket.** Socket.IO falls back to long polling, but real time needs WebSocket. Traefik, which Dokploy uses, proxies it by default. If votes only update after a delay, check that no middleware in front of the app strips the `Upgrade` header.
 - **One replica only.** Room state is per process. Running two instances splits rooms between them, and a participant could reach a room that lives on the other instance. Keep the replica count at 1 until a shared store exists (planned for a later phase).
+- **Client address.** The server trusts `X-Forwarded-For` so the per-address limit on creating rooms (10 a minute) sees real clients behind the proxy. Do not expose the container directly to the internet without a proxy in front of it, or a client could forge that header.
 - **Health check.** `GET /health` answers `{"status":"ok"}`. The image already declares a Docker `HEALTHCHECK` against it.
 - **Auto deploy.** Enable it for the `main` branch if you want each merge to publish. The CI runs on every push, so a red CI is a good reason to hold a deploy.
 
@@ -37,4 +38,6 @@ Put a reverse proxy with HTTPS in front of it and forward WebSocket upgrades. Fo
 | `PORT` | `3000` | Port the server listens on |
 | `HOST` | `0.0.0.0` | Address the server binds to |
 | `PUBLIC_URL` | empty | Public origin of your deployment, for example `https://poker.example.com`. Link previews (Open Graph and Twitter) need absolute URLs, so set it if you want a card when a room link is pasted in a chat. Without it the preview image is referenced by a relative path, which most chat apps ignore |
+| `ACCESS_CODE` | empty | When set, creating a room requires this code, and the home form asks for it. Joining a room by its link stays open. Use it on an instance that should not be open to strangers |
+| `MAX_ROOMS` | `1000` | Most rooms alive at once. New rooms are refused beyond it, which protects the memory of an open instance |
 | `WEB_DIST_DIR` | the built `apps/web/dist` | Folder with the built web app. The image sets the layout, so you rarely need this |

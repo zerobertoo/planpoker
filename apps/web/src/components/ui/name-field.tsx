@@ -8,9 +8,21 @@ interface NameFieldProps {
   onChange: (value: string) => void
   placeholder?: string
   error?: string | null
+  autoComplete?: string
+  maxLength?: number
+  type?: 'text' | 'password'
 }
 
-export function NameField({ label, value, onChange, placeholder, error }: NameFieldProps) {
+export function NameField({
+  label,
+  value,
+  onChange,
+  placeholder,
+  error,
+  autoComplete = 'given-name',
+  maxLength = MAX_NAME_LENGTH,
+  type = 'text',
+}: NameFieldProps) {
   const fieldId = useId()
   const errorId = `${fieldId}-error`
 
@@ -24,8 +36,9 @@ export function NameField({ label, value, onChange, placeholder, error }: NameFi
         value={value}
         onChange={(event) => onChange(event.target.value)}
         placeholder={placeholder}
-        autoComplete="given-name"
-        maxLength={MAX_NAME_LENGTH}
+        type={type}
+        autoComplete={autoComplete}
+        maxLength={maxLength}
         aria-invalid={error ? true : undefined}
         aria-describedby={error ? errorId : undefined}
         className={`h-12 w-full rounded-md border bg-surface px-4 text-base text-foreground placeholder:text-muted-foreground ${

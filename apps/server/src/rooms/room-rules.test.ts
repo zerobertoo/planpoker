@@ -1,6 +1,10 @@
 import { MAX_NAME_LENGTH, MAX_PARTICIPANTS_PER_ROOM } from '@planpoker/shared'
 import { describe, expect, it } from 'vitest'
-import { EMPTY_ROOM_TTL_MS, FACILITATOR_ABSENCE_LIMIT_MS } from './constants.ts'
+import {
+  ABSENT_PARTICIPANT_TTL_MS,
+  EMPTY_ROOM_TTL_MS,
+  FACILITATOR_ABSENCE_LIMIT_MS,
+} from './constants.ts'
 import { addParticipant, buildRoom, expectOk } from './room-fixtures.ts'
 import {
   castVote,
@@ -8,6 +12,7 @@ import {
   isRoomExpired,
   joinRoom,
   promoteFacilitatorIfAbsent,
+  pruneAbsentParticipants,
   resetRound,
   revealRound,
 } from './room-rules.ts'
@@ -275,5 +280,40 @@ describe('isRoomExpired', () => {
 
   it('never expires a room with someone connected', () => {
     expect(isRoomExpired(buildRoom(), Number.MAX_SAFE_INTEGER)).toBe(false)
+  })
+})
+
+describe('pruneAbsentParticipants', () => {
+  const absentFor = (ms: number) => {
+    const room = addParticipant(buildRoom(), 'Bia', 'p2', 1000)
+    return { room: disconnectParticipant(room, 'p2', 5000), now: 5000 + ms }
+  }
+
+  it('drops someone who stayed away past the limit without voting', () => {
+    const { room, now } = absentFor(ABSENT_PARTICIPANT_TTL_MS)
+    expect(pruneAbsentParticipants(room, now).participants.p2).toBeUndefined()
+  })
+
+  it('keeps someone who has been away only briefly', () => {
+    const { room, now } = absentFor(ABSENT_PARTICIPANT_TTL_MS - 1)
+    expect(pruneAbsentParticipants(room, now)).toBe(room)
+  })
+
+  it('keeps an absent participant who voted, so the round result stays intact', () => {
+    const joined = addParticipant(buildRoom(), 'Bia', 'p2', 1000)
+    const voted = expectOk(castVote(joined, 'p2', '5'))
+    const gone = disconnectParticipant(voted, 'p2', 5000)
+    const later = 5000 + ABSENT_PARTICIPANT_TTL_MS
+    expect(pruneAbsentParticipants(gone, later).participants.p2).toBeDefined()
+  })
+
+  it('never drops the facilitator, even when absent', () => {
+    const room = disconnectParticipant(buildRoom(), 'p1', 1000)
+    expect(pruneAbsentParticipants(room, 1000 + ABSENT_PARTICIPANT_TTL_MS * 2)).toBe(room)
+  })
+
+  it('never drops anyone who is connected', () => {
+    const room = addParticipant(buildRoom(), 'Bia', 'p2', 1000)
+    expect(pruneAbsentParticipants(room, 1000 + ABSENT_PARTICIPANT_TTL_MS * 2)).toBe(room)
   })
 })
