@@ -5,7 +5,7 @@ import {
   type RetroLiveItem,
   retroLiveItemKey,
 } from '@sprintkit/shared'
-import { useEffect, useRef } from 'react'
+import { type RefObject, useEffect, useRef } from 'react'
 import { avatarDataUriOf } from '../../lib/avatar.ts'
 import type { RetroLiveBus } from '../../lib/retro-live-bus.ts'
 import { easeToward } from '../../lib/retro-live-sampling.ts'
@@ -24,6 +24,7 @@ interface RetroLiveLayerProps {
   reducedMotion: boolean
   resolveDrag: (item: RetroLiveItem) => LiveDragTarget | null
   isHeldHere: (itemKey: string) => boolean
+  zoomRef: RefObject<{ scale: number }>
 }
 
 interface CursorNode {
@@ -74,6 +75,7 @@ export function RetroLiveLayer({
   reducedMotion,
   resolveDrag,
   isHeldHere,
+  zoomRef,
 }: RetroLiveLayerProps) {
   const layerRef = useRef<HTMLDivElement>(null)
   const latest = useRef({ unit, participants, viewerId, showCursors, reducedMotion })
@@ -167,9 +169,12 @@ export function RetroLiveLayer({
       const elapsed = time - lastPaint
       lastPaint = time
       const { unit: scale, reducedMotion: snap } = latest.current
+      // The layer sits inside the zoomed world, so the inverse scale keeps avatars the same size on screen.
+      const zoom = zoomRef.current.scale
       for (const node of cursors.values()) {
         node.current = easeToward(node.current, node.target, elapsed, snap)
-        node.element.style.transform = `translate(${node.current.x * scale}px, ${node.current.y * scale}px)`
+        node.element.style.transformOrigin = '0 0'
+        node.element.style.transform = `translate(${node.current.x * scale}px, ${node.current.y * scale}px) scale(${1 / zoom})`
         if (time - node.movedAt > IDLE_FADE_MS) node.element.style.opacity = '0.35'
       }
       for (const node of drags.values()) {

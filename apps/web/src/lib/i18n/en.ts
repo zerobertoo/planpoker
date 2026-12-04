@@ -146,6 +146,15 @@ export const en = {
       cursorsBlockedByArranging: 'Cursors stay off while everyone can arrange',
       hideCursors: 'Hide other cursors',
       showCursors: 'Show other cursors',
+      camera: {
+        toolbar: 'Zoom controls',
+        zoomIn: 'Zoom in',
+        zoomOut: 'Zoom out',
+        resetZoom: (percent: number) => `Zoom ${percent}%, reset to 100%`,
+        fit: 'Fit the board to the screen',
+        zoomed: (percent: number) => `Zoom ${percent}%`,
+        hint: 'Ctrl and scroll to zoom, drag the background or hold Space to move around.',
+      },
       group: {
         untitled: 'Untitled group',
         titleLabel: 'Group title',
