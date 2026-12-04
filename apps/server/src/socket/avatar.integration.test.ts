@@ -14,7 +14,10 @@ class Client {
   readonly states: RoomView[] = []
   session: Session | null = null
 
-  private constructor(readonly socket: ClientSocket) {
+  readonly socket: ClientSocket
+
+  private constructor(socket: ClientSocket) {
+    this.socket = socket
     socket.on('room:state', (view) => this.states.push(view))
   }
 
