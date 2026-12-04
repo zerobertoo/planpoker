@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>PlanPoker</title>
+    <meta
+      name="description"
+      content="Planning poker de código aberto para times de desenvolvimento. Crie uma sala, compartilhe o link e estimem juntos. Sem conta, sem instalar nada. Hospede você mesmo com um contêiner."
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="PlanPoker" />
+    <meta
+      property="og:description"
+      content="Planning poker de código aberto para times de desenvolvimento. Um link, uma mesa."
+    />
+    <meta property="og:image" content="og-image.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+    <link rel="alternate" hreflang="en" href="./" />
+    <link rel="stylesheet" href="site.css" />
+  </head>
+  <body>
+    <header class="bar">
+      <a class="brand" href="pt-br.html">
+        <img src="favicon.svg" alt="" width="28" height="28" />
+        PlanPoker
+      </a>
+      <nav aria-label="Idioma">
+        <a href="./" lang="en" hreflang="en">EN</a>
+        <a href="pt-br.html" aria-current="page" lang="pt-BR">BR</a>
+      </nav>
+    </header>
+
+    <main>
+      <section class="hero">
+        <p class="eyebrow">Planning poker para times</p>
+        <h1>Estimem juntos,<br /><span>revelem juntos.</span></h1>
+        <p class="lead">
+          Crie uma sala, compartilhe o link e vote. Sem conta, sem instalar nada, sem banco de dados.
+          Os votos ficam escondidos até o facilitador revelar, e o servidor garante isso.
+        </p>
+        <div class="actions">
+          <a
+            class="button primary"
+            href="https://github.com/zerobertoo/planpoker/blob/main/README.pt-br.md#executando-com-docker"
+            >Rodar com Docker</a
+          >
+          <a class="button" href="https://github.com/zerobertoo/planpoker">Ver no GitHub</a>
+        </div>
+        <p class="note">
+          O PlanPoker é para hospedar você mesmo: não existe uma instância pública para se cadastrar.
+          Você sobe, o seu time usa.
+        </p>
+      </section>
+
+      <section aria-labelledby="demo-title">
+        <h2 id="demo-title" class="visually-hidden">Uma rodada completa</h2>
+        <img
+          class="demo"
+          src="demo.gif"
+          width="960"
+          height="540"
+          loading="lazy"
+          alt="Dois navegadores jogando uma rodada completa: entrada, voto, revelação e resultados"
+        />
+      </section>
+
+      <section aria-labelledby="features-title">
+        <h2 id="features-title">O que você leva</h2>
+        <ul class="features">
+          <li>
+            <h3>Votos escondidos de verdade</h3>
+            <p>
+              Antes da revelação o servidor nunca envia um voto a outra pessoa. Um teste de integração
+              com dois clientes prova isso.
+            </p>
+          </li>
+          <li>
+            <h3>O seu baralho</h3>
+            <p>
+              Fibonacci, Fibonacci modificado, potências de 2, camiseta, ou a sua própria sequência,
+              como 3, 6, 9, 12, 18, 24.
+            </p>
+          </li>
+          <li>
+            <h3>Cronômetro da rodada</h3>
+            <p>
+              Todos veem a mesma contagem. Ele só avisa no fim: nunca revela nem trava nada.
+            </p>
+          </li>
+          <li>
+            <h3>Bom no teclado</h3>
+            <p>As teclas numéricas escolhem as cartas, a facilitação pode ser passada adiante e o movimento respeita suas configurações.</p>
+          </li>
+          <li>
+            <h3>Inglês e português do Brasil</h3>
+            <p>A interface segue o idioma do navegador e troca no cabeçalho.</p>
+          </li>
+          <li>
+            <h3>Um contêiner só</h3>
+            <p>
+              Aplicativo web, Socket.IO e health check numa porta. As salas ficam na memória e expiram
+              sozinhas.
+            </p>
+          </li>
+        </ul>
+      </section>
+    </main>
+
+    <footer>
+      <p>
+        Código aberto sob a
+        <a href="https://github.com/zerobertoo/planpoker/blob/main/LICENSE">licença MIT</a>,
+        por José Roberto.
+      </p>
+    </footer>
+  </body>
+</html>
