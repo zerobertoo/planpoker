@@ -8,7 +8,7 @@ Planning poker open source para times de desenvolvimento. Crie uma sala, compart
 
 ## Funcionalidades
 
-- Criar uma sala informando o seu nome e o baralho (Fibonacci ou T-shirt). Quem cria é o facilitador.
+- Criar uma sala informando o seu nome e o baralho (Fibonacci, Fibonacci modificado, potências de 2 ou camiseta). Quem cria é o facilitador. O formulário lembra o último nome e baralho usados.
 - Entrar pelo link informando apenas o nome.
 - Ver quem está na sala, quem está conectado e quem já votou.
 - Votar e trocar o voto enquanto a rodada está aberta.

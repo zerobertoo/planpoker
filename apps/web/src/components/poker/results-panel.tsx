@@ -1,5 +1,5 @@
 import NumberFlow from '@number-flow/react'
-import type { RevealedRoomView } from '@planpoker/shared'
+import { deckIsNumeric, type RevealedRoomView } from '@planpoker/shared'
 import { motion, useReducedMotion } from 'motion/react'
 import { useCopy, useLanguage } from '../../hooks/use-copy.ts'
 import { EmptyTableIllustration } from './illustrations.tsx'
@@ -75,7 +75,7 @@ export function ResultsPanel({ view, revealed }: ResultsPanelProps) {
                 ? copy.results.consensusDetail
                 : copy.results.divergenceDetail}
             </p>
-            {view.deck === 'fibonacci' && (
+            {deckIsNumeric(view.deck) && (
               <div className="mt-6 grid grid-cols-2 gap-4 border-t border-border pt-4">
                 <Stat label={copy.results.average} value={view.results.average} />
                 <Stat label={copy.results.median} value={view.results.median} />

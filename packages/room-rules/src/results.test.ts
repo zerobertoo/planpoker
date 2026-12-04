@@ -29,6 +29,18 @@ describe('calculateResults', () => {
     expect(results.median).toBeNull()
   })
 
+  it('counts the half card as 0.5 in the modified Fibonacci deck', () => {
+    const results = calculateResults('modified-fibonacci', { a: '½', b: '1', c: '3' })
+    expect(results.average).toBeCloseTo(1.5)
+    expect(results.median).toBe(1)
+  })
+
+  it('averages the powers of two like any numeric deck', () => {
+    const results = calculateResults('powers-of-two', { a: '2', b: '8', c: '?' })
+    expect(results.average).toBe(5)
+    expect(results.median).toBe(5)
+  })
+
   it('shows only the distribution for T-shirt', () => {
     const results = calculateResults('tshirt', { a: 'M', b: 'L', c: 'M' })
     expect(results.average).toBeNull()
