@@ -1,4 +1,4 @@
-# ScrumKit: from planning poker to a sprint kit
+# SprintKit: from planning poker to a sprint kit
 
 Status: **mapping only, nothing is implemented.** This document records what was decided with the maintainer and what is proposed. Where it conflicts with `docs/PRD.md` or `PRODUCT.md`, the conflict is flagged in its own section; neither file is edited here.
 
@@ -152,8 +152,8 @@ Facts to treat with care:
 1. **Use `node:sqlite`**, built into Node 26.14 (`DatabaseSync`). A short script run during the research opened a database, created a table, inserted and selected with no flag and no warning. This avoids `better-sqlite3`, a native module that has to build on Alpine and in CI.
 2. **No Drizzle and no Litestream in this slice.** Plain prepared SQL, migrations tracked with `PRAGMA user_version`, backup by copying the file or `VACUUM INTO`.
 3. **A separate repository, not `RoomStore`.** `TeamStore` is an interface in `room-rules`, with `SqliteTeamStore` in `apps/server/src/db/` and an in-memory one for tests.
-4. **Docker**: a `DATABASE_PATH` variable (for example `/data/scrumkit.db`), a `VOLUME /data` owned by `node`, and a named volume in the run command and compose. CI does not change, because `node:sqlite` is built in; tests use `:memory:` or a temporary file.
-5. **Stability to confirm** when building: `node:sqlite` is used here without a flag on Node 26.14, but the Node documentation should be checked for its stability status before the first release that depends on it.
+4. **Docker**: a `DATABASE_PATH` variable (for example `/data/sprintkit.db`), a `VOLUME /data` owned by `node`, and a named volume in the run command and compose. CI does not change, because `node:sqlite` is built in; tests use `:memory:` or a temporary file.
+5. **Stability**: the Node documentation lists `node:sqlite` as Stability 1.2, release candidate, since v25.7.0, and it needs no flag (read from the official page; the last 16 KB of the page were not read). It is not yet "stable", so the repository is isolated behind the `TeamStore` interface and a change of engine would not touch the rules.
 6. **Without the volume**, the server still works; rooms are ephemeral as before and only the rotation is lost on restart. The README says so.
 
 ## 7. Teams, access and moderation
@@ -187,7 +187,7 @@ Removal and locking move into the shared core, so they also apply to the poker. 
 1. A person is identified by their **normalized name inside the team** (trimmed, case-insensitive). Without login there is nothing stronger.
 2. The pool for a draw is the participants **present** in the room.
 3. A cycle holds the names that already chose. When no present participant is left unchosen, a new cycle starts, and **the last chooser of the previous cycle is excluded from the first draw of the new one** (except in a team of one).
-4. A person who joins in the middle is simply part of the pool; one who leaves is not. *(my call)* The known weakness: if the people absent for a retro have not chosen yet, the cycle can roll over before they do. A roster of names seen by the team would fix it, and is left for later.
+4. A person who joins in the middle is simply part of the pool; one who leaves is not. *(my call)* The team keeps a **roster** of the normalized names it has seen. A cycle only rolls over when every name on the roster has chosen, so someone absent from one retro keeps their turn for the next one. The admin can remove a name from the roster (for example, someone who left the team), and a new name joins the current cycle. In a draw, only present roster members are candidates.
 5. The PO can choose a person manually instead of drawing; a manual choice also counts in the cycle.
 6. The draw and the rotation are a **pure function in `room-rules`**, covered by unit tests with no database.
 7. Only names and the order of choice are stored. The rotation is never shown as a ranking.
@@ -198,21 +198,23 @@ The server stores the author of every card, so people can edit and delete their 
 
 ## 8. Name and identity
 
-**Decided: rename to `scrumkit`, before the v0.1.0 tag.** The poker then ships already named ScrumKit, as a module ("ScrumKit Poker"), and the changelog does not need to explain a rename.
+**Decided: rename to `sprintkit`, before the v0.1.0 tag.** The poker then ships already named SprintKit, as a module ("SprintKit Poker"), and the changelog does not need to explain a rename.
 
 Research results (read-only):
 
-1. `zerobertoo/scrumkit` is free on GitHub and the npm package name `scrumkit` is free.
-2. No npm scope needs to be registered. The `@scrumkit/*` packages are internal workspace names and are not published; a scope only matters if packages are ever published to npm.
-3. **Trademark was not checked on the web.** The research suspects that small tools already use the name. The word "scrum" itself is the name of an open framework (the Scrum Guide is under Creative Commons), and the known trademarks are around certifications and courses, but this was not verified and is not legal advice. The maintainer searches Google and INPI for an existing product called ScrumKit; if one exists, `sprintdeck` is the fallback.
-4. Domains do not matter, since the maintainer uses their own.
-5. Runner-up was `sprintdeck`. `ritual` was rejected (npm name taken, well-known brand) and `retropoker` (too narrow).
+1. **`scrumkit` was dropped after a web search.** Two products with that exact name already cover the same ground: `scrumkit.dev` (retros and planning poker, in development, license not stated) and a free planning poker plus retro board at `aiocean.io/products/scrumkit`. Using it would confuse users and invite a naming dispute.
+2. **`sprintdeck` was dropped too.** At least two products already use it (`sprintdeck.jadev-corp.com`, a planning poker and picker wheel, and `SprintDeck_V2` on GitHub, a ceremonies hub), plus several small repositories.
+3. **`sprintkit` is the chosen name** *(my call)*. A search for planning poker and retro tools found no product with that name. On GitHub there is no `zerobertoo/sprintkit`, and the existing `sprintkit` repositories are unrelated (a Python client for Sprint's network APIs, a Claude Code plugin and empty repositories). The npm package name is free. It keeps the "kit" idea and says "sprint" without using the word "scrum", which also avoids any doubt about that word.
+4. Also free on GitHub and npm: `sprintroom` and `scrumroom`, but a "sprintroom" tool for Windows already exists, so they were not chosen.
+5. No npm scope needs to be registered. The `@sprintkit/*` packages are internal workspace names and are not published.
+6. **Not verified**: official trademark registries (USPTO, INPI) were not searched. The search above is a web search, not legal advice. The word "scrum" is the name of an open framework and the Scrum Guide is under Creative Commons; the trademarks found cover certifications and courses (for example Scrum Alliance and Scrum.org marks), not the bare word. Avoiding the word altogether removes that question.
+7. Domains do not matter, since the maintainer uses their own. `ritual` (npm name taken, well-known brand) and `retropoker` (too narrow) were rejected earlier.
 
 What changes (about 130 occurrences in 61 files, plus the lockfile):
 
 | Front | What changes | Who |
 | --- | --- | --- |
-| GitHub repository | `zerobertoo/planpoker` becomes `zerobertoo/scrumkit`. The repository redirects web, git and API. **GitHub Pages does not redirect**, so the landing answers at the new address and the old one gives 404. The repository homepage needs updating. | The maintainer: `! gh repo rename scrumkit`. A remote action, not run by the assistant. |
+| GitHub repository | `zerobertoo/planpoker` becomes `zerobertoo/sprintkit`. The repository redirects web, git and API. **GitHub Pages does not redirect**, so the landing answers at the new address and the old one gives 404. The repository homepage needs updating. | The maintainer: `! gh repo rename sprintkit`. A remote action, not run by the assistant. |
 | Social preview | Regenerate the image (`scripts/render-social-preview.mjs`, `og-image.png`) with the new name and wordmark, then upload it again in the repository settings. Images already cached by social networks keep the old name for a while. | The assistant generates the files; the maintainer uploads. |
 | References to "planpoker" | Packages `@planpoker/*` (about 55, including `--filter` in `package.json` and the Dockerfile and the lockfile), `localStorage` keys (6), app `index.html`, both READMEs, landing pages (about 20), Docker commands, `DEPLOY.md`, `PRD.md`, `PRODUCT.md`, templates, scripts, changelog and security policy. The logo, social image and recorded demo, if they show the name. | The assistant, in one dedicated PR, with CI as the safety net. |
 
@@ -232,7 +234,7 @@ Notes:
 | Room model and events | The PRD data model and event table assume poker. | Add `kind`, the retro model and its events. |
 | "Rooms live in memory, restarting erases them" | `PRODUCT.md` and the README say it. | Still true for rooms. The team and rotation persist when a volume is mounted. |
 | Product and audience | `PRODUCT.md` describes teams estimating tasks. | Reword purpose, users and positioning for a sprint kit. |
-| Name | `PRODUCT.md` says "PlanPoker (final)". | Record the rename to ScrumKit. |
+| Name | `PRODUCT.md` says "PlanPoker (final)". | Record the rename to SprintKit. |
 | Language | The PRD is in Portuguese. | Translate it when it is next edited. |
 | Privacy principle | "Nobody sees others' votes before the reveal" has a parallel in anonymous authors. | Add it as a product principle with its test. |
 | Demo on Pages | The demo imports `room-rules` and would need the retro. | Poker demo only at first. |
@@ -254,7 +256,9 @@ The v0.1.0 of the poker stays **without a tag and without a release** until the 
 
 Total estimate for steps 1 to 4: two to three weeks of solo work. Each step is a small PR with green CI (the `check` check), merged by the maintainer.
 
-Versioning *(proposal)*: v0.1.0 is the poker already named ScrumKit; the retro ships as v0.2.0. The maintainer decides, and no tag or release is created without authorization.
+Versioning *(my call)*: v0.1.0 is the poker already named SprintKit; the retro ships as v0.2.0. No tag or release is created without the maintainer's authorization.
+
+Order against the PRD phase 2 *(my call)*: the retro comes first, because it answers a real need of the maintainer's team. Phase 2 items (observer, task queue with import, divergence round) follow after v0.2.0. The custom deck already shipped in the first release.
 
 ## 11. Dependencies
 
@@ -276,13 +280,12 @@ No new package is needed. `node:sqlite` is part of Node 26. Anything added later
 12. A single room type with `kind` and a shared core *(my call)*.
 13. Persistence is `node:sqlite`, with no new dependency *(my call)*.
 14. The Markdown export is the persistence of the result. No card history on the server.
-15. Rename to `scrumkit` before the v0.1.0 tag. The repository rename and the social preview upload are done by the maintainer.
+15. Rename to `sprintkit` before the v0.1.0 tag, after `scrumkit` and `sprintdeck` turned out to be in use. The repository rename and the social preview upload are done by the maintainer.
 16. The v0.1.0 of the poker has no tag and no release until the maintainer authorizes it.
+17. The retro ships as v0.2.0, ahead of the PRD phase 2 *(my call)*.
+18. The rotation keeps a roster of names, so absent people keep their turn *(my call)*.
+19. `node:sqlite` (release candidate) is accepted, isolated behind `TeamStore` *(my call)*.
 
 ## 13. Still open
 
-1. The trademark search for an existing product called ScrumKit, with the maintainer.
-2. The version number of the retro release (v0.2.0 is proposed).
-3. How the cycle behaves for people absent from a retro (see 7.3).
-4. The order of the PRD phase 2 against the kit.
-5. The Node documentation's stability status for `node:sqlite` (see 6.1).
+1. An official trademark search (USPTO, INPI) for `sprintkit`, with the maintainer. Optional, since the name is not registered or in use by a similar product according to the web search.
