@@ -75,6 +75,27 @@ describe('round timer', () => {
     })
   })
 
+  it('adds a minute for everyone, and only the facilitator can', async () => {
+    const url = await startServer(() => 1_000_000)
+    const ana = await enter(url)
+    const bia = await enter(url, ana.session.roomId)
+    await ana.socket.emitWithAck('timer:start', { seconds: 60 })
+    await vi.waitFor(() => expect(latest(bia).timer).not.toBeNull())
+
+    expect(await bia.socket.emitWithAck('timer:extend', { seconds: 60 })).toEqual({
+      ok: false,
+      error: 'FORBIDDEN',
+    })
+    expect(await ana.socket.emitWithAck('timer:extend', { seconds: 60 })).toEqual({ ok: true })
+    await vi.waitFor(() => expect(latest(bia).timer?.durationMs).toBe(120_000))
+    expect(latest(bia).timer?.endsAt).toBe(1_120_000)
+
+    expect(await ana.socket.emitWithAck('timer:extend', { seconds: 0 })).toEqual({
+      ok: false,
+      error: 'INVALID_PAYLOAD',
+    })
+  })
+
   it('rejects durations outside the limits', async () => {
     const url = await startServer(() => 0)
     const ana = await enter(url)

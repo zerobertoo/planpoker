@@ -14,6 +14,7 @@ import {
   dissolveRetroGroup,
   editRetroCard,
   expireTimerIfDue,
+  extendTimer,
   joinRoom,
   mayRelayLiveDrag,
   moveRetroCard,
@@ -66,6 +67,7 @@ import {
   dissolveRetroGroupPayloadSchema,
   type ErrorCode,
   editRetroCardPayloadSchema,
+  extendTimerPayloadSchema,
   groupRetroCardPayloadSchema,
   joinRoomPayloadSchema,
   lockRoomPayloadSchema,
@@ -451,6 +453,18 @@ export function registerSocketHandlers(dependencies: SocketDependencies): void {
           if (!parsed.success) return fail('INVALID_PAYLOAD')
           return applyRule(socket, (room, participantId) =>
             startTimer(room, participantId, parsed.data.seconds, now()),
+          )
+        }),
+      ),
+    )
+    socket.on('timer:extend', (payload, ack) =>
+      respond(
+        ack,
+        throttled(async () => {
+          const parsed = extendTimerPayloadSchema.safeParse(payload)
+          if (!parsed.success) return fail('INVALID_PAYLOAD')
+          return applyRule(socket, (room, participantId) =>
+            extendTimer(room, participantId, parsed.data.seconds, now()),
           )
         }),
       ),

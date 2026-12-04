@@ -57,7 +57,7 @@ Anti-goals (a failure even if it works):
 | Edit and delete your own card | Required | S | Fixes typos; the server checks authorship. |
 | Two stages, write then discuss, advanced by the PO | Required | S | The PO conducts. |
 | "I want to talk about this" pick, one per column or one in total, with a visible count | Required | M | The heart of the discussion stage. Several people can pick the same card. |
-| Timer started by the facilitator | Required | S | Reuses the poker timer. |
+| Timer started by the facilitator | Required | S | Reuses the poker timer on the server. In the retro the facilitator gets a larger panel with a progress ring, a "+1 min" that extends the running timer (up to the same 30 minute ceiling) and a stop button. *(my calls)* Everyone hears a short chime at zero, synthesized in the browser with no audio file or package, and each person can mute it (kept in the browser). A timer stopped early stays silent. |
 | Song picker draw with cycle rotation | Required | M | Decided. The PO picks the person or draws; the person is highlighted. |
 | Team with persisted rotation (SQLite) | Required | M | Decided. See sections 6 and 7. |
 | Remove, ban, lock the room, rotate the invite link | Required | M | Decided. See section 7. |

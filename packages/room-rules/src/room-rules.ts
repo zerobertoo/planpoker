@@ -211,6 +211,23 @@ export function stopTimer<Kind extends Room>(room: Kind, participantId: string):
   return { ok: true, value: { ...room, timer: null } }
 }
 
+// Adds time to a timer that is still on the clock; the total stays within the same ceiling as a fresh start.
+export function extendTimer<Kind extends Room>(
+  room: Kind,
+  participantId: string,
+  seconds: number,
+  now: number,
+): RuleResult<Kind> {
+  if (participantId !== room.facilitatorId) return { ok: false, error: 'FORBIDDEN' }
+  if (!room.timer) return { ok: false, error: 'INVALID_PHASE' }
+  if (!Number.isInteger(seconds) || seconds < 1) return { ok: false, error: 'INVALID_PAYLOAD' }
+  // An expired timer the maintenance sweep has not cleared yet restarts from now, not from the past.
+  const endsAt = Math.max(room.timer.endsAt, now) + seconds * 1000
+  const durationMs = endsAt - (room.timer.endsAt - room.timer.durationMs)
+  if (durationMs > MAX_TIMER_SECONDS * 1000) return { ok: false, error: 'INVALID_PAYLOAD' }
+  return { ok: true, value: { ...room, timer: { durationMs, endsAt } } }
+}
+
 // The timer only announces the end: it never reveals or locks voting, so the facilitator stays in charge.
 export function expireTimerIfDue<Kind extends Room>(room: Kind, now: number): Kind {
   if (!room.timer || now < room.timer.endsAt) return room

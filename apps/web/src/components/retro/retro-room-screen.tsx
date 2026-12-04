@@ -5,6 +5,7 @@ import { useCopy } from '../../hooks/use-copy.ts'
 import { useRetroLive } from '../../hooks/use-retro-live.ts'
 import { useRetroThrows } from '../../hooks/use-retro-throws.ts'
 import { useThrowPlayback } from '../../hooks/use-throw-playback.ts'
+import { useTimerEndChime } from '../../hooks/use-timer-end-chime.ts'
 import { buildRetroMarkdown } from '../../lib/retro-export.ts'
 import {
   loadRetroViewMode,
@@ -14,7 +15,7 @@ import {
 } from '../../lib/retro-view-mode.ts'
 import { useRoomStore } from '../../stores/room-store.ts'
 import { PageFooter, PageHeader } from '../poker/page-chrome.tsx'
-import { TimerDisplay, TimerPicker } from '../poker/timer-controls.tsx'
+import { TimerPicker } from '../poker/timer-controls.tsx'
 import { Button } from '../ui/button.tsx'
 import { RetroActionItems } from './retro-action-items.tsx'
 import { RetroCanvas } from './retro-canvas.tsx'
@@ -25,6 +26,7 @@ import { RetroPresenceBar } from './retro-presence-bar.tsx'
 import { RetroRoomMenu } from './retro-room-menu.tsx'
 import { RetroThrowLayer } from './retro-throw-layer.tsx'
 import { RetroThrowTray } from './retro-throw-tray.tsx'
+import { RetroTimerPanel } from './retro-timer-panel.tsx'
 import { RetroViewToggle } from './retro-view-toggle.tsx'
 
 type CopyState = 'idle' | 'copied' | 'failed'
@@ -56,6 +58,7 @@ export function RetroRoomScreen({ view }: { view: RetroRoomView }) {
   const pickRetroCard = useRoomStore((state) => state.pickRetroCard)
   const startTimer = useRoomStore((state) => state.startTimer)
   const stopTimer = useRoomStore((state) => state.stopTimer)
+  const extendTimer = useRoomStore((state) => state.extendTimer)
   const removeParticipant = useRoomStore((state) => state.removeParticipant)
   const setLocked = useRoomStore((state) => state.setLocked)
   const regenerateAvatar = useRoomStore((state) => state.regenerateAvatar)
@@ -74,6 +77,7 @@ export function RetroRoomScreen({ view }: { view: RetroRoomView }) {
   const throwRetroObject = useRoomStore((state) => state.throwRetroObject)
   const { events: thrownEvents, dismiss: dismissThrow } = useRetroThrows()
   const live = useRetroLive()
+  useTimerEndChime(view.timer)
   const { muted, playback, toggleMuted } = useThrowPlayback()
   const [copyState, setCopyState] = useState<CopyState>('idle')
   const [exportState, setExportState] = useState<ExportState>('idle')
@@ -189,11 +193,13 @@ export function RetroRoomScreen({ view }: { view: RetroRoomView }) {
                   {copy.retro.backToWriting}
                 </Button>
               )}
-              <TimerPicker
-                running={view.timer !== null}
-                onStart={(seconds) => void startTimer(seconds)}
-                onStop={() => void stopTimer()}
-              />
+              {view.timer === null && (
+                <TimerPicker
+                  running={false}
+                  onStart={(seconds) => void startTimer(seconds)}
+                  onStop={() => void stopTimer()}
+                />
+              )}
               <RetroRoomMenu
                 locked={view.locked}
                 throwsEnabled={view.throwsEnabled}
@@ -219,9 +225,19 @@ export function RetroRoomScreen({ view }: { view: RetroRoomView }) {
               {copy.lock.lockedNote}
             </p>
           )}
-          {view.timer && <TimerDisplay timer={view.timer} />}
           <RetroViewToggle mode={viewMode} onChange={changeViewMode} />
         </div>
+
+        {view.timer && (
+          <div className="mt-4">
+            <RetroTimerPanel
+              timer={view.timer}
+              isFacilitator={isFacilitator}
+              onExtend={(seconds) => void extendTimer(seconds)}
+              onStop={() => void stopTimer()}
+            />
+          </div>
+        )}
 
         <p className="mt-3 text-[0.8125rem] text-muted-foreground">
           {view.stage === 'discussing'
