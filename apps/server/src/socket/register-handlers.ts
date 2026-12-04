@@ -114,6 +114,8 @@ export function registerSocketHandlers(dependencies: SocketDependencies): void {
       now: now(),
     })
     await store.save(room)
+    // The room id is the secret behind the link, so logs only carry counts.
+    logger.info({ deck: room.deck, roomsAlive: (await store.list()).length }, 'Room created')
 
     const facilitator = room.participants[room.facilitatorId]
     if (!facilitator) throw new Error('Created room has no facilitator')
