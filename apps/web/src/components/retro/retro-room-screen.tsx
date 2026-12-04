@@ -161,7 +161,6 @@ export function RetroRoomScreen({ view }: { view: RetroRoomView }) {
               {copy.lock.lockedNote}
             </p>
           )}
-          {/* Last in the row, so showing it never moves the controls before it. */}
           {view.timer && <TimerDisplay timer={view.timer} />}
         </div>
 

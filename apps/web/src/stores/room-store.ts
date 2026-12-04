@@ -51,7 +51,6 @@ interface RoomStore {
   setRetroCardVisibility: (cardId: string, anonymous: boolean) => Promise<void>
   setRetroSticker: (cardId: string, kind: RetroStickerKind, on: boolean) => Promise<void>
   setRetroThrowsEnabled: (enabled: boolean) => Promise<void>
-  // Resolves to null when the server accepted the throw, otherwise to the reason it did not.
   throwRetroObject: (input: RetroThrowPayload) => Promise<ErrorCode | 'NETWORK' | null>
   updateRetroDraft: (column: string, text: string, anonymous: boolean) => Promise<void>
   clearRetroDraft: (column: string) => Promise<void>

@@ -50,7 +50,6 @@ export interface AppOptions {
   eventsPerTenSeconds?: number
   // Retro draft updates per socket per 10 seconds, counted apart from the other events.
   draftUpdatesPerTenSeconds?: number
-  // Retro throws per person and per room per minute.
   personThrowsPerMinute?: number
   roomThrowsPerMinute?: number
 }
