@@ -14,6 +14,9 @@ The project is named SprintKit: planning poker is its first module, and a sprint
 - Facilitator moderation: lock the room and remove (ban) a participant.
 - Teams with invite and admin secret links and a song rotation, persisted in SQLite through `DATABASE_PATH`.
 - Song card from a YouTube, YouTube Music or Spotify link, and Markdown export of a retrospective.
+- Retro action items (problem, action, owner, done), shown on the board and in the Markdown export.
+- Retro timer panel with a progress ring, a "+1 min" for the facilitator and an end chime that each person can mute.
+- Song of the retro plays in the page for YouTube, in sync for everyone, with a personal volume.
 
 - Rooms with a facilitator, a connected-participants list and hidden votes until the reveal.
 - Decks: Fibonacci, modified Fibonacci, powers of two, T-shirt and custom cards.
