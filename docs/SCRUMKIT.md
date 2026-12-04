@@ -203,8 +203,8 @@ The server stores the author of every card, so people can edit and delete their 
 Research results (read-only):
 
 1. `zerobertoo/scrumkit` is free on GitHub and the npm package name `scrumkit` is free.
-2. The npm scope `@scrumkit` could not be checked (the site answered 403). **The maintainer confirms it** with `npm org ls scrumkit` or by creating it.
-3. **Trademark was not checked on the web.** The research suspects that small tools already use the name. The maintainer searches Google and INPI.
+2. No npm scope needs to be registered. The `@scrumkit/*` packages are internal workspace names and are not published; a scope only matters if packages are ever published to npm.
+3. **Trademark was not checked on the web.** The research suspects that small tools already use the name. The word "scrum" itself is the name of an open framework (the Scrum Guide is under Creative Commons), and the known trademarks are around certifications and courses, but this was not verified and is not legal advice. The maintainer searches Google and INPI for an existing product called ScrumKit; if one exists, `sprintdeck` is the fallback.
 4. Domains do not matter, since the maintainer uses their own.
 5. Runner-up was `sprintdeck`. `ritual` was rejected (npm name taken, well-known brand) and `retropoker` (too narrow).
 
@@ -281,7 +281,7 @@ No new package is needed. `node:sqlite` is part of Node 26. Anything added later
 
 ## 13. Still open
 
-1. The npm scope `@scrumkit` and the trademark search, both with the maintainer.
+1. The trademark search for an existing product called ScrumKit, with the maintainer.
 2. The version number of the retro release (v0.2.0 is proposed).
 3. How the cycle behaves for people absent from a retro (see 7.3).
 4. The order of the PRD phase 2 against the kit.
