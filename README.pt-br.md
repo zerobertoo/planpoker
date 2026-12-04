@@ -15,7 +15,7 @@ Planning poker open source para times de desenvolvimento. Crie uma sala, compart
 - O facilitador revela as cartas e inicia uma nova rodada.
 - Depois de revelar: distribuição dos votos, média, mediana e indicação de consenso. No baralho T-shirt aparece só a distribuição.
 - Recarregar a página ou reconectar mantém a sua identidade e o seu voto.
-- Copiar o link da sala com um clique.
+- Copiar o link da sala com um clique. Colado em um chat, ele aparece como um cartão de prévia (defina `PUBLIC_URL`, veja [`docs/DEPLOY.md`](docs/DEPLOY.md)).
 - Interface em inglês e português do Brasil, escolhida pelo idioma do navegador e alterável no cabeçalho.
 - Temas claro e escuro, uso pelo teclado e respeito a `prefers-reduced-motion`.
 

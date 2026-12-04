@@ -11,6 +11,7 @@ const webRoot = resolve(process.env.WEB_DIST_DIR ?? resolve(import.meta.dirname,
 const { app } = buildApp({
   logger: true,
   webRoot: existsSync(webRoot) ? webRoot : undefined,
+  publicUrl: process.env.PUBLIC_URL,
 })
 
 for (const signal of ['SIGINT', 'SIGTERM'] as const) {

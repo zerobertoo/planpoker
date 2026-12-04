@@ -15,7 +15,7 @@ Open source planning poker for development teams. Create a room, share the link 
 - The facilitator reveals the cards and starts a new round.
 - After the reveal: vote distribution, average, median and a consensus indication. The T-shirt deck shows the distribution only.
 - Reloading the page or reconnecting keeps your identity and your vote.
-- Copy the room link with one click.
+- Copy the room link with one click. Pasted in a chat, it unfurls as a preview card (set `PUBLIC_URL`, see [`docs/DEPLOY.md`](docs/DEPLOY.md)).
 - English and Brazilian Portuguese interface, picked from the browser language and switchable in the header.
 - Light and dark themes, keyboard friendly, `prefers-reduced-motion` respected.
 
