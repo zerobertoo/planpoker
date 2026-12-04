@@ -8,10 +8,11 @@ Open source planning poker for development teams. Create a room, share the link 
 
 ## Features
 
-- Create a room with your name and a deck (Fibonacci, modified Fibonacci, powers of two or T-shirt). The creator is the facilitator. The form remembers your last name and deck.
+- Create a room with your name and a deck (Fibonacci, modified Fibonacci, powers of two, T-shirt, or your own sequence such as `3, 6, 9, 12, 18, 24, ?`). The creator is the facilitator. The form remembers your last name, deck and custom cards.
 - Join through the link with just a name.
 - See who is in the room, who is connected and who has already voted.
-- Vote and change your vote while the round is open.
+- Vote and change your vote while the round is open. Keys 1 to 9 and 0 pick the card at that position.
+- The facilitator can hand the room over to anyone who is connected.
 - The facilitator can start a round timer (30 s to 5 min). Everyone sees the same countdown, kept in step with the server clock, and is warned at ten seconds and at zero. It only announces the end: it never reveals the cards or locks voting.
 - The facilitator reveals the cards and starts a new round.
 - After the reveal: vote distribution, average, median and a consensus indication. The T-shirt deck shows the distribution only.
@@ -46,6 +47,7 @@ pnpm dev
 | `pnpm typecheck` | TypeScript in every package |
 | `pnpm test` | Vitest, including the two-client integration test |
 | `pnpm build` | Production build of the web app |
+| `pnpm test:e2e` | Two real browsers against the built app (run `pnpm build` first) |
 
 The demo above is recorded by a script. To regenerate it (needs `ffmpeg` and the Playwright browsers, `pnpm exec playwright install chromium`):
 

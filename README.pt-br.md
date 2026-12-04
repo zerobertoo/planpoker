@@ -8,10 +8,11 @@ Planning poker open source para times de desenvolvimento. Crie uma sala, compart
 
 ## Funcionalidades
 
-- Criar uma sala informando o seu nome e o baralho (Fibonacci, Fibonacci modificado, potências de 2 ou camiseta). Quem cria é o facilitador. O formulário lembra o último nome e baralho usados.
+- Criar uma sala informando o seu nome e o baralho (Fibonacci, Fibonacci modificado, potências de 2, camiseta ou a sua própria sequência, como `3, 6, 9, 12, 18, 24, ?`). Quem cria é o facilitador. O formulário lembra o último nome, baralho e cartas personalizadas.
 - Entrar pelo link informando apenas o nome.
 - Ver quem está na sala, quem está conectado e quem já votou.
-- Votar e trocar o voto enquanto a rodada está aberta.
+- Votar e trocar o voto enquanto a rodada está aberta. As teclas 1 a 9 e 0 escolhem a carta naquela posição.
+- O facilitador pode passar a sala para qualquer pessoa conectada.
 - O facilitador pode iniciar um cronômetro da rodada (de 30 s a 5 min). Todos veem a mesma contagem, alinhada ao relógio do servidor, e são avisados aos dez segundos e ao zerar. Ele só avisa o fim: nunca revela as cartas nem trava a votação.
 - O facilitador revela as cartas e inicia uma nova rodada.
 - Depois de revelar: distribuição dos votos, média, mediana e indicação de consenso. No baralho T-shirt aparece só a distribuição.
@@ -46,6 +47,7 @@ O `pnpm dev` sobe o servidor na porta 3000 e o app web em `http://localhost:5173
 | `pnpm typecheck` | TypeScript em todos os pacotes |
 | `pnpm test` | Vitest, incluindo o teste de integração com dois clientes |
 | `pnpm build` | Build de produção do app web |
+| `pnpm test:e2e` | Dois navegadores reais contra o app buildado (rode `pnpm build` antes) |
 
 A demo acima é gravada por um script. Para regerá-la (precisa do `ffmpeg` e dos navegadores do Playwright, `pnpm exec playwright install chromium`):
 
@@ -81,8 +83,8 @@ docker/
 ```
 
 - O servidor é a fonte da verdade. Cada cliente recebe a sua própria `RoomView` filtrada: sem tokens e sem os valores dos votos antes de revelar.
-- `rooms/` não importa Fastify nem Socket.IO. Os handlers apenas validam, chamam a regra, salvam e emitem o novo estado.
-- `web` e `server` importam de `shared`, nunca um do outro.
+- `room-rules` não importa Fastify nem Socket.IO. Os handlers apenas validam, chamam a regra, salvam e emitem o novo estado.
+- `web` e `server` importam de `shared`, nunca um do outro. `room-rules` depende só de `shared`, então as mesmas regras podem rodar no navegador.
 - O estado das salas fica atrás da interface `RoomStore`, então um armazenamento persistente pode substituir o de memória no futuro.
 
 Regras da sala:

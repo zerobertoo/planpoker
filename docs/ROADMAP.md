@@ -1,8 +1,28 @@
 # Roadmap to the first release (v0.1.0)
 
-Status: reviewed, all open decisions closed (see the end of this document). Nothing here is implemented. Where an item conflicts with `docs/PRD.md` or `PRODUCT.md`, the conflict is flagged and the update is proposed as part of the step that needs it; the PRD itself is not edited by this document.
+Status: **implemented**. The sections below are the original plan and are kept as a record of the decisions; the table that follows says what actually shipped. Where an item conflicts with `docs/PRD.md` or `PRODUCT.md`, the conflict is flagged and the update is proposed as part of the step that needs it; the PRD itself is not edited by this document.
 
 Phase 1 of the PRD is shipped and running on the maintainer's own instance, <https://poker.zerobertoo.com>. That instance is personal and self-hosted, **not a public demo**: its URL does not go in the READMEs or the repository homepage. Public visitors get a showcase on GitHub Pages instead (item 14). The `v0.1.0` release was withdrawn on purpose: the first public version should include the items below marked **Required**.
+
+## What shipped, and what changed from the plan
+
+| Area | Result |
+| --- | --- |
+| Round timer | Shipped. Per round, started and stopped by the facilitator, ends with reveal or reset, and never reveals or locks voting. |
+| Presets | Shipped: Fibonacci, modified Fibonacci, powers of two and T-shirt, and the last choice is remembered. |
+| Custom deck | Shipped in the first release instead of phase 2: 2 to 20 cards, up to 8 characters each, no repeats. The room stores its card list, so results work for any sequence. |
+| pt-BR | Shipped, with no library: typed dictionaries, language detection, a segmented EN and BR control in the header. |
+| Link preview | Shipped: Open Graph and Twitter tags filled from `PUBLIC_URL`, plus a 1200x630 image. Room links are `noindex`. |
+| Hardening | Shipped: rate limits, room cap, payload size limit, optional `ACCESS_CODE`, security headers. |
+| Rules package | Shipped: `packages/room-rules`, so the same rules can run in a browser. |
+| `RoomSettings` | **Not created.** The timer is per round, so no room-wide setting exists yet. Add it when a real room-level option appears (for example auto-reveal). |
+| Facilitator handover | Added beyond the plan: manual handover to a connected participant. |
+| Keyboard voting | Added beyond the plan: number keys pick the card at that position. |
+| Accessibility | Name field focus on entry (fine pointers only) and a short result announcement instead of a live region over animated numbers. |
+| Logs | Room creation and expiry are logged without room ids. `/health` stays minimal on purpose, since a public room count would leak what the room cap protects. |
+| Browser test | One two-client Playwright flow in the CI (`pnpm test:e2e`). |
+| Showcase | A static bilingual landing page on GitHub Pages. The interactive in-browser demo moves to v0.1.1. |
+| Release | `CHANGELOG.md` and `SECURITY.md` are in. The tag and the GitHub release are created by the maintainer. |
 
 Legend: priority is **Required** (blocks v0.1.0), **Desirable** (should ship if cheap) or **Later**. Effort is S (under a day), M (one to three days) or L (more).
 
