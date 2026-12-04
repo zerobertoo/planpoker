@@ -3,7 +3,7 @@ import { calculateResults } from './results.ts'
 import type { Room } from './types.ts'
 
 // The only place a Room becomes something a client may see: no tokens, and no vote values before the reveal.
-export function toRoomView(room: Room, viewerId: string): RoomView {
+export function toRoomView(room: Room, viewerId: string, now: number): RoomView {
   const participants: ParticipantView[] = Object.values(room.participants)
     .sort((first, second) => first.joinedAt - second.joinedAt)
     .map((participant) => ({
@@ -22,6 +22,7 @@ export function toRoomView(room: Room, viewerId: string): RoomView {
     participants,
     viewerId,
     viewerVote: room.votes[viewerId] ?? null,
+    timer: room.timer ? { ...room.timer, serverNow: now } : null,
   }
 
   if (room.phase === 'voting') return { ...base, phase: 'voting' }

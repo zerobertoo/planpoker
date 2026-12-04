@@ -1,4 +1,5 @@
 import {
+  expireTimerIfDue,
   isRoomExpired,
   promoteFacilitatorIfAbsent,
   pruneAbsentParticipants,
@@ -8,7 +9,7 @@ import type { SocketDependencies } from './types.ts'
 
 // Time-driven rules (facilitator handover, room expiration) run here because the pure rules only receive a clock.
 export async function runMaintenance(dependencies: SocketDependencies): Promise<void> {
-  const { io, store, mutex, now, limits } = dependencies
+  const { io, store, mutex, timers, now, limits } = dependencies
   const currentTime = now()
   limits.createRoomLimiter.sweep()
   limits.eventLimiter.sweep()
@@ -19,17 +20,20 @@ export async function runMaintenance(dependencies: SocketDependencies): Promise<
       if (!room) return
 
       if (isRoomExpired(room, currentTime)) {
+        timers.cancel(id)
         await store.delete(id)
         return
       }
 
-      const updated = pruneAbsentParticipants(
-        promoteFacilitatorIfAbsent(room, currentTime),
+      // A safety net for the per-room timeout, which is the normal way a timer ends.
+      const updated = expireTimerIfDue(
+        pruneAbsentParticipants(promoteFacilitatorIfAbsent(room, currentTime), currentTime),
         currentTime,
       )
       if (updated === room) return
       await store.save(updated)
-      await broadcastRoomState(io, updated)
+      if (!updated.timer) timers.cancel(updated.id)
+      await broadcastRoomState(io, updated, now)
     })
   }
 }

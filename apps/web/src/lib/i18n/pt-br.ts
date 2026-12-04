@@ -74,6 +74,17 @@ export const ptBR: Copy = {
     lowest: 'Menor',
     highest: 'Maior',
   },
+  timer: {
+    label: 'Cronômetro da rodada',
+    start: 'Cronômetro',
+    stop: 'Parar o cronômetro',
+    close: 'Fechar as opções do cronômetro',
+    endingSoon: 'Quase lá',
+    timeIsUp: 'Acabou o tempo',
+    tenSecondsLeft: 'Faltam dez segundos',
+    seconds: (count: number) => `${count} s`,
+    minutes: (count: number) => `${count} min`,
+  },
   deck: {
     title: 'Seu baralho',
     yourVote: 'Seu voto',

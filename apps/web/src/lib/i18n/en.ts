@@ -72,6 +72,17 @@ export const en = {
     lowest: 'Lowest',
     highest: 'Highest',
   },
+  timer: {
+    label: 'Round timer',
+    start: 'Timer',
+    stop: 'Stop the timer',
+    close: 'Close timer options',
+    endingSoon: 'Almost there',
+    timeIsUp: 'Time is up',
+    tenSecondsLeft: 'Ten seconds left',
+    seconds: (count: number) => `${count} s`,
+    minutes: (count: number) => `${count} min`,
+  },
   deck: {
     title: 'Your deck',
     yourVote: 'Your vote',

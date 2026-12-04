@@ -12,6 +12,7 @@ Planning poker open source para times de desenvolvimento. Crie uma sala, compart
 - Entrar pelo link informando apenas o nome.
 - Ver quem está na sala, quem está conectado e quem já votou.
 - Votar e trocar o voto enquanto a rodada está aberta.
+- O facilitador pode iniciar um cronômetro da rodada (de 30 s a 5 min). Todos veem a mesma contagem, alinhada ao relógio do servidor, e são avisados aos dez segundos e ao zerar. Ele só avisa o fim: nunca revela as cartas nem trava a votação.
 - O facilitador revela as cartas e inicia uma nova rodada.
 - Depois de revelar: distribuição dos votos, média, mediana e indicação de consenso. No baralho T-shirt aparece só a distribuição.
 - Recarregar a página ou reconectar mantém a sua identidade e o seu voto.

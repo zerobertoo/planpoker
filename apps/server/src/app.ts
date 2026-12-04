@@ -14,6 +14,7 @@ import {
   registerSocketHandlers,
   runMaintenance,
   type SocketDependencies,
+  TimerScheduler,
 } from './socket/index.ts'
 
 export interface AppOptions {
@@ -64,6 +65,7 @@ export function buildApp(options: AppOptions = {}) {
     io,
     store: options.store ?? new InMemoryRoomStore(),
     mutex: new KeyedMutex(),
+    timers: new TimerScheduler(),
     logger: app.log,
     now,
     newRoomId,
@@ -159,6 +161,7 @@ export function buildApp(options: AppOptions = {}) {
 
   app.addHook('onClose', async () => {
     clearInterval(timer)
+    dependencies.timers.cancelAll()
     await io.close()
   })
 

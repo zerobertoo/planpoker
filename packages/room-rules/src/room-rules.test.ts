@@ -9,12 +9,15 @@ import { addParticipant, buildRoom, expectOk } from './room-fixtures.ts'
 import {
   castVote,
   disconnectParticipant,
+  expireTimerIfDue,
   isRoomExpired,
   joinRoom,
   promoteFacilitatorIfAbsent,
   pruneAbsentParticipants,
   resetRound,
   revealRound,
+  startTimer,
+  stopTimer,
 } from './room-rules.ts'
 
 describe('createRoom', () => {
@@ -315,5 +318,66 @@ describe('pruneAbsentParticipants', () => {
   it('never drops anyone who is connected', () => {
     const room = addParticipant(buildRoom(), 'Bia', 'p2', 1000)
     expect(pruneAbsentParticipants(room, 1000 + ABSENT_PARTICIPANT_TTL_MS * 2)).toBe(room)
+  })
+})
+
+describe('round timer', () => {
+  it('starts for the facilitator with an end time computed from the clock', () => {
+    const room = expectOk(startTimer(buildRoom(), 'p1', 90, 10_000))
+    expect(room.timer).toEqual({ durationMs: 90_000, endsAt: 100_000 })
+  })
+
+  it('refuses anyone but the facilitator', () => {
+    const room = addParticipant(buildRoom(), 'Bia', 'p2', 2000)
+    expect(startTimer(room, 'p2', 60, 0)).toEqual({ ok: false, error: 'FORBIDDEN' })
+    expect(stopTimer(expectOk(startTimer(room, 'p1', 60, 0)), 'p2')).toEqual({
+      ok: false,
+      error: 'FORBIDDEN',
+    })
+  })
+
+  it('only runs while voting', () => {
+    const revealed = expectOk(revealRound(buildRoom(), 'p1'))
+    expect(startTimer(revealed, 'p1', 60, 0)).toEqual({ ok: false, error: 'INVALID_PHASE' })
+  })
+
+  it('accepts the limits and rejects anything outside them', () => {
+    expect(startTimer(buildRoom(), 'p1', 10, 0).ok).toBe(true)
+    expect(startTimer(buildRoom(), 'p1', 1800, 0).ok).toBe(true)
+    expect(startTimer(buildRoom(), 'p1', 9, 0)).toEqual({ ok: false, error: 'INVALID_PAYLOAD' })
+    expect(startTimer(buildRoom(), 'p1', 1801, 0)).toEqual({ ok: false, error: 'INVALID_PAYLOAD' })
+    expect(startTimer(buildRoom(), 'p1', 30.5, 0)).toEqual({ ok: false, error: 'INVALID_PAYLOAD' })
+  })
+
+  it('is replaced when started again', () => {
+    const first = expectOk(startTimer(buildRoom(), 'p1', 60, 0))
+    const second = expectOk(startTimer(first, 'p1', 120, 5000))
+    expect(second.timer).toEqual({ durationMs: 120_000, endsAt: 125_000 })
+  })
+
+  it('stops on demand', () => {
+    const running = expectOk(startTimer(buildRoom(), 'p1', 60, 0))
+    expect(expectOk(stopTimer(running, 'p1')).timer).toBeNull()
+  })
+
+  it('ends with the round, whether it is revealed or reset', () => {
+    const running = expectOk(startTimer(buildRoom(), 'p1', 60, 0))
+    expect(expectOk(revealRound(running, 'p1')).timer).toBeNull()
+    expect(expectOk(resetRound(running, 'p1')).timer).toBeNull()
+  })
+
+  it('expires only once its end time has come, and never reveals or locks voting', () => {
+    const running = expectOk(startTimer(buildRoom(), 'p1', 60, 0))
+    expect(expireTimerIfDue(running, 59_999)).toBe(running)
+
+    const expired = expireTimerIfDue(running, 60_000)
+    expect(expired.timer).toBeNull()
+    expect(expired.phase).toBe('voting')
+    expect(expectOk(castVote(expired, 'p1', '5')).votes.p1).toBe('5')
+  })
+
+  it('leaves a room without a timer untouched', () => {
+    const room = buildRoom()
+    expect(expireTimerIfDue(room, 1_000_000)).toBe(room)
   })
 })

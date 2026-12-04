@@ -23,6 +23,13 @@ export interface RoundResults {
   consensus: boolean
 }
 
+// The client counts down to endsAt, correcting its own clock with the difference to serverNow.
+export interface TimerView {
+  durationMs: number
+  endsAt: number
+  serverNow: number
+}
+
 interface RoomViewBase {
   id: string
   deck: Deck
@@ -31,6 +38,7 @@ interface RoomViewBase {
   participants: ParticipantView[]
   viewerId: string
   viewerVote: string | null
+  timer: TimerView | null
 }
 
 export interface VotingRoomView extends RoomViewBase {

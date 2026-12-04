@@ -10,6 +10,11 @@ export interface Participant {
   disconnectedAt: number | null
 }
 
+export interface RoundTimer {
+  durationMs: number
+  endsAt: number
+}
+
 export interface Room {
   id: string
   deck: Deck
@@ -18,6 +23,7 @@ export interface Room {
   facilitatorId: string
   participants: Record<string, Participant>
   votes: Record<string, string>
+  timer: RoundTimer | null
   emptySince: number | null
 }
 

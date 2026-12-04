@@ -3,11 +3,14 @@ import {
   castVote,
   createRoom,
   disconnectParticipant,
+  expireTimerIfDue,
   joinRoom,
   type Room,
   type RuleResult,
   resetRound,
   revealRound,
+  startTimer,
+  stopTimer,
 } from '@planpoker/room-rules'
 import {
   type Ack,
@@ -17,6 +20,7 @@ import {
   type ErrorCode,
   joinRoomPayloadSchema,
   type Session,
+  startTimerPayloadSchema,
 } from '@planpoker/shared'
 import { broadcastRoomState } from './broadcast.ts'
 import type { PokerSocket, SocketDependencies } from './types.ts'
@@ -35,9 +39,35 @@ function clientAddressOf(socket: PokerSocket): string {
 }
 
 export function registerSocketHandlers(dependencies: SocketDependencies): void {
-  const { io, store, mutex, logger, now, limits } = dependencies
+  const { io, store, mutex, timers, logger, now, limits } = dependencies
   // The session is only set after async work, so a second create/join on the same socket must be refused meanwhile.
   const socketsEntering = new WeakSet<PokerSocket>()
+
+  // Every state change goes through here, so the room's end-of-timer wake-up always matches what clients were told.
+  async function publish(room: Room): Promise<void> {
+    if (room.timer) {
+      const delay = Math.max(0, room.timer.endsAt - now())
+      timers.schedule(room.id, delay, () => {
+        expireTimer(room.id).catch((error: unknown) => {
+          logger.error({ err: error }, 'Failed to expire the round timer')
+        })
+      })
+    } else {
+      timers.cancel(room.id)
+    }
+    await broadcastRoomState(io, room, now)
+  }
+
+  async function expireTimer(roomId: string): Promise<void> {
+    await mutex.run(roomId, async () => {
+      const room = await store.get(roomId)
+      if (!room) return
+      const updated = expireTimerIfDue(room, now())
+      if (updated === room) return
+      await store.save(updated)
+      await publish(updated)
+    })
+  }
 
   async function enterOnce(
     socket: PokerSocket,
@@ -128,11 +158,11 @@ export function registerSocketHandlers(dependencies: SocketDependencies): void {
     if (!socket.connected) {
       const left = disconnectParticipant(room, participantId, now())
       await store.save(left)
-      await broadcastRoomState(io, left)
+      await publish(left)
       return fail('FORBIDDEN')
     }
 
-    await broadcastRoomState(io, room)
+    await publish(room)
     return { ok: true, data: { roomId: room.id, participantId, token } }
   }
 
@@ -151,7 +181,7 @@ export function registerSocketHandlers(dependencies: SocketDependencies): void {
       if (!result.ok) return fail(result.error)
 
       await store.save(result.value)
-      await broadcastRoomState(io, result.value)
+      await publish(result.value)
       return { ok: true }
     })
   }
@@ -173,7 +203,7 @@ export function registerSocketHandlers(dependencies: SocketDependencies): void {
       if (updated === room) return
 
       await store.save(updated)
-      await broadcastRoomState(io, updated)
+      await publish(updated)
     })
   }
 
@@ -231,6 +261,24 @@ export function registerSocketHandlers(dependencies: SocketDependencies): void {
       respond(
         ack,
         throttled(() => applyRule(socket, resetRound)),
+      ),
+    )
+    socket.on('timer:start', (payload, ack) =>
+      respond(
+        ack,
+        throttled(async () => {
+          const parsed = startTimerPayloadSchema.safeParse(payload)
+          if (!parsed.success) return fail('INVALID_PAYLOAD')
+          return applyRule(socket, (room, participantId) =>
+            startTimer(room, participantId, parsed.data.seconds, now()),
+          )
+        }),
+      ),
+    )
+    socket.on('timer:stop', (ack) =>
+      respond(
+        ack,
+        throttled(() => applyRule(socket, stopTimer)),
       ),
     )
     socket.on('disconnect', () => {
