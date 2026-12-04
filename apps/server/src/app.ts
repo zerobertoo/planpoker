@@ -53,7 +53,8 @@ const MAX_SOCKET_PAYLOAD_BYTES = 4_096
 const DEFAULT_MAINTENANCE_INTERVAL_MS = 5_000
 const HASHED_ASSETS_DIRECTORY = '/assets/'
 const PUBLIC_URL_PLACEHOLDER = '__PUBLIC_URL__'
-const ROOM_PATH_PREFIX = '/r/'
+// Room and team links are secrets: they must never show up in search results.
+const PRIVATE_PATH_PREFIXES = ['/r/', '/t/', '/a/']
 
 // Without a public URL the tags fall back to root-relative paths, which still work for the page itself.
 function normalizePublicUrl(publicUrl: string | undefined): string {
@@ -152,7 +153,8 @@ export function buildApp(options: AppOptions = {}) {
     const sendAppShell = (path: string, reply: FastifyReply) => {
       reply.type('text/html; charset=utf-8').header('cache-control', 'no-cache')
       // Rooms are private by link: they must never show up in search results.
-      if (path.startsWith(ROOM_PATH_PREFIX)) reply.header('x-robots-tag', 'noindex, nofollow')
+      if (PRIVATE_PATH_PREFIXES.some((prefix) => path.startsWith(prefix)))
+        reply.header('x-robots-tag', 'noindex, nofollow')
       return reply.send(indexHtml)
     }
     // fastify-static would answer 403 for the bare directory, so the root is served here.
