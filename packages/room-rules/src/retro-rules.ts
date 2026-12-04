@@ -2,10 +2,12 @@ import {
   MAX_RETRO_CARD_LENGTH,
   MAX_RETRO_CARDS_PER_PARTICIPANT,
   MAX_RETRO_CARDS_PER_ROOM,
+  MAX_RETRO_COLUMN_TITLE_LENGTH,
+  MAX_RETRO_COLUMNS,
+  MIN_RETRO_COLUMNS,
   parseSongUrl,
-  RETRO_COLUMNS,
   RETRO_STAGES,
-  type RetroColumn,
+  type RetroColumnDef,
   type RetroStage,
 } from '@sprintkit/shared'
 import type { Participant, RetroCard, RetroRoom, Room, RuleResult } from './types.ts'
@@ -19,15 +21,25 @@ export interface CreateRetroRoomInput {
   facilitatorName: string
   facilitatorId: string
   facilitatorToken: string
+  columns: RetroColumnDef[]
   now: number
 }
 
 export interface AddRetroCardInput {
   cardId: string
-  column: RetroColumn
+  column: string
+  text: string
+  // Absent means the draft's choice, and anonymous when there is no draft.
+  anonymous?: boolean
+  now: number
+}
+
+export interface UpdateRetroDraftInput {
+  // Used only when the participant has no draft yet; an existing draft keeps its own id.
+  draftId: string
+  column: string
   text: string
   anonymous: boolean
-  now: number
 }
 
 export function createRetroRoom(input: CreateRetroRoomInput): RetroRoom {
@@ -49,7 +61,9 @@ export function createRetroRoom(input: CreateRetroRoomInput): RetroRoom {
     timer: null,
     emptySince: null,
     stage: 'writing',
+    columns: input.columns,
     cards: [],
+    drafts: {},
     song: null,
     picks: {},
   }
@@ -57,6 +71,119 @@ export function createRetroRoom(input: CreateRetroRoomInput): RetroRoom {
 
 function isValidText(text: string): boolean {
   return text.length > 0 && text.length <= MAX_RETRO_CARD_LENGTH
+}
+
+function isValidColumnTitle(title: string): boolean {
+  return title.length > 0 && title.length <= MAX_RETRO_COLUMN_TITLE_LENGTH
+}
+
+// Column edits are the facilitator's, and only while people are still writing.
+function checkColumnEditor(room: Room, participantId: string) {
+  if (room.kind !== 'retro') return failure('WRONG_MODE')
+  if (participantId !== room.facilitatorId) return failure('FORBIDDEN')
+  if (room.stage !== 'writing') return failure('INVALID_PHASE')
+  return null
+}
+
+export function addRetroColumn(
+  room: Room,
+  participantId: string,
+  input: { columnId: string; title: string },
+): RuleResult<Room> {
+  const refused = checkColumnEditor(room, participantId)
+  if (refused) return refused
+  if (room.kind !== 'retro') return failure('WRONG_MODE')
+
+  const title = input.title.trim()
+  if (!isValidColumnTitle(title) || room.columns.some(({ id }) => id === input.columnId)) {
+    return failure('INVALID_PAYLOAD')
+  }
+  if (room.columns.length >= MAX_RETRO_COLUMNS) return failure('ROOM_FULL')
+  return {
+    ok: true,
+    value: { ...room, columns: [...room.columns, { id: input.columnId, title }] },
+  }
+}
+
+export function renameRetroColumn(
+  room: Room,
+  participantId: string,
+  columnId: string,
+  newTitle: string,
+): RuleResult<Room> {
+  const refused = checkColumnEditor(room, participantId)
+  if (refused) return refused
+  if (room.kind !== 'retro') return failure('WRONG_MODE')
+
+  const title = newTitle.trim()
+  if (!isValidColumnTitle(title) || !room.columns.some(({ id }) => id === columnId)) {
+    return failure('INVALID_PAYLOAD')
+  }
+  return {
+    ok: true,
+    value: {
+      ...room,
+      columns: room.columns.map((column) =>
+        column.id === columnId ? { ...column, title } : column,
+      ),
+    },
+  }
+}
+
+export function moveRetroColumn(
+  room: Room,
+  participantId: string,
+  columnId: string,
+  toIndex: number,
+): RuleResult<Room> {
+  const refused = checkColumnEditor(room, participantId)
+  if (refused) return refused
+  if (room.kind !== 'retro') return failure('WRONG_MODE')
+
+  const column = room.columns.find(({ id }) => id === columnId)
+  if (!column || !Number.isInteger(toIndex) || toIndex < 0 || toIndex >= room.columns.length) {
+    return failure('INVALID_PAYLOAD')
+  }
+  const others = room.columns.filter(({ id }) => id !== columnId)
+  others.splice(toIndex, 0, column)
+  return { ok: true, value: { ...room, columns: others } }
+}
+
+// The cards in the column and the picks on them go with it; the last column cannot be removed.
+export function removeRetroColumn(
+  room: Room,
+  participantId: string,
+  columnId: string,
+): RuleResult<Room> {
+  const refused = checkColumnEditor(room, participantId)
+  if (refused) return refused
+  if (room.kind !== 'retro') return failure('WRONG_MODE')
+
+  if (!room.columns.some(({ id }) => id === columnId)) return failure('INVALID_PAYLOAD')
+  if (room.columns.length <= MIN_RETRO_COLUMNS) return failure('INVALID_PAYLOAD')
+
+  const removedCardIds = new Set(
+    room.cards.filter((card) => card.column === columnId).map(({ id }) => id),
+  )
+  const picks = Object.fromEntries(
+    Object.entries(room.picks).map(([id, list]) => [
+      id,
+      list.filter((picked) => !removedCardIds.has(picked)),
+    ]),
+  )
+  const drafts = Object.fromEntries(
+    Object.entries(room.drafts).filter(([, draft]) => draft.column !== columnId),
+  )
+  return {
+    ok: true,
+    value: {
+      ...room,
+      columns: room.columns.filter(({ id }) => id !== columnId),
+      cards: room.cards.filter((card) => card.column !== columnId),
+      drafts,
+      picks,
+    },
+  }
 }
 
 export function addRetroCard(
@@ -70,7 +197,7 @@ export function addRetroCard(
   if (room.stage !== 'writing') return failure('INVALID_PHASE')
 
   const text = input.text.trim()
-  if (!isValidText(text) || !RETRO_COLUMNS.includes(input.column)) {
+  if (!isValidText(text) || !room.columns.some(({ id }) => id === input.column)) {
     return failure('INVALID_PAYLOAD')
   }
   const ownCount = room.cards.filter((card) => card.authorId === participantId).length
@@ -81,15 +208,67 @@ export function addRetroCard(
     return failure('ROOM_FULL')
   }
 
+  // Only a draft in the same column is the card being sent; one typed elsewhere is left alone.
+  const draft = room.drafts[participantId]
+  const sentDraft = draft?.column === input.column ? draft : undefined
+  const anonymous = input.anonymous ?? sentDraft?.anonymous ?? true
   const card: RetroCard = {
     id: input.cardId,
     column: input.column,
     text,
     authorId: participantId,
-    authorName: input.anonymous ? null : author.name,
+    authorName: anonymous ? null : author.name,
     createdAt: input.now,
   }
-  return { ok: true, value: { ...room, cards: [...room.cards, card] } }
+  const { [participantId]: _consumedDraft, ...otherDrafts } = room.drafts
+  const drafts = sentDraft ? otherDrafts : room.drafts
+  return { ok: true, value: { ...room, cards: [...room.cards, card], drafts } }
+}
+
+// Blank text clears the draft, so a person who deletes what they typed stops showing as writing.
+export function updateRetroDraft(
+  room: Room,
+  participantId: string,
+  input: UpdateRetroDraftInput,
+): RuleResult<Room> {
+  if (room.kind !== 'retro') return failure('WRONG_MODE')
+  if (!room.participants[participantId]) return failure('FORBIDDEN')
+  if (room.stage !== 'writing') return failure('INVALID_PHASE')
+
+  const text = input.text.trim()
+  if (input.text.length > MAX_RETRO_CARD_LENGTH) return failure('INVALID_PAYLOAD')
+  if (!room.columns.some(({ id }) => id === input.column)) return failure('INVALID_PAYLOAD')
+  if (text.length === 0) return clearRetroDraft(room, participantId, input.column)
+
+  const existing = room.drafts[participantId]
+  // The id changes with the name choice or the column: a draft that showed a name must not stay recognizable once it is anonymous.
+  const keepsIdentity =
+    existing !== undefined &&
+    existing.anonymous === input.anonymous &&
+    existing.column === input.column
+  if (keepsIdentity && existing.text === input.text) return { ok: true, value: room }
+
+  const draft = {
+    id: keepsIdentity ? existing.id : input.draftId,
+    column: input.column,
+    text: input.text,
+    anonymous: input.anonymous,
+  }
+  return { ok: true, value: { ...room, drafts: { ...room.drafts, [participantId]: draft } } }
+}
+
+// A person has one draft but one composer per column, so clearing names the column and leaves a draft typed elsewhere.
+export function clearRetroDraft(
+  room: Room,
+  participantId: string,
+  column: string,
+): RuleResult<Room> {
+  if (room.kind !== 'retro') return failure('WRONG_MODE')
+  if (!room.participants[participantId]) return failure('FORBIDDEN')
+  if (room.drafts[participantId]?.column !== column) return { ok: true, value: room }
+
+  const { [participantId]: _clearedDraft, ...drafts } = room.drafts
+  return { ok: true, value: { ...room, drafts } }
 }
 
 // Only the author edits, and only while people are still writing.
@@ -113,6 +292,32 @@ export function editRetroCard(
       ...room,
       cards: room.cards.map((existing) =>
         existing.id === cardId ? { ...existing, text } : existing,
+      ),
+    },
+  }
+}
+
+// Hiding sets the name back to null instead of keeping it aside, so an anonymous card never stores one.
+export function setRetroCardVisibility(
+  room: Room,
+  participantId: string,
+  cardId: string,
+  anonymous: boolean,
+): RuleResult<Room> {
+  if (room.kind !== 'retro') return failure('WRONG_MODE')
+  const card = room.cards.find(({ id }) => id === cardId)
+  if (!card) return failure('INVALID_PAYLOAD')
+  if (card.authorId !== participantId) return failure('FORBIDDEN')
+
+  const author = room.participants[participantId]
+  if (!author) return failure('FORBIDDEN')
+  const authorName = anonymous ? null : author.name
+  return {
+    ok: true,
+    value: {
+      ...room,
+      cards: room.cards.map((existing) =>
+        existing.id === cardId ? { ...existing, authorName } : existing,
       ),
     },
   }
@@ -151,7 +356,8 @@ export function setRetroStage(
   if (room.kind !== 'retro') return failure('WRONG_MODE')
   if (participantId !== room.facilitatorId) return failure('FORBIDDEN')
   if (!RETRO_STAGES.includes(stage)) return failure('INVALID_PAYLOAD')
-  return { ok: true, value: { ...room, stage } }
+  // Nobody is writing any more once the discussion starts, so what was half typed is dropped.
+  return { ok: true, value: { ...room, stage, drafts: stage === 'discussing' ? {} : room.drafts } }
 }
 
 // Any participant can set the song (the chosen person pastes it); the facilitator can clear or replace it.

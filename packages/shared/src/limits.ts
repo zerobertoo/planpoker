@@ -3,9 +3,14 @@ export const MAX_NAME_LENGTH = 30
 export const MIN_CUSTOM_CARDS = 2
 export const MAX_CUSTOM_CARDS = 20
 export const MAX_CARD_LENGTH = 8
+export const MIN_RETRO_COLUMNS = 1
+export const MAX_RETRO_COLUMNS = 6
+export const MAX_RETRO_COLUMN_TITLE_LENGTH = 40
 export const MAX_RETRO_CARD_LENGTH = 140
 export const MAX_RETRO_CARDS_PER_ROOM = 300
 export const MAX_RETRO_CARDS_PER_PARTICIPANT = 20
+// A typist sends a draft update after each pause (about four a second), far more than any other event.
+export const MAX_RETRO_DRAFT_UPDATES_PER_TEN_SECONDS = 200
 export const MIN_TIMER_SECONDS = 10
 export const MAX_TIMER_SECONDS = 30 * 60
 // Offered as one-tap choices; any value between the limits is accepted.

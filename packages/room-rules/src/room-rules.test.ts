@@ -5,6 +5,7 @@ import {
   EMPTY_ROOM_TTL_MS,
   FACILITATOR_ABSENCE_LIMIT_MS,
 } from './constants.ts'
+import { createRetroRoom, updateRetroDraft } from './retro-rules.ts'
 import { addParticipant, buildRoom, expectOk } from './room-fixtures.ts'
 import {
   castVote,
@@ -20,6 +21,7 @@ import {
   stopTimer,
   transferFacilitator,
 } from './room-rules.ts'
+import type { RetroRoom } from './types.ts'
 
 describe('createRoom', () => {
   it('starts in round 1, voting, with the creator as connected facilitator', () => {
@@ -284,6 +286,59 @@ describe('isRoomExpired', () => {
 
   it('never expires a room with someone connected', () => {
     expect(isRoomExpired(buildRoom(), Number.MAX_SAFE_INTEGER)).toBe(false)
+  })
+})
+
+describe('disconnecting from a retrospective', () => {
+  it('takes the half-typed draft away, since a closed tab can no longer clear it', () => {
+    const base = createRetroRoom({
+      roomId: 'r',
+      facilitatorName: 'Ana',
+      facilitatorId: 'p1',
+      facilitatorToken: 't1',
+      columns: [{ id: 'good', title: 'Went well' }],
+      now: 1000,
+    })
+    const joined = addParticipant(base, 'Bia', 'p2', 1100)
+    const drafted = expectOk(
+      updateRetroDraft(joined, 'p2', {
+        draftId: 'd1',
+        column: 'good',
+        text: 'half typed',
+        anonymous: true,
+      }),
+    ) as RetroRoom
+
+    const gone = disconnectParticipant(drafted, 'p2', 2000) as RetroRoom
+    expect(gone.participants.p2?.connected).toBe(false)
+    expect(gone.drafts).toEqual({})
+  })
+})
+
+describe('pruneAbsentParticipants and retro drafts', () => {
+  it('drops the draft of a participant who is pruned, so it does not stay on screen', () => {
+    const base = createRetroRoom({
+      roomId: 'r',
+      facilitatorName: 'Ana',
+      facilitatorId: 'p1',
+      facilitatorToken: 't1',
+      columns: [{ id: 'good', title: 'Went well' }],
+      now: 1000,
+    })
+    const joined = addParticipant(base, 'Bia', 'p2', 1100)
+    const drafted = expectOk(
+      updateRetroDraft(joined, 'p2', {
+        draftId: 'd1',
+        column: 'good',
+        text: 'half typed',
+        anonymous: true,
+      }),
+    ) as RetroRoom
+    const gone = disconnectParticipant(drafted, 'p2', 2000)
+
+    const pruned = pruneAbsentParticipants(gone, 2000 + ABSENT_PARTICIPANT_TTL_MS + 1) as RetroRoom
+    expect(pruned.participants.p2).toBeUndefined()
+    expect(pruned.drafts).toEqual({})
   })
 })
 

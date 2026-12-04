@@ -7,6 +7,7 @@ import {
   type RoomStore,
   type TeamStore,
 } from '@sprintkit/room-rules'
+import { MAX_RETRO_DRAFT_UPDATES_PER_TEN_SECONDS } from '@sprintkit/shared'
 import Fastify, { type FastifyReply } from 'fastify'
 import { Server } from 'socket.io'
 import {
@@ -42,6 +43,8 @@ export interface AppOptions {
   createRoomsPerMinute?: number
   // Socket events per socket per 10 seconds.
   eventsPerTenSeconds?: number
+  // Retro draft updates per socket per 10 seconds, counted apart from the other events.
+  draftUpdatesPerTenSeconds?: number
 }
 
 const DEFAULT_MAX_ROOMS = 1_000
@@ -89,6 +92,11 @@ export function buildApp(options: AppOptions = {}) {
       ),
       eventLimiter: new RateLimiter(
         options.eventsPerTenSeconds ?? DEFAULT_EVENTS_PER_TEN_SECONDS,
+        10_000,
+        now,
+      ),
+      draftLimiter: new RateLimiter(
+        options.draftUpdatesPerTenSeconds ?? MAX_RETRO_DRAFT_UPDATES_PER_TEN_SECONDS,
         10_000,
         now,
       ),

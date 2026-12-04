@@ -1,48 +1,100 @@
-import { MAX_RETRO_CARD_LENGTH, type RetroCardView, type RetroColumn } from '@sprintkit/shared'
+import {
+  MAX_RETRO_CARD_LENGTH,
+  type RetroCardView,
+  type RetroColumnDef,
+  type RetroDraftView,
+} from '@sprintkit/shared'
 import { Plus } from 'lucide-react'
-import { type FormEvent, useState } from 'react'
+import { type FormEvent, useEffect, useMemo, useRef, useState } from 'react'
 import { useCopy } from '../../hooks/use-copy.ts'
+import { createDebouncer } from '../../lib/debounce.ts'
 import { Button } from '../ui/button.tsx'
 import { RetroCard } from './retro-card.tsx'
+import { RetroDraftCard } from './retro-draft-card.tsx'
+
+const DRAFT_SYNC_DELAY_MS = 250
 
 interface RetroColumnProps {
-  column: RetroColumn
+  column: RetroColumnDef
   cards: RetroCardView[]
+  drafts: RetroDraftView[]
+  onDraftChange: (columnId: string, text: string, anonymous: boolean) => void
+  onDraftClear: (columnId: string) => void
   stage: 'writing' | 'discussing'
   canModerate: boolean
-  onAdd: (column: RetroColumn, text: string, anonymous: boolean) => void
+  onAdd: (columnId: string, text: string, anonymous: boolean) => void
   onEdit: (cardId: string, text: string) => void
   onDelete: (cardId: string) => void
   onPick: (cardId: string, picked: boolean) => void
+  onSetVisibility: (cardId: string, anonymous: boolean) => void
 }
 
 export function RetroColumnView({
   column,
   cards,
+  drafts,
+  onDraftChange,
+  onDraftClear,
   stage,
   canModerate,
   onAdd,
   onEdit,
   onDelete,
   onPick,
+  onSetVisibility,
 }: RetroColumnProps) {
   const copy = useCopy()
   const [text, setText] = useState('')
-  const [anonymous, setAnonymous] = useState(false)
-  const title = copy.retro.columns[column]
+  const [anonymous, setAnonymous] = useState(true)
+  const title = column.title
+  // Your own draft is the input above, so only other people's show as cards.
+  const othersDrafts = drafts.filter((draft) => !draft.mine)
+
+  const syncDraft = useMemo(
+    () =>
+      createDebouncer(
+        (nextText: string, nextAnonymous: boolean) =>
+          onDraftChange(column.id, nextText, nextAnonymous),
+        DRAFT_SYNC_DELAY_MS,
+      ),
+    [column.id, onDraftChange],
+  )
+  const hasUnsentText = useRef(false)
+  hasUnsentText.current = text.trim().length > 0
+
+  // Leaving the screen must not leave a half-typed draft showing to everyone; the server drops it on a stage change.
+  useEffect(
+    () => () => {
+      syncDraft.cancel()
+      if (hasUnsentText.current) onDraftClear(column.id)
+    },
+    [syncDraft, onDraftClear, column.id],
+  )
+
+  function changeText(nextText: string, nextAnonymous: boolean) {
+    setText(nextText)
+    if (nextText.trim().length === 0) {
+      syncDraft.cancel()
+      onDraftClear(column.id)
+      return
+    }
+    syncDraft.run(nextText, nextAnonymous)
+  }
 
   function handleSubmit(event: FormEvent) {
     event.preventDefault()
     const trimmed = text.trim()
     if (!trimmed) return
-    onAdd(column, trimmed, anonymous)
+    // A pending update would bring the draft back right after the card is sent.
+    syncDraft.cancel()
+    onAdd(column.id, trimmed, anonymous)
     setText('')
   }
 
   return (
-    <section aria-labelledby={`retro-${column}`} className="min-w-0">
+    <section aria-labelledby={`retro-${column.id}`} className="min-w-0">
       <div className="flex items-baseline justify-between gap-2">
-        <h2 id={`retro-${column}`} className="font-serif text-2xl leading-tight">
+        <h2 id={`retro-${column.id}`} className="font-serif text-2xl leading-tight">
           {title}
         </h2>
         <span className="font-mono text-xs text-muted-foreground">
@@ -54,7 +106,7 @@ export function RetroColumnView({
         <form className="mt-4 flex flex-col gap-2" onSubmit={handleSubmit}>
           <input
             value={text}
-            onChange={(event) => setText(event.target.value)}
+            onChange={(event) => changeText(event.target.value, anonymous)}
             maxLength={MAX_RETRO_CARD_LENGTH}
             placeholder={copy.retro.addPlaceholder}
             aria-label={copy.retro.addLabel(title)}
@@ -66,7 +118,10 @@ export function RetroColumnView({
               type="button"
               role="switch"
               aria-checked={anonymous}
-              onClick={() => setAnonymous(!anonymous)}
+              onClick={() => {
+                setAnonymous(!anonymous)
+                if (text.trim().length > 0) syncDraft.run(text, !anonymous)
+              }}
               className={`inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-md border px-3 text-[0.8125rem] ${
                 anonymous
                   ? 'border-primary bg-accent text-primary'
@@ -77,7 +132,12 @@ export function RetroColumnView({
                 className={`size-2.5 rounded-full ${anonymous ? 'bg-primary' : 'border border-border-strong'}`}
                 aria-hidden="true"
               />
-              {anonymous ? copy.retro.anonymous : copy.retro.anonymousHint}
+              <span>{copy.retro.anonymous}</span>
+              {!anonymous && (
+                <span className="text-muted-foreground" aria-hidden="true">
+                  {copy.retro.anonymousHint}
+                </span>
+              )}
             </button>
             <div className="flex items-center gap-3">
               <span className="font-mono text-xs text-muted-foreground">
@@ -92,10 +152,13 @@ export function RetroColumnView({
         </form>
       )}
 
-      {cards.length === 0 ? (
+      {cards.length === 0 && othersDrafts.length === 0 ? (
         <p className="mt-4 text-[0.8125rem] text-muted-foreground">{copy.retro.emptyColumn}</p>
       ) : (
         <ul className="m-0 mt-4 flex flex-col gap-3 p-0">
+          {othersDrafts.map((draft) => (
+            <RetroDraftCard key={draft.id} draft={draft} />
+          ))}
           {cards.map((card) => (
             <RetroCard
               key={card.id}
@@ -105,6 +168,7 @@ export function RetroColumnView({
               onEdit={onEdit}
               onDelete={onDelete}
               onPick={onPick}
+              onSetVisibility={onSetVisibility}
             />
           ))}
         </ul>

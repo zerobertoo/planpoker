@@ -1,17 +1,24 @@
 import type {
   AddRetroCardPayload,
+  AddRetroColumnPayload,
   CastVotePayload,
+  ClearRetroDraftPayload,
   CreateRoomPayload,
   DeleteRetroCardPayload,
   EditRetroCardPayload,
   JoinRoomPayload,
   LockRoomPayload,
+  MoveRetroColumnPayload,
   PickRetroCardPayload,
   RemoveParticipantPayload,
+  RemoveRetroColumnPayload,
+  RenameRetroColumnPayload,
+  SetRetroCardVisibilityPayload,
   SetRetroSongPayload,
   SetRetroStagePayload,
   StartTimerPayload,
   TransferFacilitatorPayload,
+  UpdateRetroDraftPayload,
 } from './schemas.ts'
 import type { RoomView } from './views.ts'
 
@@ -54,6 +61,16 @@ export interface ClientToServerEvents {
   'retro:card:add': (payload: AddRetroCardPayload, ack: (result: Ack) => void) => void
   'retro:card:edit': (payload: EditRetroCardPayload, ack: (result: Ack) => void) => void
   'retro:card:delete': (payload: DeleteRetroCardPayload, ack: (result: Ack) => void) => void
+  'retro:card:visibility': (
+    payload: SetRetroCardVisibilityPayload,
+    ack: (result: Ack) => void,
+  ) => void
+  'retro:draft:update': (payload: UpdateRetroDraftPayload, ack: (result: Ack) => void) => void
+  'retro:draft:clear': (payload: ClearRetroDraftPayload, ack: (result: Ack) => void) => void
+  'retro:column:add': (payload: AddRetroColumnPayload, ack: (result: Ack) => void) => void
+  'retro:column:rename': (payload: RenameRetroColumnPayload, ack: (result: Ack) => void) => void
+  'retro:column:move': (payload: MoveRetroColumnPayload, ack: (result: Ack) => void) => void
+  'retro:column:remove': (payload: RemoveRetroColumnPayload, ack: (result: Ack) => void) => void
   'retro:stage:set': (payload: SetRetroStagePayload, ack: (result: Ack) => void) => void
   'retro:pick': (payload: PickRetroCardPayload, ack: (result: Ack) => void) => void
   'retro:song:set': (payload: SetRetroSongPayload, ack: (result: Ack) => void) => void

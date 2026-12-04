@@ -13,6 +13,9 @@ import {
 } from './constants.ts'
 import type { Participant, PokerRoom, Room, RuleResult } from './types.ts'
 
+// Matches no participant id (those are UUIDs), so nobody can edit a card whose author was removed.
+const ORPHANED_CARD_AUTHOR = 'removed-author'
+
 export interface CreateRoomInput {
   roomId: string
   deck: Deck
@@ -138,7 +141,12 @@ export function disconnectParticipant<Kind extends Room>(
     [participantId]: { ...participant, connected: false, disconnectedAt: now },
   }
   const nobodyConnected = Object.values(participants).every(({ connected }) => !connected)
-  return { ...room, participants, emptySince: nobodyConnected ? now : room.emptySince }
+  const emptySince = nobodyConnected ? now : room.emptySince
+  if (room.kind === 'poker') return { ...room, participants, emptySince }
+
+  // A closed tab never sends the clear, and whoever returns starts with an empty input, so the draft would stay as a ghost.
+  const { [participantId]: _abandonedDraft, ...drafts } = room.drafts
+  return { ...room, participants, emptySince, drafts }
 }
 
 export function castVote<Kind extends Room>(
@@ -247,15 +255,20 @@ export function removeParticipant<Kind extends Room>(
     return { ok: true, value: { ...room, ...common, votes } }
   }
 
-  // Cards and picks go with the person, so removing someone also cleans up what they posted.
-  const remainingCards = room.cards.filter((card) => card.authorId !== targetId)
+  // Named cards go with the person. An anonymous one stays with its author cut off: deleting it in the same
+  // broadcast that drops the name from the list would tell everyone it was theirs.
+  const remainingCards = room.cards.flatMap((card) => {
+    if (card.authorId !== targetId) return [card]
+    return card.authorName === null ? [{ ...card, authorId: ORPHANED_CARD_AUTHOR }] : []
+  })
   const remainingIds = new Set(remainingCards.map(({ id }) => id))
   const picks = Object.fromEntries(
     Object.entries(room.picks)
       .filter(([id]) => id !== targetId)
       .map(([id, list]) => [id, list.filter((cardId) => remainingIds.has(cardId))]),
   )
-  return { ok: true, value: { ...room, ...common, cards: remainingCards, picks } }
+  const { [targetId]: _removedDraft, ...drafts } = room.drafts
+  return { ok: true, value: { ...room, ...common, cards: remainingCards, drafts, picks } }
 }
 
 function hasContributed(room: Room, participantId: string): boolean {
@@ -285,7 +298,14 @@ export function pruneAbsentParticipants<Kind extends Room>(room: Kind, now: numb
     return now - participant.disconnectedAt < ABSENT_PARTICIPANT_TTL_MS
   })
   if (kept.length === Object.keys(room.participants).length) return room
-  return { ...room, participants: Object.fromEntries(kept) }
+
+  const participants = Object.fromEntries(kept)
+  if (room.kind === 'poker') return { ...room, participants }
+  // A draft has no author left to finish or clear it, so it would stay on everyone's screen.
+  const drafts = Object.fromEntries(
+    Object.entries(room.drafts).filter(([id]) => id in participants),
+  )
+  return { ...room, participants, drafts }
 }
 
 export function isRoomExpired(room: Room, now: number): boolean {

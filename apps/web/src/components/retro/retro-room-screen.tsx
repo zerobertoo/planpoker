@@ -1,6 +1,6 @@
-import { RETRO_COLUMNS, type RetroRoomView } from '@sprintkit/shared'
-import { ArrowRight, FileText, Lock, LockOpen, Undo2, UserX } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import type { RetroRoomView } from '@sprintkit/shared'
+import { ArrowRight, Columns3, FileText, Lock, LockOpen, Undo2, UserX } from 'lucide-react'
+import { useCallback, useEffect, useState } from 'react'
 import { useCopy } from '../../hooks/use-copy.ts'
 import { buildRetroMarkdown } from '../../lib/retro-export.ts'
 import { useRoomStore } from '../../stores/room-store.ts'
@@ -8,6 +8,7 @@ import { PageFooter, PageHeader } from '../poker/page-chrome.tsx'
 import { TimerDisplay, TimerPicker } from '../poker/timer-controls.tsx'
 import { Button } from '../ui/button.tsx'
 import { RetroColumnView } from './retro-column.tsx'
+import { RetroColumnEditor } from './retro-column-editor.tsx'
 import { RetroSongCard } from './retro-song-card.tsx'
 
 type CopyState = 'idle' | 'copied' | 'failed'
@@ -18,7 +19,24 @@ export function RetroRoomScreen({ view }: { view: RetroRoomView }) {
   const addRetroCard = useRoomStore((state) => state.addRetroCard)
   const editRetroCard = useRoomStore((state) => state.editRetroCard)
   const deleteRetroCard = useRoomStore((state) => state.deleteRetroCard)
+  const setRetroCardVisibility = useRoomStore((state) => state.setRetroCardVisibility)
+  const updateRetroDraft = useRoomStore((state) => state.updateRetroDraft)
+  const clearRetroDraft = useRoomStore((state) => state.clearRetroDraft)
+  // Stable references: the column's debouncer and cleanup effect depend on them.
+  const sendDraft = useCallback(
+    (columnId: string, text: string, anonymous: boolean) =>
+      void updateRetroDraft(columnId, text, anonymous),
+    [updateRetroDraft],
+  )
+  const clearDraft = useCallback(
+    (columnId: string) => void clearRetroDraft(columnId),
+    [clearRetroDraft],
+  )
   const setRetroStage = useRoomStore((state) => state.setRetroStage)
+  const addRetroColumn = useRoomStore((state) => state.addRetroColumn)
+  const renameRetroColumn = useRoomStore((state) => state.renameRetroColumn)
+  const moveRetroColumn = useRoomStore((state) => state.moveRetroColumn)
+  const removeRetroColumn = useRoomStore((state) => state.removeRetroColumn)
   const pickRetroCard = useRoomStore((state) => state.pickRetroCard)
   const startTimer = useRoomStore((state) => state.startTimer)
   const stopTimer = useRoomStore((state) => state.stopTimer)
@@ -27,8 +45,13 @@ export function RetroRoomScreen({ view }: { view: RetroRoomView }) {
   const setRetroSong = useRoomStore((state) => state.setRetroSong)
   const [copyState, setCopyState] = useState<CopyState>('idle')
   const [exportState, setExportState] = useState<'idle' | 'done' | 'failed'>('idle')
+  const [editingColumns, setEditingColumns] = useState(false)
 
   const isFacilitator = view.viewerId === view.facilitatorId
+  const cardCountByColumn: Record<string, number> = {}
+  for (const card of view.cards) {
+    cardCountByColumn[card.column] = (cardCountByColumn[card.column] ?? 0) + 1
+  }
   const connectedCount = view.participants.filter((participant) => participant.connected).length
 
   useEffect(() => {
@@ -49,7 +72,6 @@ export function RetroRoomScreen({ view }: { view: RetroRoomView }) {
   async function exportMarkdown() {
     const markdown = buildRetroMarkdown(view, {
       title: copy.export.heading,
-      columns: copy.retro.columns,
       anonymous: copy.retro.noAuthor,
       wantToTalk: copy.retro.wantToTalk,
       song: copy.export.songHeading,
@@ -141,18 +163,51 @@ export function RetroRoomScreen({ view }: { view: RetroRoomView }) {
               : copy.retro.waitingForFacilitator}
         </p>
 
-        <div className="grid gap-8 py-8 min-[800px]:grid-cols-2">
-          {RETRO_COLUMNS.map((column) => (
+        {isFacilitator && view.stage === 'writing' && (
+          <div className="mt-4">
+            <Button
+              variant="outline"
+              aria-expanded={editingColumns}
+              onClick={() => setEditingColumns(!editingColumns)}
+            >
+              <Columns3 className="size-4" aria-hidden="true" />
+              {editingColumns ? copy.retro.doneEditingColumns : copy.retro.editColumns}
+            </Button>
+            {editingColumns && (
+              <RetroColumnEditor
+                columns={view.columns}
+                cardCountByColumn={cardCountByColumn}
+                onAdd={(title) => void addRetroColumn(title)}
+                onRename={(columnId, title) => void renameRetroColumn(columnId, title)}
+                onMove={(columnId, toIndex) => void moveRetroColumn(columnId, toIndex)}
+                onRemove={(columnId) => void removeRetroColumn(columnId)}
+              />
+            )}
+          </div>
+        )}
+
+        <div
+          className={`grid gap-8 py-8 ${
+            view.columns.length === 1 ? '' : 'min-[800px]:grid-cols-2'
+          } ${view.columns.length > 2 ? 'min-[1200px]:grid-cols-3' : ''}`}
+        >
+          {view.columns.map((column) => (
             <RetroColumnView
-              key={column}
+              key={column.id}
               column={column}
-              cards={view.cards.filter((card) => card.column === column)}
+              cards={view.cards.filter((card) => card.column === column.id)}
+              drafts={view.drafts.filter((draft) => draft.column === column.id)}
+              onDraftChange={sendDraft}
+              onDraftClear={clearDraft}
               stage={view.stage}
               canModerate={isFacilitator}
               onAdd={(target, text, anonymous) => void addRetroCard(target, text, anonymous)}
               onEdit={(cardId, text) => void editRetroCard(cardId, text)}
               onDelete={(cardId) => void deleteRetroCard(cardId)}
               onPick={(cardId, picked) => void pickRetroCard(cardId, picked)}
+              onSetVisibility={(cardId, anonymous) =>
+                void setRetroCardVisibility(cardId, anonymous)
+              }
             />
           ))}
         </div>

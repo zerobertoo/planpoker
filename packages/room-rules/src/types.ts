@@ -1,4 +1,11 @@
-import type { Deck, ErrorCode, Phase, RetroColumn, RetroSong, RetroStage } from '@sprintkit/shared'
+import type {
+  Deck,
+  ErrorCode,
+  Phase,
+  RetroColumnDef,
+  RetroSong,
+  RetroStage,
+} from '@sprintkit/shared'
 
 export interface Participant {
   id: string
@@ -38,7 +45,7 @@ export interface PokerRoom extends RoomCore {
 
 export interface RetroCard {
   id: string
-  column: RetroColumn
+  column: string
   text: string
   // Kept so people can edit and delete their own cards; never sent to a client for an anonymous card.
   authorId: string
@@ -47,10 +54,21 @@ export interface RetroCard {
   createdAt: number
 }
 
+// What a participant is typing before sending it. Never persisted and never a card, so it has no author fields.
+export interface RetroDraft {
+  id: string
+  column: string
+  text: string
+  anonymous: boolean
+}
+
 export interface RetroRoom extends RoomCore {
   kind: 'retro'
   stage: RetroStage
+  columns: RetroColumnDef[]
   cards: RetroCard[]
+  // Participant id to their single draft in progress.
+  drafts: Record<string, RetroDraft>
   song: RetroSong | null
   // Participant id to the card ids they want to talk about, at most one per column.
   picks: Record<string, string[]>

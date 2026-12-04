@@ -75,6 +75,19 @@ function toRetroRoomView(room: RetroRoom, viewerId: string, now: number): RetroR
       picked: viewerPicks.has(card.id),
     }))
 
+  // A draft is only shown once it has text, and only for a column that still exists; the participant id never leaves.
+  const columnIds = new Set(room.columns.map(({ id }) => id))
+  const drafts = Object.entries(room.drafts)
+    .filter(([, draft]) => draft.text.trim().length > 0 && columnIds.has(draft.column))
+    .sort(([, first], [, second]) => first.id.localeCompare(second.id))
+    .map(([authorId, draft]) => ({
+      id: draft.id,
+      column: draft.column,
+      text: draft.text,
+      authorName: draft.anonymous ? null : (room.participants[authorId]?.name ?? null),
+      mine: authorId === viewerId,
+    }))
+
   return {
     id: room.id,
     kind: 'retro',
@@ -84,7 +97,9 @@ function toRetroRoomView(room: RetroRoom, viewerId: string, now: number): RetroR
     timer: timerViewOf(room, now),
     participants: sortedBaseParticipants(room),
     stage: room.stage,
+    columns: room.columns,
     cards,
+    drafts,
     song: room.song,
   }
 }

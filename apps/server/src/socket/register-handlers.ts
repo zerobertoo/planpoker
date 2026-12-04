@@ -1,7 +1,9 @@
 import { createHash, timingSafeEqual } from 'node:crypto'
 import {
   addRetroCard,
+  addRetroColumn,
   castVote,
+  clearRetroDraft,
   createRetroRoom,
   createRoom,
   deleteRetroCard,
@@ -9,25 +11,32 @@ import {
   editRetroCard,
   expireTimerIfDue,
   joinRoom,
+  moveRetroColumn,
   pickRetroCard,
   type Room,
   type RuleResult,
   removeParticipant,
+  removeRetroColumn,
+  renameRetroColumn,
   resetRound,
   revealRound,
+  setRetroCardVisibility,
   setRetroSong,
   setRetroStage,
   setRoomLocked,
   startTimer,
   stopTimer,
   transferFacilitator,
+  updateRetroDraft,
 } from '@sprintkit/room-rules'
 import {
   type Ack,
   addRetroCardPayloadSchema,
+  addRetroColumnPayloadSchema,
   type CreateRoomPayload,
   CUSTOM_DECK,
   castVotePayloadSchema,
+  clearRetroDraftPayloadSchema,
   createRoomPayloadSchema,
   DECK_CARDS,
   deleteRetroCardPayloadSchema,
@@ -35,18 +44,26 @@ import {
   editRetroCardPayloadSchema,
   joinRoomPayloadSchema,
   lockRoomPayloadSchema,
+  moveRetroColumnPayloadSchema,
   pickRetroCardPayloadSchema,
   removeParticipantPayloadSchema,
+  removeRetroColumnPayloadSchema,
+  renameRetroColumnPayloadSchema,
   type Session,
+  setRetroCardVisibilityPayloadSchema,
   setRetroSongPayloadSchema,
   setRetroStagePayloadSchema,
   startTimerPayloadSchema,
   transferFacilitatorPayloadSchema,
+  updateRetroDraftPayloadSchema,
 } from '@sprintkit/shared'
 import { broadcastRoomState } from './broadcast.ts'
 import type { PokerSocket, SocketDependencies } from './types.ts'
 
 const fail = (error: ErrorCode) => ({ ok: false, error }) as const
+
+// Only for clients that send no titles (tests, old clients); the web app always sends its own, translated.
+const DEFAULT_RETRO_COLUMN_TITLES = ['Went well', 'Could improve']
 
 // Hashing first gives both sides the same length, which timingSafeEqual requires.
 function isAccessCodeValid(expected: string, received: string | undefined): boolean {
@@ -130,7 +147,13 @@ export function registerSocketHandlers(dependencies: SocketDependencies): void {
     }
     const room: Room =
       payload.kind === 'retro'
-        ? createRetroRoom(identity)
+        ? createRetroRoom({
+            ...identity,
+            columns: (payload.columns ?? DEFAULT_RETRO_COLUMN_TITLES).map((title) => ({
+              id: dependencies.newParticipantId(),
+              title,
+            })),
+          })
         : createRoom({
             ...identity,
             // The schema guarantees a deck for every poker room.
@@ -213,6 +236,8 @@ export function registerSocketHandlers(dependencies: SocketDependencies): void {
 
       const result = rule(room, session.participantId)
       if (!result.ok) return fail(result.error)
+      // A rule that changed nothing must not make the whole room receive the same state again.
+      if (result.value === room) return { ok: true }
 
       await store.save(result.value)
       await publish(result.value)
@@ -283,6 +308,9 @@ export function registerSocketHandlers(dependencies: SocketDependencies): void {
     // One flooding socket must not be able to make the server broadcast without limit.
     const throttled = <Result extends Ack<Session> | Ack>(work: () => Promise<Result>) =>
       limits.eventLimiter.allow(socket.id) ? work : async () => fail('RATE_LIMITED')
+    // Typing sends many small updates, so drafts have their own budget and never eat the one above.
+    const throttledDraft = <Result extends Ack<Session> | Ack>(work: () => Promise<Result>) =>
+      limits.draftLimiter.allow(socket.id) ? work : async () => fail('RATE_LIMITED')
 
     socket.on('room:create', (payload, ack) =>
       respond(
@@ -392,6 +420,98 @@ export function registerSocketHandlers(dependencies: SocketDependencies): void {
         }),
       ),
     )
+    socket.on('retro:draft:update', (payload, ack) =>
+      respond(
+        ack,
+        throttledDraft(async () => {
+          const parsed = updateRetroDraftPayloadSchema.safeParse(payload)
+          if (!parsed.success) return fail('INVALID_PAYLOAD')
+          return applyRule(socket, (room, participantId) =>
+            updateRetroDraft(room, participantId, {
+              draftId: dependencies.newParticipantId(),
+              column: parsed.data.column,
+              text: parsed.data.text,
+              anonymous: parsed.data.anonymous,
+            }),
+          )
+        }),
+      ),
+    )
+    socket.on('retro:draft:clear', (payload, ack) =>
+      respond(
+        ack,
+        throttledDraft(async () => {
+          const parsed = clearRetroDraftPayloadSchema.safeParse(payload)
+          if (!parsed.success) return fail('INVALID_PAYLOAD')
+          return applyRule(socket, (room, participantId) =>
+            clearRetroDraft(room, participantId, parsed.data.column),
+          )
+        }),
+      ),
+    )
+    socket.on('retro:card:visibility', (payload, ack) =>
+      respond(
+        ack,
+        throttled(async () => {
+          const parsed = setRetroCardVisibilityPayloadSchema.safeParse(payload)
+          if (!parsed.success) return fail('INVALID_PAYLOAD')
+          return applyRule(socket, (room, participantId) =>
+            setRetroCardVisibility(room, participantId, parsed.data.cardId, parsed.data.anonymous),
+          )
+        }),
+      ),
+    )
+    socket.on('retro:column:add', (payload, ack) =>
+      respond(
+        ack,
+        throttled(async () => {
+          const parsed = addRetroColumnPayloadSchema.safeParse(payload)
+          if (!parsed.success) return fail('INVALID_PAYLOAD')
+          return applyRule(socket, (room, participantId) =>
+            addRetroColumn(room, participantId, {
+              columnId: dependencies.newParticipantId(),
+              title: parsed.data.title,
+            }),
+          )
+        }),
+      ),
+    )
+    socket.on('retro:column:rename', (payload, ack) =>
+      respond(
+        ack,
+        throttled(async () => {
+          const parsed = renameRetroColumnPayloadSchema.safeParse(payload)
+          if (!parsed.success) return fail('INVALID_PAYLOAD')
+          return applyRule(socket, (room, participantId) =>
+            renameRetroColumn(room, participantId, parsed.data.columnId, parsed.data.title),
+          )
+        }),
+      ),
+    )
+    socket.on('retro:column:move', (payload, ack) =>
+      respond(
+        ack,
+        throttled(async () => {
+          const parsed = moveRetroColumnPayloadSchema.safeParse(payload)
+          if (!parsed.success) return fail('INVALID_PAYLOAD')
+          return applyRule(socket, (room, participantId) =>
+            moveRetroColumn(room, participantId, parsed.data.columnId, parsed.data.toIndex),
+          )
+        }),
+      ),
+    )
+    socket.on('retro:column:remove', (payload, ack) =>
+      respond(
+        ack,
+        throttled(async () => {
+          const parsed = removeRetroColumnPayloadSchema.safeParse(payload)
+          if (!parsed.success) return fail('INVALID_PAYLOAD')
+          return applyRule(socket, (room, participantId) =>
+            removeRetroColumn(room, participantId, parsed.data.columnId),
+          )
+        }),
+      ),
+    )
     socket.on('retro:stage:set', (payload, ack) =>
       respond(
         ack,
@@ -452,6 +572,7 @@ export function registerSocketHandlers(dependencies: SocketDependencies): void {
     )
     socket.on('disconnect', () => {
       limits.eventLimiter.forget(socket.id)
+      limits.draftLimiter.forget(socket.id)
       releaseSocket(socket).catch((error: unknown) => {
         logger.error({ err: error }, 'Failed to release socket')
       })
