@@ -1,0 +1,21 @@
+name: Feature request
+description: Suggest an improvement
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        PlanPoker grows in phases, described in [`docs/PRD.md`](../blob/main/docs/PRD.md). Check whether your idea is already planned.
+  - type: textarea
+    id: problem
+    attributes:
+      label: The problem
+      description: What is hard or missing for your team today.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: Your idea
+    validations:
+      required: true
