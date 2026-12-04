@@ -36,4 +36,5 @@ Put a reverse proxy with HTTPS in front of it and forward WebSocket upgrades. Fo
 | --- | --- | --- |
 | `PORT` | `3000` | Port the server listens on |
 | `HOST` | `0.0.0.0` | Address the server binds to |
+| `PUBLIC_URL` | empty | Public origin of your deployment, for example `https://poker.example.com`. Link previews (Open Graph and Twitter) need absolute URLs, so set it if you want a card when a room link is pasted in a chat. Without it the preview image is referenced by a relative path, which most chat apps ignore |
 | `WEB_DIST_DIR` | the built `apps/web/dist` | Folder with the built web app. The image sets the layout, so you rarely need this |
