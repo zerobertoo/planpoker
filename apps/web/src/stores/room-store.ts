@@ -2,6 +2,7 @@ import type {
   Ack,
   Deck,
   ErrorCode,
+  GroupRetroCardPayload,
   RetroArrangeMode,
   RetroStage,
   RetroStickerKind,
@@ -64,6 +65,10 @@ interface RoomStore {
   setRetroSong: (song: SetRetroSongPayload) => Promise<void>
   setRetroSongPlayback: (playing: boolean, positionMs: number) => Promise<void>
   moveRetroCard: (cardId: string, x: number, y: number) => Promise<void>
+  groupRetroCard: (cardId: string, target: GroupRetroCardPayload['target']) => Promise<void>
+  renameRetroGroup: (groupId: string, title: string) => Promise<void>
+  moveRetroGroup: (groupId: string, x: number, y: number) => Promise<void>
+  dissolveRetroGroup: (groupId: string) => Promise<void>
   setRetroArrangeMode: (mode: RetroArrangeMode) => Promise<void>
   enterRoom: (roomId: string) => Promise<void>
   joinWithName: (name: string) => Promise<void>
@@ -237,6 +242,14 @@ export const useRoomStore = create<RoomStore>((set, get) => {
     setRetroSong: (song) => act(() => socket.emitWithAck('retro:song:set', song)),
     moveRetroCard: (cardId, x, y) =>
       act(() => socket.emitWithAck('retro:card:move', { cardId, x, y })),
+    groupRetroCard: (cardId, target) =>
+      act(() => socket.emitWithAck('retro:card:group', { cardId, target })),
+    renameRetroGroup: (groupId, title) =>
+      act(() => socket.emitWithAck('retro:group:rename', { groupId, title })),
+    moveRetroGroup: (groupId, x, y) =>
+      act(() => socket.emitWithAck('retro:group:move', { groupId, x, y })),
+    dissolveRetroGroup: (groupId) =>
+      act(() => socket.emitWithAck('retro:group:dissolve', { groupId })),
     setRetroArrangeMode: (mode) => act(() => socket.emitWithAck('retro:arrange:set', { mode })),
     setRetroSongPlayback: (playing, positionMs) =>
       act(() => socket.emitWithAck('retro:song:playback', { playing, positionMs })),

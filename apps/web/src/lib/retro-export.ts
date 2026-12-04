@@ -1,10 +1,18 @@
-import type { RetroRoomView } from '@sprintkit/shared'
+import type { RetroCardView, RetroRoomView } from '@sprintkit/shared'
 
 export interface RetroExportLabels {
   title: string
   anonymous: string
   wantToTalk: (count: number) => string
   song: string
+  topics: string
+  untitledTopic: string
+}
+
+function cardLine(card: RetroCardView, labels: RetroExportLabels): string {
+  const author = card.authorName ?? labels.anonymous
+  const talk = card.pickCount > 0 ? ` — ${labels.wantToTalk(card.pickCount)}` : ''
+  return `- ${card.text.replaceAll('\n', ' ')} (${author})${talk}`
 }
 
 // Anonymous cards carry no author here, because the view never had one to begin with.
@@ -16,12 +24,19 @@ export function buildRetroMarkdown(view: RetroRoomView, labels: RetroExportLabel
       .filter((card) => card.column === column.id)
       .sort((first, second) => second.pickCount - first.pickCount)
     if (cards.length === 0) lines.push('-', '')
-    for (const card of cards) {
-      const author = card.authorName ?? labels.anonymous
-      const talk = card.pickCount > 0 ? ` — ${labels.wantToTalk(card.pickCount)}` : ''
-      lines.push(`- ${card.text.replaceAll('\n', ' ')} (${author})${talk}`)
-    }
+    for (const card of cards) lines.push(cardLine(card, labels))
     if (cards.length > 0) lines.push('')
+  }
+  const topics = view.groups
+    .map((group) => ({ group, cards: view.cards.filter((card) => card.groupId === group.id) }))
+    .filter(({ cards }) => cards.length > 0)
+  if (topics.length > 0) {
+    lines.push(`## ${labels.topics}`, '')
+    for (const { group, cards } of topics) {
+      lines.push(`### ${group.title || labels.untitledTopic}`, '')
+      for (const card of cards) lines.push(cardLine(card, labels))
+      lines.push('')
+    }
   }
   if (view.song) {
     const detail = [view.song.title, view.song.artist].filter(Boolean).join(' · ')

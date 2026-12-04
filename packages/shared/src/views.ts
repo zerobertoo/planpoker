@@ -100,6 +100,15 @@ export interface RetroCardView {
   // Canvas position in lane units; a lane is one column wide.
   x: number
   y: number
+  groupId: string | null
+}
+
+// A topic that cards are gathered under. The title is what people typed and is never translated.
+export interface RetroGroupView {
+  id: string
+  title: string
+  x: number
+  y: number
 }
 
 // A draft in progress. The id is not the participant id, and an anonymous draft carries no author at all.
@@ -117,6 +126,7 @@ export interface RetroRoomView extends RoomViewCommon {
   stage: RetroStage
   columns: RetroColumnDef[]
   cards: RetroCardView[]
+  groups: RetroGroupView[]
   drafts: RetroDraftView[]
   throwsEnabled: boolean
   arrangeMode: RetroArrangeMode

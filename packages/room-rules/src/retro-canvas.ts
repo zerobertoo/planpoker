@@ -6,6 +6,28 @@ import {
   MAX_CANVAS_HEIGHT,
 } from '@sprintkit/shared'
 
+export const MIN_CARDS_PER_GROUP = 2
+
+/** A group needs at least two cards; one left alone goes back to being a plain card. */
+export function dropUndersizedGroups<
+  Card extends { groupId: string | null },
+  Group extends { id: string },
+>(cards: Card[], groups: Group[]): { cards: Card[]; groups: Group[] } {
+  const sizes = new Map<string, number>()
+  for (const card of cards) {
+    if (card.groupId) sizes.set(card.groupId, (sizes.get(card.groupId) ?? 0) + 1)
+  }
+  const keptIds = new Set(
+    groups.filter(({ id }) => (sizes.get(id) ?? 0) >= MIN_CARDS_PER_GROUP).map(({ id }) => id),
+  )
+  return {
+    groups: groups.filter(({ id }) => keptIds.has(id)),
+    cards: cards.map((card) =>
+      card.groupId && !keptIds.has(card.groupId) ? { ...card, groupId: null } : card,
+    ),
+  }
+}
+
 const SPAWN_TOP = 0.1
 const SPAWN_GAP = 0.05
 

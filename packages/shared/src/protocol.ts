@@ -6,15 +6,19 @@ import type {
   ClearRetroDraftPayload,
   CreateRoomPayload,
   DeleteRetroCardPayload,
+  DissolveRetroGroupPayload,
   EditRetroCardPayload,
+  GroupRetroCardPayload,
   JoinRoomPayload,
   LockRoomPayload,
   MoveRetroCardPayload,
   MoveRetroColumnPayload,
+  MoveRetroGroupPayload,
   PickRetroCardPayload,
   RemoveParticipantPayload,
   RemoveRetroColumnPayload,
   RenameRetroColumnPayload,
+  RenameRetroGroupPayload,
   RetroThrowPayload,
   SetRetroArrangeModePayload,
   SetRetroCardVisibilityPayload,
@@ -85,6 +89,10 @@ export interface ClientToServerEvents {
   'retro:column:remove': (payload: RemoveRetroColumnPayload, ack: (result: Ack) => void) => void
   'retro:stage:set': (payload: SetRetroStagePayload, ack: (result: Ack) => void) => void
   'retro:card:move': (payload: MoveRetroCardPayload, ack: (result: Ack) => void) => void
+  'retro:card:group': (payload: GroupRetroCardPayload, ack: (result: Ack) => void) => void
+  'retro:group:rename': (payload: RenameRetroGroupPayload, ack: (result: Ack) => void) => void
+  'retro:group:move': (payload: MoveRetroGroupPayload, ack: (result: Ack) => void) => void
+  'retro:group:dissolve': (payload: DissolveRetroGroupPayload, ack: (result: Ack) => void) => void
   'retro:arrange:set': (payload: SetRetroArrangeModePayload, ack: (result: Ack) => void) => void
   'retro:pick': (payload: PickRetroCardPayload, ack: (result: Ack) => void) => void
   'retro:song:set': (payload: SetRetroSongPayload, ack: (result: Ack) => void) => void
