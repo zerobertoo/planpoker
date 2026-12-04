@@ -6,14 +6,13 @@ import {
   type RetroThrowPayload,
   type RetroThrowPoint,
 } from '@sprintkit/shared'
-import { Volume2, VolumeX } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { VolumeX } from 'lucide-react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { useCopy } from '../../hooks/use-copy.ts'
 import { moveAim, resolveThrowPath } from '../../lib/retro-throw-aim.ts'
 import { throwCooldownRemainingMs } from '../../lib/retro-throw-cooldown.ts'
 import { type ThrowFailureNotice, throwFailureNotice } from '../../lib/retro-throw-feedback.ts'
 import { toBoardPoint } from '../../lib/retro-throw-geometry.ts'
-import { Button } from '../ui/button.tsx'
 import { StableLabel } from '../ui/stable-label.tsx'
 import { ThrowIcon } from './throw-icons.tsx'
 
@@ -34,6 +33,9 @@ function viewportPoint(clientX: number, clientY: number): RetroThrowPoint {
   )
 }
 
+const SWITCH_CLASSES =
+  'inline-flex min-h-11 w-full cursor-pointer items-center gap-2 rounded-md border px-3 text-left text-[0.8125rem]'
+
 export function RetroThrowTray({
   throwsEnabled,
   isFacilitator,
@@ -43,6 +45,9 @@ export function RetroThrowTray({
   onThrow,
 }: RetroThrowTrayProps) {
   const copy = useCopy()
+  const panelId = useId()
+  const rootRef = useRef<HTMLDivElement>(null)
+  const [open, setOpen] = useState(false)
   const [armed, setArmed] = useState<RetroThrowKind | null>(null)
   const [named, setNamed] = useState(false)
   const [aim, setAim] = useState<RetroThrowPoint>({ x: 0.5, y: 0.5 })
@@ -86,6 +91,22 @@ export function RetroThrowTray({
   useEffect(() => {
     if (cooldownMs === 0) setNotice(null)
   }, [cooldownMs])
+
+  useEffect(() => {
+    if (!open) return
+    function onPointerDown(event: PointerEvent) {
+      if (rootRef.current && !rootRef.current.contains(event.target as Node)) setOpen(false)
+    }
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key === 'Escape') setOpen(false)
+    }
+    window.addEventListener('pointerdown', onPointerDown)
+    window.addEventListener('keydown', onKeyDown)
+    return () => {
+      window.removeEventListener('pointerdown', onPointerDown)
+      window.removeEventListener('keydown', onKeyDown)
+    }
+  }, [open])
 
   function startCooldown() {
     const moment = Date.now()
@@ -131,86 +152,140 @@ export function RetroThrowTray({
     return () => window.removeEventListener('keydown', onKeyDown, true)
   })
 
+  const statusText = !throwsEnabled
+    ? copy.retro.throwsOffNotice
+    : notice === 'tooFast'
+      ? copy.retro.throwTooFast
+      : notice
+        ? copy.retro.throwFailed
+        : null
+
   return (
-    <section
-      aria-label={copy.retro.throwTray}
-      className={`mt-4 rounded-md border border-border bg-surface px-3 py-2 ${armed ? 'relative z-[60]' : ''}`}
-    >
-      <div className="flex flex-wrap items-center gap-2">
-        <span className="font-mono text-xs text-muted-foreground">{copy.retro.throwTray}</span>
-        {RETRO_THROW_KINDS.map((kind) => (
-          <button
-            key={kind}
-            type="button"
-            aria-pressed={armed === kind}
-            aria-label={copy.retro.throwNames[kind]}
-            title={copy.retro.throwNames[kind]}
-            disabled={!canThrow}
-            onClick={() => (armed === kind ? disarm() : setArmed(kind))}
-            className={`inline-flex size-11 cursor-pointer items-center justify-center rounded-md border disabled:cursor-not-allowed disabled:opacity-60 ${
-              armed === kind
-                ? 'border-primary bg-accent'
-                : 'border-border-strong bg-surface hover:bg-accent'
-            }`}
+    <>
+      <div
+        ref={rootRef}
+        className="fixed right-4 bottom-[max(1rem,env(safe-area-inset-bottom))] z-40 flex flex-col items-end gap-2"
+      >
+        {open && !armed && (
+          <section
+            id={panelId}
+            aria-label={copy.retro.throwTray}
+            className="w-[min(20rem,calc(100vw-2rem))] rounded-md border border-border-strong bg-surface p-3 shadow-small-card"
           >
-            <ThrowIcon kind={kind} />
-          </button>
-        ))}
+            <p className="mb-2 font-mono text-xs text-muted-foreground">{copy.retro.throwTray}</p>
+            <div className="flex items-center gap-2">
+              {RETRO_THROW_KINDS.map((kind) => (
+                <button
+                  key={kind}
+                  type="button"
+                  aria-label={copy.retro.throwNames[kind]}
+                  title={copy.retro.throwNames[kind]}
+                  disabled={!canThrow}
+                  onClick={() => {
+                    setArmed(kind)
+                    setOpen(false)
+                  }}
+                  className="inline-flex size-11 cursor-pointer items-center justify-center rounded-md border border-border-strong bg-surface hover:bg-accent disabled:cursor-not-allowed disabled:opacity-60"
+                >
+                  <ThrowIcon kind={kind} />
+                </button>
+              ))}
+            </div>
+            <div className="mt-3 flex flex-col gap-2">
+              <button
+                type="button"
+                role="switch"
+                aria-checked={named}
+                onClick={() => setNamed(!named)}
+                className={`${SWITCH_CLASSES} ${
+                  named
+                    ? 'border-primary bg-accent text-primary'
+                    : 'border-border-strong bg-surface text-foreground hover:bg-accent'
+                }`}
+              >
+                <span
+                  className={`size-2.5 shrink-0 rounded-full ${named ? 'bg-primary' : 'border border-border-strong'}`}
+                  aria-hidden="true"
+                />
+                {copy.retro.throwWithName}
+              </button>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={muted}
+                onClick={onToggleMuted}
+                className={`${SWITCH_CLASSES} ${
+                  muted
+                    ? 'border-primary bg-accent text-primary'
+                    : 'border-border-strong bg-surface text-foreground hover:bg-accent'
+                }`}
+              >
+                <span
+                  className={`size-2.5 shrink-0 rounded-full ${muted ? 'bg-primary' : 'border border-border-strong'}`}
+                  aria-hidden="true"
+                />
+                <StableLabel
+                  labels={[copy.retro.muteThrows, copy.retro.unmuteThrows]}
+                  current={muted ? copy.retro.unmuteThrows : copy.retro.muteThrows}
+                />
+              </button>
+              {isFacilitator && (
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={throwsEnabled}
+                  onClick={() => onToggleThrows(!throwsEnabled)}
+                  className={`${SWITCH_CLASSES} border-border-strong bg-surface hover:bg-accent`}
+                >
+                  <span
+                    className={`size-2.5 shrink-0 rounded-full ${throwsEnabled ? 'bg-primary' : 'border border-border-strong'}`}
+                    aria-hidden="true"
+                  />
+                  <StableLabel
+                    labels={[copy.retro.throwsOn, copy.retro.throwsOff]}
+                    current={throwsEnabled ? copy.retro.throwsOn : copy.retro.throwsOff}
+                  />
+                </button>
+              )}
+            </div>
+            {statusText && (
+              <p role="status" className="mt-3 text-[0.8125rem] text-muted-foreground">
+                {statusText}
+              </p>
+            )}
+          </section>
+        )}
+
+        {!open && !armed && notice && statusText && (
+          <p
+            role="status"
+            className="max-w-[min(20rem,calc(100vw-2rem))] rounded-md border border-border-strong bg-surface px-3 py-2 text-[0.8125rem] shadow-small-card"
+          >
+            {statusText}
+          </p>
+        )}
+
         <button
           type="button"
-          role="switch"
-          aria-checked={named}
-          onClick={() => setNamed(!named)}
-          className={`inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-md border px-3 text-[0.8125rem] ${
-            named
-              ? 'border-primary bg-accent text-primary'
-              : 'border-border-strong bg-surface text-foreground hover:bg-accent'
-          }`}
+          aria-expanded={open}
+          aria-controls={open ? panelId : undefined}
+          aria-label={copy.retro.throwTray}
+          title={copy.retro.throwTray}
+          onClick={() => {
+            if (armed) disarm()
+            else setOpen(!open)
+          }}
+          className={`relative inline-flex size-12 cursor-pointer items-center justify-center rounded-full border bg-surface shadow-small-card hover:bg-accent ${
+            open || armed ? 'border-primary' : 'border-border-strong'
+          } ${throwsEnabled && cooldownMs === 0 ? '' : 'opacity-60'}`}
         >
-          <span
-            className={`size-2.5 rounded-full ${named ? 'bg-primary' : 'border border-border-strong'}`}
-            aria-hidden="true"
-          />
-          {copy.retro.throwWithName}
-        </button>
-        <Button variant="ghost" aria-pressed={muted} onClick={onToggleMuted}>
-          {muted ? (
-            <VolumeX className="size-4" aria-hidden="true" />
-          ) : (
-            <Volume2 className="size-4" aria-hidden="true" />
+          <ThrowIcon kind="paper-plane" className="size-6" />
+          {muted && (
+            <span className="absolute -top-1 -right-1 inline-flex size-5 items-center justify-center rounded-full border border-border-strong bg-surface text-muted-foreground">
+              <VolumeX className="size-3" aria-hidden="true" />
+            </span>
           )}
-          <StableLabel
-            labels={[copy.retro.muteThrows, copy.retro.unmuteThrows]}
-            current={muted ? copy.retro.unmuteThrows : copy.retro.muteThrows}
-          />
-        </Button>
-        {isFacilitator && (
-          <button
-            type="button"
-            role="switch"
-            aria-checked={throwsEnabled}
-            onClick={() => onToggleThrows(!throwsEnabled)}
-            className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-md border border-border-strong bg-surface px-3 text-[0.8125rem] hover:bg-accent"
-          >
-            <span
-              className={`size-2.5 shrink-0 rounded-full ${throwsEnabled ? 'bg-primary' : 'border border-border-strong'}`}
-              aria-hidden="true"
-            />
-            <StableLabel
-              labels={[copy.retro.throwsOn, copy.retro.throwsOff]}
-              current={throwsEnabled ? copy.retro.throwsOn : copy.retro.throwsOff}
-            />
-          </button>
-        )}
-        {(!throwsEnabled || notice) && !armed && (
-          <span role="status" className="text-[0.8125rem] text-muted-foreground">
-            {!throwsEnabled
-              ? copy.retro.throwsOffNotice
-              : notice === 'tooFast'
-                ? copy.retro.throwTooFast
-                : copy.retro.throwFailed}
-          </span>
-        )}
+        </button>
       </div>
 
       {armed && (
@@ -240,6 +315,6 @@ export function RetroThrowTray({
           )}
         </>
       )}
-    </section>
+    </>
   )
 }
