@@ -100,6 +100,8 @@ A room has a `kind`: `poker` or `retro`. Both share participants, facilitator, t
 1. The facilitator defines the columns: 1 to 6, each with a title of up to 40 characters, which can be renamed, reordered, added and removed while people are writing. Removing a column removes its cards, drafts and picks. A room starts from a template chosen on the home screen (went well / can improve, start / stop / continue, 4Ls, mad / sad / glad). Titles, like card text, are what people typed and are never translated; only the interface is.
 2. Cards are short (280 characters) and visible to everyone. At most 20 cards per person and 300 per room. While someone types, the others see the draft in the column (debounced, only once it has text, one draft per person); it becomes a card when sent and is dropped when the discussion starts.
 3. Anonymous is the default for every card and draft. The author can show or hide their name on a sent card at any time; hiding sets the name back to `null`, so an anonymous card never has a name stored.
+3a. Stickers: anyone can paste reactions on a card, in both stages, from a fixed set of seven (agree, important, love, funny, celebrate, confused, look). One per kind per person per card, removable by whoever pasted it. They are always anonymous: the server keeps the author only to enforce that rule and the view carries a count per kind and whether the viewer pasted it.
+3b. Thrown objects: anyone can throw a paper plane, a paper ball, a tomato or confetti across the screen, in both stages. A throw has no target: it is a path over the board (a point, or an origin and a direction for the plane), never a person or a card. It is a broadcast the server does not store, carrying no participant id, and anonymous by default; the thrower can choose to show their name, which the server adds itself. Limits: one throw per 2 seconds and 15 per minute per person (kept across reconnects) and 40 per minute per room, and at most 6 animations at once on each screen. The facilitator can switch throws off for the room and each person can mute the animations for themselves (muted by default under reduced motion).
 4. Two stages moved by the facilitator: writing and discussing. In the discussion stage each person picks at most one card per column to talk about; several people can pick the same card and everyone sees the count.
 5. A song can be set on the room: a pasted https link from YouTube, YouTube Music or Spotify, shown as a card that opens in a new tab. Nothing is embedded or played in the app.
 6. The result is exported as Markdown, generated in the browser, following each card's current visibility (anonymous cards without author).
@@ -180,10 +182,14 @@ interface RoomStore {
 | `retro:card:visibility` | client to server | `cardId`, `anonymous` | The author shows or hides their name |
 | `retro:draft:update`, `retro:draft:clear` | client to server | column id, text, anonymity | Shows or removes the draft being typed (own rate limit) |
 | `retro:column:add`, `retro:column:rename`, `retro:column:move`, `retro:column:remove` | client to server | title, column id, position | The facilitator edits the columns while writing |
+| `retro:sticker:set` | client to server | `cardId`, `kind`, `on` | Pastes or removes the sender's sticker |
+| `retro:throw` | client to server | `kind`, `from`, `to`, `named` | Throws an object across the screen (not stored, own rate limits) |
+| `retro:throws:set` | client to server | `enabled` | The facilitator switches throws on or off |
 | `retro:stage:set` | client to server | `stage` | Moves the retrospective forward |
 | `retro:pick` | client to server | `cardId`, `picked` | Picks a card to talk about |
 | `retro:song:set` | client to server | link, optional title and artist, or `null` | Sets or clears the song |
 | `room:state` | server to client | `RoomView` | Sent after any change |
+| `retro:thrown` | server to client | `id`, `kind`, `from`, `to`, `authorName` or `null` | A throw, sent once to the people in the room and never replayed |
 | `room:removed` | server to client | none | The participant was removed |
 
 Every client event answers with an acknowledgement: `{ ok: true, data }` or `{ ok: false, error }`. Errors: `ROOM_NOT_FOUND`, `ROOM_FULL`, `FORBIDDEN`, `INVALID_PAYLOAD`, `INVALID_PHASE`, `RATE_LIMITED`, `UNAUTHORIZED`, `ROOM_LOCKED`, `BANNED`, `WRONG_MODE`.
