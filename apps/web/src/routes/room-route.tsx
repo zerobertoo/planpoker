@@ -48,6 +48,7 @@ function JoinForm() {
             onChange={setName}
             placeholder={copy.home.namePlaceholder}
             error={error}
+            focusOnMount
           />
           <Button type="submit" variant="primary" size="action">
             {copy.join.submit}

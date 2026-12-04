@@ -48,10 +48,21 @@ export function ResultsPanel({ view, revealed }: ResultsPanelProps) {
   const reduced = useReducedMotion()
 
   return (
-    <aside
-      className="border-t border-border py-6 min-[800px]:border-t-0 min-[800px]:border-l min-[800px]:py-0 min-[800px]:pl-8"
-      aria-live="polite"
-    >
+    <aside className="border-t border-border py-6 min-[800px]:border-t-0 min-[800px]:border-l min-[800px]:py-0 min-[800px]:pl-8">
+      {/* A short, stable announcement: the animated numbers below would be read out digit by digit. */}
+      <p role="status" className="sr-only">
+        {view && revealed
+          ? `${
+              view.results.distribution.length === 0
+                ? copy.results.noVotes
+                : view.results.consensus
+                  ? copy.room.consensus
+                  : copy.room.divergence
+            }. ${
+              view.results.consensus ? copy.results.consensusDetail : copy.results.divergenceDetail
+            }`
+          : ''}
+      </p>
       {!view || !revealed ? (
         <EmptyResults />
       ) : (

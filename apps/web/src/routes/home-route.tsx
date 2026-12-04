@@ -101,6 +101,7 @@ export function HomeRoute() {
               onChange={setName}
               placeholder={copy.home.namePlaceholder}
               error={error}
+              focusOnMount={!initialPreferences.name}
             />
             {needsAccessCode && (
               <NameField

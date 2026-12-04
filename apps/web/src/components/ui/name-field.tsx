@@ -1,6 +1,6 @@
 import { MAX_NAME_LENGTH } from '@planpoker/shared'
 import { AlertCircle } from 'lucide-react'
-import { useId } from 'react'
+import { useEffect, useId, useRef } from 'react'
 
 interface NameFieldProps {
   label: string
@@ -11,6 +11,8 @@ interface NameFieldProps {
   autoComplete?: string
   maxLength?: number
   type?: 'text' | 'password'
+  // Skipped on touch screens, where focusing would open the keyboard before the person asked for it.
+  focusOnMount?: boolean
 }
 
 export function NameField({
@@ -22,8 +24,14 @@ export function NameField({
   autoComplete = 'given-name',
   maxLength = MAX_NAME_LENGTH,
   type = 'text',
+  focusOnMount = false,
 }: NameFieldProps) {
   const fieldId = useId()
+  const inputRef = useRef<HTMLInputElement>(null)
+
+  useEffect(() => {
+    if (focusOnMount && window.matchMedia('(pointer: fine)').matches) inputRef.current?.focus()
+  }, [focusOnMount])
   const errorId = `${fieldId}-error`
 
   return (
@@ -33,6 +41,7 @@ export function NameField({
       </label>
       <input
         id={fieldId}
+        ref={inputRef}
         value={value}
         onChange={(event) => onChange(event.target.value)}
         placeholder={placeholder}
