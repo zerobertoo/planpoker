@@ -95,7 +95,10 @@ export function RetroColumnView({
   }
 
   return (
-    <section aria-labelledby={`retro-${column.id}`} className="min-w-0">
+    <section
+      aria-labelledby={`retro-${column.id}`}
+      className="min-w-0 not-first:mt-8 not-first:border-t not-first:border-dashed not-first:border-table-ring not-first:pt-8 min-[800px]:px-6 min-[800px]:first:pl-0 min-[800px]:last:pr-0 min-[800px]:not-first:mt-0 min-[800px]:not-first:border-t-0 min-[800px]:not-first:border-l min-[800px]:not-first:pt-0"
+    >
       <div className="flex items-baseline justify-between gap-2">
         <h2 id={`retro-${column.id}`} className="font-serif text-2xl leading-tight">
           {title}
@@ -146,7 +149,7 @@ export function RetroColumnView({
               <span className="font-mono text-xs text-muted-foreground">
                 {copy.retro.charactersLeft(MAX_RETRO_CARD_LENGTH - text.length)}
               </span>
-              <Button type="submit" variant="primary" disabled={!text.trim()}>
+              <Button type="submit" variant="outline" disabled={!text.trim()}>
                 <Plus className="size-4" aria-hidden="true" />
                 {copy.retro.add}
               </Button>
