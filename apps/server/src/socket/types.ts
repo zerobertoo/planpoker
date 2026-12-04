@@ -4,6 +4,7 @@ import type { FastifyBaseLogger } from 'fastify'
 import type { Server, Socket } from 'socket.io'
 import type { KeyedMutex } from './keyed-mutex.ts'
 import type { RateLimiter } from './rate-limiter.ts'
+import type { TimerScheduler } from './timer-scheduler.ts'
 
 export interface SocketData {
   session?: { roomId: string; participantId: string }
@@ -27,6 +28,7 @@ export interface SocketDependencies {
   io: PokerServer
   store: RoomStore
   mutex: KeyedMutex
+  timers: TimerScheduler
   logger: FastifyBaseLogger
   now: () => number
   newRoomId: () => string

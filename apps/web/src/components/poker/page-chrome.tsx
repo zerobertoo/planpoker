@@ -47,8 +47,8 @@ export function PageHeader({ round, copyState = 'idle', onCopyLink }: PageHeader
 
   return (
     <header className="border-b border-border">
-      <div className="page-width flex min-h-20 items-center justify-between gap-4">
-        <div className="flex items-center gap-4">
+      <div className="page-width flex min-h-20 flex-wrap items-center justify-between gap-x-4 gap-y-2 py-2">
+        <div className="flex min-w-0 items-center gap-4">
           <Link
             to="/"
             className="inline-flex min-h-11 items-center gap-2 rounded-md"
@@ -58,12 +58,12 @@ export function PageHeader({ round, copyState = 'idle', onCopyLink }: PageHeader
             <span className="font-serif text-[1.625rem] leading-none">{copy.brand}</span>
           </Link>
           {round !== undefined && (
-            <span className="border-l border-border pl-4 font-mono text-xs text-muted-foreground">
+            <span className="whitespace-nowrap border-l border-border pl-4 font-mono text-xs text-muted-foreground">
               {copy.header.round} {String(round).padStart(2, '0')}
             </span>
           )}
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           {onCopyLink && (
             <Button
               variant="outline"

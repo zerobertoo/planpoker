@@ -27,6 +27,8 @@ interface RoomStore {
   vote: (card: string | null) => Promise<void>
   reveal: () => Promise<void>
   reset: () => Promise<void>
+  startTimer: (seconds: number) => Promise<void>
+  stopTimer: () => Promise<void>
   leaveRoom: () => void
 }
 
@@ -146,6 +148,8 @@ export const useRoomStore = create<RoomStore>((set, get) => {
     vote: (card) => act(() => socket.emitWithAck('vote:cast', { card })),
     reveal: () => act(() => socket.emitWithAck('round:reveal')),
     reset: () => act(() => socket.emitWithAck('round:reset')),
+    startTimer: (seconds) => act(() => socket.emitWithAck('timer:start', { seconds })),
+    stopTimer: () => act(() => socket.emitWithAck('timer:stop')),
 
     // Leaving drops the socket: the server ties a socket to one participant for its whole life.
     leaveRoom() {

@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { DECKS } from './decks.ts'
-import { MAX_NAME_LENGTH } from './limits.ts'
+import { MAX_NAME_LENGTH, MAX_TIMER_SECONDS, MIN_TIMER_SECONDS } from './limits.ts'
 
 const MAX_CARD_LENGTH = 8
 const MAX_ROOM_ID_LENGTH = 64
@@ -34,6 +34,11 @@ export const castVotePayloadSchema = z.object({
   card: z.string().min(1).max(MAX_CARD_LENGTH).nullable(),
 })
 
+export const startTimerPayloadSchema = z.object({
+  seconds: z.number().int().min(MIN_TIMER_SECONDS).max(MAX_TIMER_SECONDS),
+})
+
+export type StartTimerPayload = z.infer<typeof startTimerPayloadSchema>
 export type CreateRoomPayload = z.infer<typeof createRoomPayloadSchema>
 export type JoinRoomPayload = z.infer<typeof joinRoomPayloadSchema>
 export type CastVotePayload = z.infer<typeof castVotePayloadSchema>

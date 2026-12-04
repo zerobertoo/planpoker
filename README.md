@@ -12,6 +12,7 @@ Open source planning poker for development teams. Create a room, share the link 
 - Join through the link with just a name.
 - See who is in the room, who is connected and who has already voted.
 - Vote and change your vote while the round is open.
+- The facilitator can start a round timer (30 s to 5 min). Everyone sees the same countdown, kept in step with the server clock, and is warned at ten seconds and at zero. It only announces the end: it never reveals the cards or locks voting.
 - The facilitator reveals the cards and starts a new round.
 - After the reveal: vote distribution, average, median and a consensus indication. The T-shirt deck shows the distribution only.
 - Reloading the page or reconnecting keeps your identity and your vote.

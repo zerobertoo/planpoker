@@ -3,6 +3,8 @@ import {
   isCardOfDeck,
   MAX_NAME_LENGTH,
   MAX_PARTICIPANTS_PER_ROOM,
+  MAX_TIMER_SECONDS,
+  MIN_TIMER_SECONDS,
 } from '@planpoker/shared'
 import {
   ABSENT_PARTICIPANT_TTL_MS,
@@ -51,6 +53,7 @@ export function createRoom(input: CreateRoomInput): Room {
     facilitatorId: facilitator.id,
     participants: { [facilitator.id]: facilitator },
     votes: {},
+    timer: null,
     emptySince: null,
   }
 }
@@ -136,13 +139,43 @@ export function castVote(room: Room, participantId: string, card: string | null)
 export function revealRound(room: Room, participantId: string): RuleResult<Room> {
   if (participantId !== room.facilitatorId) return { ok: false, error: 'FORBIDDEN' }
   if (room.phase !== 'voting') return { ok: false, error: 'INVALID_PHASE' }
-  return { ok: true, value: { ...room, phase: 'revealed' } }
+  return { ok: true, value: { ...room, phase: 'revealed', timer: null } }
 }
 
 // Allowed in any phase so the facilitator can also discard a round that is still open.
 export function resetRound(room: Room, participantId: string): RuleResult<Room> {
   if (participantId !== room.facilitatorId) return { ok: false, error: 'FORBIDDEN' }
-  return { ok: true, value: { ...room, phase: 'voting', votes: {}, round: room.round + 1 } }
+  return {
+    ok: true,
+    value: { ...room, phase: 'voting', votes: {}, timer: null, round: room.round + 1 },
+  }
+}
+
+// Restarting while one is running simply replaces it, so "5 min" can be tapped again to start over.
+export function startTimer(
+  room: Room,
+  participantId: string,
+  seconds: number,
+  now: number,
+): RuleResult<Room> {
+  if (participantId !== room.facilitatorId) return { ok: false, error: 'FORBIDDEN' }
+  if (room.phase !== 'voting') return { ok: false, error: 'INVALID_PHASE' }
+  if (!Number.isInteger(seconds) || seconds < MIN_TIMER_SECONDS || seconds > MAX_TIMER_SECONDS) {
+    return { ok: false, error: 'INVALID_PAYLOAD' }
+  }
+  const durationMs = seconds * 1000
+  return { ok: true, value: { ...room, timer: { durationMs, endsAt: now + durationMs } } }
+}
+
+export function stopTimer(room: Room, participantId: string): RuleResult<Room> {
+  if (participantId !== room.facilitatorId) return { ok: false, error: 'FORBIDDEN' }
+  return { ok: true, value: { ...room, timer: null } }
+}
+
+// The timer only announces the end: it never reveals or locks voting, so the facilitator stays in charge.
+export function expireTimerIfDue(room: Room, now: number): Room {
+  if (!room.timer || now < room.timer.endsAt) return room
+  return { ...room, timer: null }
 }
 
 export function promoteFacilitatorIfAbsent(room: Room, now: number): Room {

@@ -1,4 +1,9 @@
-import type { CastVotePayload, CreateRoomPayload, JoinRoomPayload } from './schemas.ts'
+import type {
+  CastVotePayload,
+  CreateRoomPayload,
+  JoinRoomPayload,
+  StartTimerPayload,
+} from './schemas.ts'
 import type { RoomView } from './views.ts'
 
 export const ERROR_CODES = [
@@ -29,6 +34,8 @@ export interface ClientToServerEvents {
   'vote:cast': (payload: CastVotePayload, ack: (result: Ack) => void) => void
   'round:reveal': (ack: (result: Ack) => void) => void
   'round:reset': (ack: (result: Ack) => void) => void
+  'timer:start': (payload: StartTimerPayload, ack: (result: Ack) => void) => void
+  'timer:stop': (ack: (result: Ack) => void) => void
 }
 
 export interface ServerToClientEvents {

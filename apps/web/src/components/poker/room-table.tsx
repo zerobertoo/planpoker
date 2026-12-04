@@ -6,6 +6,7 @@ import { useNarrowScreen } from '../../hooks/use-narrow-screen.ts'
 import type { ExtremeCards } from '../../lib/round.ts'
 import { Button } from '../ui/button.tsx'
 import { type ExtremeKind, Seat } from './seat.tsx'
+import { TimerDisplay, TimerPicker } from './timer-controls.tsx'
 
 const MAX_SEATS_AROUND_TABLE = 8
 
@@ -17,6 +18,8 @@ interface RoomTableProps {
   extremes: ExtremeCards | null
   onReveal: () => void
   onReset: () => void
+  onStartTimer: (seconds: number) => void
+  onStopTimer: () => void
 }
 
 function extremeKindOf(vote: string | undefined, extremes: ExtremeCards | null): ExtremeKind {
@@ -33,6 +36,8 @@ function TableCenter({
   consensus,
   onReveal,
   onReset,
+  onStartTimer,
+  onStopTimer,
 }: Omit<RoomTableProps, 'extremes'>) {
   const copy = useCopy()
   const reduced = useReducedMotion()
@@ -62,7 +67,7 @@ function TableCenter({
   }
 
   return (
-    <div className="z-10 text-center">
+    <div className="z-10 flex flex-col items-center text-center">
       <h2 className="font-serif text-2xl leading-tight">
         {revealed ? (
           consensus ? (
@@ -81,6 +86,16 @@ function TableCenter({
         <Users className="size-3.5" aria-hidden="true" />
         {copy.room.votedCount(votedCount, connectedCount)}
       </p>
+      {view.timer && (
+        <div className="mt-3">
+          <TimerDisplay timer={view.timer} />
+        </div>
+      )}
+      {isFacilitator && view.phase === 'voting' && (
+        <div className="mt-3">
+          <TimerPicker running={view.timer !== null} onStart={onStartTimer} onStop={onStopTimer} />
+        </div>
+      )}
       <div className="mt-4">
         {isFacilitator ? (
           view.phase === 'revealed' ? (
@@ -112,6 +127,8 @@ export function RoomTable({
   extremes,
   onReveal,
   onReset,
+  onStartTimer,
+  onStopTimer,
 }: RoomTableProps) {
   const narrow = useNarrowScreen()
   const votes = view.phase === 'revealed' ? view.votes : {}
@@ -128,6 +145,8 @@ export function RoomTable({
       consensus={consensus}
       onReveal={onReveal}
       onReset={onReset}
+      onStartTimer={onStartTimer}
+      onStopTimer={onStopTimer}
     />
   )
 

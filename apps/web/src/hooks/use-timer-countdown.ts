@@ -1,0 +1,41 @@
+import type { TimerView } from '@planpoker/shared'
+import { useEffect, useState } from 'react'
+
+export interface TimerCountdown {
+  remainingMs: number
+  totalMs: number
+  // True during the last 10 seconds, which is when the room is warned out loud.
+  ending: boolean
+}
+
+const TICK_MS = 250
+const ENDING_THRESHOLD_MS = 10_000
+
+// Remaining time as the server sees it: the gap between the server clock and this device's clock is removed once,
+// when the state arrives, so a device with a wrong clock still counts down in step with everyone else.
+export function remainingMsOf(timer: TimerView, localNow: number, localAtArrival: number): number {
+  const clockOffset = timer.serverNow - localAtArrival
+  return Math.max(0, timer.endsAt - (localNow + clockOffset))
+}
+
+export function useTimerCountdown(timer: TimerView | null): TimerCountdown | null {
+  const [arrivedAt, setArrivedAt] = useState(() => Date.now())
+  const [now, setNow] = useState(() => Date.now())
+
+  useEffect(() => {
+    if (!timer) return
+    const arrival = Date.now()
+    setArrivedAt(arrival)
+    setNow(arrival)
+    const handle = setInterval(() => setNow(Date.now()), TICK_MS)
+    return () => clearInterval(handle)
+  }, [timer])
+
+  if (!timer) return null
+  const remainingMs = remainingMsOf(timer, now, arrivedAt)
+  return {
+    remainingMs,
+    totalMs: timer.durationMs,
+    ending: remainingMs > 0 && remainingMs <= ENDING_THRESHOLD_MS,
+  }
+}
