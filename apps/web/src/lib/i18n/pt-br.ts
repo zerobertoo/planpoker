@@ -119,6 +119,7 @@ export const ptBR: Copy = {
     throwsOff: 'Arremessos desligados',
     throwsOffNotice: 'A pessoa facilitadora desligou os arremessos.',
     throwTooFast: 'Calma, espere um instante.',
+    throwFailed: 'O arremesso não passou. Tente de novo.',
     throwAnnouncement: (authorName: string, objectName: string) =>
       `${authorName} mandou: ${objectName}`,
   },

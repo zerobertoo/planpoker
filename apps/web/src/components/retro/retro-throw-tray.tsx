@@ -11,6 +11,7 @@ import { useEffect, useState } from 'react'
 import { useCopy } from '../../hooks/use-copy.ts'
 import { moveAim, resolveThrowPath } from '../../lib/retro-throw-aim.ts'
 import { throwCooldownRemainingMs } from '../../lib/retro-throw-cooldown.ts'
+import { type ThrowFailureNotice, throwFailureNotice } from '../../lib/retro-throw-feedback.ts'
 import { toBoardPoint } from '../../lib/retro-throw-geometry.ts'
 import { Button } from '../ui/button.tsx'
 import { StableLabel } from '../ui/stable-label.tsx'
@@ -49,7 +50,7 @@ export function RetroThrowTray({
   const [dragStart, setDragStart] = useState<RetroThrowPoint | null>(null)
   const [lastThrowAt, setLastThrowAt] = useState<number | null>(null)
   const [now, setNow] = useState(() => Date.now())
-  const [notice, setNotice] = useState('')
+  const [notice, setNotice] = useState<ThrowFailureNotice | null>(null)
 
   const cooldownMs = throwCooldownRemainingMs(lastThrowAt, now)
   const canThrow = throwsEnabled && cooldownMs === 0
@@ -64,15 +65,32 @@ export function RetroThrowTray({
     }
   }, [lastThrowAt])
 
-  useEffect(() => {
-    if (!throwsEnabled) setArmed(null)
-  }, [throwsEnabled])
-
   function disarm() {
     setArmed(null)
     setDragStart(null)
     setAim({ x: 0.5, y: 0.5 })
     setAimMoved(false)
+  }
+
+  useEffect(() => {
+    if (throwsEnabled) {
+      setNotice(null)
+      return
+    }
+    setArmed(null)
+    setDragStart(null)
+    setAim({ x: 0.5, y: 0.5 })
+    setAimMoved(false)
+  }, [throwsEnabled])
+
+  useEffect(() => {
+    if (cooldownMs === 0) setNotice(null)
+  }, [cooldownMs])
+
+  function startCooldown() {
+    const moment = Date.now()
+    setLastThrowAt(moment)
+    setNow(moment)
   }
 
   async function sendThrow(kind: RetroThrowKind, start: RetroThrowPoint, end: RetroThrowPoint) {
@@ -81,14 +99,14 @@ export function RetroThrowTray({
     if (!path) return
     const failure = await onThrow({ kind, ...path, named })
     if (failure === null) {
-      setLastThrowAt(Date.now())
-      setNow(Date.now())
-      setNotice('')
-    } else if (failure === 'RATE_LIMITED') {
-      setNotice(copy.retro.throwTooFast)
-    } else if (failure === 'FORBIDDEN') {
-      setNotice(copy.retro.throwsOffNotice)
+      setNotice(null)
+      startCooldown()
+      return
     }
+    const next = throwFailureNotice(failure)
+    setNotice(next)
+    // The server said to slow down, so the controls pause for a moment instead of inviting another refusal.
+    if (failure === 'RATE_LIMITED') startCooldown()
   }
 
   // Captured before the focused button sees the key, so Enter throws at the aim instead of toggling the button.
@@ -186,7 +204,11 @@ export function RetroThrowTray({
         )}
         {(!throwsEnabled || notice) && !armed && (
           <span role="status" className="text-[0.8125rem] text-muted-foreground">
-            {!throwsEnabled ? copy.retro.throwsOffNotice : notice}
+            {!throwsEnabled
+              ? copy.retro.throwsOffNotice
+              : notice === 'tooFast'
+                ? copy.retro.throwTooFast
+                : copy.retro.throwFailed}
           </span>
         )}
       </div>

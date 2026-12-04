@@ -116,6 +116,7 @@ export const en = {
     throwsOff: 'Throws off',
     throwsOffNotice: 'The facilitator turned throws off.',
     throwTooFast: 'Easy there, wait a moment.',
+    throwFailed: 'The throw did not go through. Try again.',
     throwAnnouncement: (authorName: string, objectName: string) =>
       `${authorName} sent: ${objectName}`,
   },

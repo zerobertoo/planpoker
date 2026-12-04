@@ -3,6 +3,7 @@ import { motion } from 'motion/react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useCopy } from '../../hooks/use-copy.ts'
 import type { ThrowPlayback } from '../../lib/retro-motion-preference.ts'
+import { idsToReleaseWhenSilenced } from '../../lib/retro-throw-feedback.ts'
 import { planeExitPoint } from '../../lib/retro-throw-geometry.ts'
 import { admitThrow, releaseThrow } from '../../lib/retro-throw-queue.ts'
 import { ThrowIcon } from './throw-icons.tsx'
@@ -158,6 +159,14 @@ export function RetroThrowLayer({ events, playback, onDone }: RetroThrowLayerPro
       }
     }
   }, [events, playback, onDone, copy])
+
+  useEffect(() => {
+    const toRelease = idsToReleaseWhenSilenced(playing, playback)
+    if (toRelease.length === 0) return
+    activeIds.current = []
+    setPlaying([])
+    for (const id of toRelease) onDone(id)
+  }, [playing, playback, onDone])
 
   const finish = useCallback(
     (eventId: string) => {
