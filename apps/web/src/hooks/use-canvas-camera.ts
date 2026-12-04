@@ -22,12 +22,16 @@ interface UseCanvasCameraOptions {
 
 const START: Camera = { x: 0, y: 0, scale: 1 }
 
+const INTERACTIVE_SELECTOR =
+  'button, input, textarea, select, a, [role="toolbar"], [contenteditable], [data-live-key^="card:"], [data-live-key^="group:"]'
+
+function isInteractive(target: EventTarget | null): boolean {
+  return target instanceof HTMLElement && target.closest(INTERACTIVE_SELECTOR) !== null
+}
+
 function isBackground(target: EventTarget | null, viewport: HTMLElement | null): boolean {
   if (!(target instanceof HTMLElement) || !viewport) return false
-  if (target.closest('button, input, a, [data-live-key^="card:"], [data-live-key^="group:"]')) {
-    return false
-  }
-  return viewport.contains(target)
+  return !isInteractive(target) && viewport.contains(target)
 }
 
 /**
@@ -152,18 +156,24 @@ export function useCanvasCamera({
       apply(zoomAt(camera, pointer, camera.scale * wheelZoomFactor(event.deltaY)))
     }
     function onKeyDown(event: KeyboardEvent) {
-      if (event.code === 'Space') spaceHeld.current = true
+      if (event.code === 'Space' && !isInteractive(event.target)) spaceHeld.current = true
     }
     function onKeyUp(event: KeyboardEvent) {
       if (event.code === 'Space') spaceHeld.current = false
     }
+    // keyup never arrives when the window loses focus while Space is held
+    function releaseSpace() {
+      spaceHeld.current = false
+    }
     viewport.addEventListener('wheel', onWheel, { passive: false })
     window.addEventListener('keydown', onKeyDown)
     window.addEventListener('keyup', onKeyUp)
+    window.addEventListener('blur', releaseSpace)
     return () => {
       viewport.removeEventListener('wheel', onWheel)
       window.removeEventListener('keydown', onKeyDown)
       window.removeEventListener('keyup', onKeyUp)
+      window.removeEventListener('blur', releaseSpace)
       cancelAnimationFrame(frame.current)
       cancelAnimationFrame(easing.current)
     }
@@ -172,10 +182,14 @@ export function useCanvasCamera({
   const handlers = {
     onPointerDown(event: React.PointerEvent<HTMLElement>) {
       const viewport = viewportRef.current
+      const onControl = isInteractive(event.target)
       const wantsPan =
-        event.button === 1 ||
-        (event.button === 0 && (spaceHeld.current || isBackground(event.target, viewport)))
+        (event.button === 1 && !onControl) ||
+        (event.button === 0 &&
+          !onControl &&
+          (spaceHeld.current || isBackground(event.target, viewport)))
       if (event.pointerType === 'touch') {
+        if (onControl) return
         pointers.current.set(event.pointerId, { x: event.clientX, y: event.clientY })
         if (pointers.current.size < 2 && !wantsPan) return
       } else if (!wantsPan) {

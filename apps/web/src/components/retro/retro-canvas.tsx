@@ -220,7 +220,7 @@ export function RetroCanvas({
   }
 
   function startDrag(event: PointerEvent<HTMLButtonElement>, card: RetroCardView) {
-    if (!canArrange) return
+    if (!canArrange || event.button !== 0) return
     event.currentTarget.setPointerCapture(event.pointerId)
     const origin = { cardId: card.id, x: card.x, y: card.y }
     dragRef.current = { startX: event.clientX, startY: event.clientY, origin }
@@ -233,7 +233,7 @@ export function RetroCanvas({
     const next = dragPosition(
       drag.origin,
       { dx: event.clientX - drag.startX, dy: event.clientY - drag.startY },
-      unit * scale,
+      unit * camera.cameraRef.current.scale,
       laneCount,
     )
     setCarrying({ cardId: drag.origin.cardId, ...next })
@@ -293,7 +293,7 @@ export function RetroCanvas({
   }
 
   function startGroupDrag(event: PointerEvent<HTMLButtonElement>, group: RetroGroupView) {
-    if (!canArrange) return
+    if (!canArrange || event.button !== 0) return
     event.currentTarget.setPointerCapture(event.pointerId)
     const origin = { groupId: group.id, x: group.x, y: group.y }
     groupDragRef.current = { startX: event.clientX, startY: event.clientY, origin }
@@ -303,10 +303,11 @@ export function RetroCanvas({
   function continueGroupDrag(event: PointerEvent<HTMLButtonElement>) {
     const drag = groupDragRef.current
     if (!drag || !(unit > 0)) return
+    const zoom = camera.cameraRef.current.scale
     const next = clampGroupToCanvas(
       {
-        x: drag.origin.x + (event.clientX - drag.startX) / (unit * scale),
-        y: drag.origin.y + (event.clientY - drag.startY) / (unit * scale),
+        x: drag.origin.x + (event.clientX - drag.startX) / (unit * zoom),
+        y: drag.origin.y + (event.clientY - drag.startY) / (unit * zoom),
       },
       laneCount,
     )
@@ -336,9 +337,10 @@ export function RetroCanvas({
     }
     const box = world.getBoundingClientRect()
     // The box is already scaled and offset by the camera, so dividing by the zoom too gives lane units.
+    const zoom = camera.cameraRef.current.scale
     live.sendCursor({
-      x: (event.clientX - box.left) / (unit * scale),
-      y: (event.clientY - box.top) / (unit * scale),
+      x: (event.clientX - box.left) / (unit * zoom),
+      y: (event.clientY - box.top) / (unit * zoom),
     })
   }
 
@@ -378,6 +380,7 @@ export function RetroCanvas({
 
   function handleViewportKey(event: KeyboardEvent<HTMLDivElement>) {
     if (event.target !== event.currentTarget) return
+    if (event.ctrlKey || event.metaKey || event.altKey) return
     if (event.key === '+' || event.key === '=') zoomWith(ZOOM_BUTTON_STEP)
     else if (event.key === '-') zoomWith(1 / ZOOM_BUTTON_STEP)
     else if (event.key === '0') camera.reset()
@@ -408,7 +411,7 @@ export function RetroCanvas({
       onPointerMove={camera.handlers.onPointerMove}
       onPointerUp={camera.handlers.onPointerUp}
       onPointerCancel={camera.handlers.onPointerUp}
-      className="table-surface relative m-0 my-8 h-[clamp(480px,75vh,900px)] min-w-0 touch-none overflow-hidden rounded-[2rem] border-0 p-0 focus-visible:outline-2 focus-visible:outline-primary"
+      className="table-surface relative m-0 my-8 h-[clamp(480px,75vh,900px)] min-w-0 touch-none overflow-clip rounded-[2rem] border-0 p-0 focus-visible:outline-2 focus-visible:outline-primary"
     >
       <p id={hintId} className="sr-only">
         {copy.retro.canvas.camera.hint}
