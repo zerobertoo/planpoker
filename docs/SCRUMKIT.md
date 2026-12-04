@@ -52,7 +52,7 @@ Anti-goals (a failure even if it works):
 | --- | --- | --- | --- |
 | Room `kind` (`poker` or `retro`), home with two entries | Required | M | They are separate meetings. |
 | Two fixed columns | Required | S | It is the team's real structure. |
-| Short text cards (about 140 characters), visible at once | Required | M | Everyone writes and sees live. |
+| Short text cards (about 280 characters), visible at once | Required | M | Everyone writes and sees live. |
 | Per-card anonymity chosen by the author | Required | M | The team's own rule. |
 | Edit and delete your own card | Required | S | Fixes typos; the server checks authorship. |
 | Two stages, write then discuss, advanced by the PO | Required | S | The PO conducts. |

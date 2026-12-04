@@ -1,3 +1,4 @@
+import type { RetroThrownEvent } from './retro-extras.ts'
 import type {
   AddRetroCardPayload,
   AddRetroColumnPayload,
@@ -13,9 +14,12 @@ import type {
   RemoveParticipantPayload,
   RemoveRetroColumnPayload,
   RenameRetroColumnPayload,
+  RetroThrowPayload,
   SetRetroCardVisibilityPayload,
   SetRetroSongPayload,
   SetRetroStagePayload,
+  SetRetroStickerPayload,
+  SetRetroThrowsEnabledPayload,
   StartTimerPayload,
   TransferFacilitatorPayload,
   UpdateRetroDraftPayload,
@@ -65,6 +69,9 @@ export interface ClientToServerEvents {
     payload: SetRetroCardVisibilityPayload,
     ack: (result: Ack) => void,
   ) => void
+  'retro:sticker:set': (payload: SetRetroStickerPayload, ack: (result: Ack) => void) => void
+  'retro:throw': (payload: RetroThrowPayload, ack: (result: Ack) => void) => void
+  'retro:throws:set': (payload: SetRetroThrowsEnabledPayload, ack: (result: Ack) => void) => void
   'retro:draft:update': (payload: UpdateRetroDraftPayload, ack: (result: Ack) => void) => void
   'retro:draft:clear': (payload: ClearRetroDraftPayload, ack: (result: Ack) => void) => void
   'retro:column:add': (payload: AddRetroColumnPayload, ack: (result: Ack) => void) => void
@@ -78,6 +85,8 @@ export interface ClientToServerEvents {
 
 export interface ServerToClientEvents {
   'room:state': (view: RoomView) => void
+  // Ephemeral: never part of the room state, so nobody who joins later receives it.
+  'retro:thrown': (event: RetroThrownEvent) => void
   // Sent to a participant the facilitator removed; the server then closes that connection.
   'room:removed': () => void
 }

@@ -1,4 +1,5 @@
 import type { Deck } from './decks.ts'
+import type { RetroStickerKind } from './retro-extras.ts'
 import type { RetroSong } from './song.ts'
 
 export const ROOM_KINDS = ['poker', 'retro'] as const
@@ -76,6 +77,13 @@ export interface RevealedRoomView extends PokerRoomViewBase {
 
 export type PokerRoomView = VotingRoomView | RevealedRoomView
 
+// Stickers are always anonymous: only a count per kind and whether the viewer pasted one.
+export interface RetroStickerView {
+  kind: RetroStickerKind
+  count: number
+  mine: boolean
+}
+
 // The author is never sent for an anonymous card: authorName is null and no author id exists in this shape.
 export interface RetroCardView {
   id: string
@@ -86,6 +94,7 @@ export interface RetroCardView {
   mine: boolean
   pickCount: number
   picked: boolean
+  stickers: RetroStickerView[]
 }
 
 // A draft in progress. The id is not the participant id, and an anonymous draft carries no author at all.
@@ -104,6 +113,7 @@ export interface RetroRoomView extends RoomViewCommon {
   columns: RetroColumnDef[]
   cards: RetroCardView[]
   drafts: RetroDraftView[]
+  throwsEnabled: boolean
   song: RetroSong | null
 }
 
