@@ -10,6 +10,10 @@ export const MAX_RETRO_CARD_LENGTH = 280
 export const MAX_RETRO_CARDS_PER_ROOM = 300
 export const MAX_RETRO_CARDS_PER_PARTICIPANT = 20
 export const MAX_RETRO_GROUPS = 40
+export const RETRO_LIVE_TICK_MS = 100
+export const RETRO_LIVE_EVENTS_PER_SECOND = 30
+export const RETRO_DRAG_LEASE_MS = 4000
+export const RETRO_CURSOR_IDLE_MS = 5000
 export const MAX_RETRO_CARDS_PER_GROUP = 50
 export const MAX_RETRO_GROUP_TITLE_LENGTH = 40
 // A typist sends a draft update after each pause (about four a second), far more than any other event.

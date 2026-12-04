@@ -1,4 +1,5 @@
 import type { RetroThrownEvent } from './retro-extras.ts'
+import type { RetroLiveFrame } from './retro-live.ts'
 import type {
   AddRetroCardPayload,
   AddRetroColumnPayload,
@@ -19,9 +20,13 @@ import type {
   RemoveRetroColumnPayload,
   RenameRetroColumnPayload,
   RenameRetroGroupPayload,
+  RetroCursorPayload,
+  RetroDragEndPayload,
+  RetroDragPayload,
   RetroThrowPayload,
   SetRetroArrangeModePayload,
   SetRetroCardVisibilityPayload,
+  SetRetroCursorsEnabledPayload,
   SetRetroSongPayload,
   SetRetroSongPlaybackPayload,
   SetRetroStagePayload,
@@ -94,6 +99,12 @@ export interface ClientToServerEvents {
   'retro:group:move': (payload: MoveRetroGroupPayload, ack: (result: Ack) => void) => void
   'retro:group:dissolve': (payload: DissolveRetroGroupPayload, ack: (result: Ack) => void) => void
   'retro:arrange:set': (payload: SetRetroArrangeModePayload, ack: (result: Ack) => void) => void
+  'retro:cursors:set': (payload: SetRetroCursorsEnabledPayload, ack: (result: Ack) => void) => void
+  // Live, fire and forget: no ack, so a dropped one costs nothing and never queues up.
+  'retro:cursor': (payload: RetroCursorPayload) => void
+  'retro:cursor:leave': () => void
+  'retro:drag': (payload: RetroDragPayload) => void
+  'retro:drag:end': (payload: RetroDragEndPayload) => void
   'retro:pick': (payload: PickRetroCardPayload, ack: (result: Ack) => void) => void
   'retro:song:set': (payload: SetRetroSongPayload, ack: (result: Ack) => void) => void
   'retro:song:playback': (payload: SetRetroSongPlaybackPayload, ack: (result: Ack) => void) => void
@@ -103,6 +114,8 @@ export interface ServerToClientEvents {
   'room:state': (view: RoomView) => void
   // Ephemeral: never part of the room state, so nobody who joins later receives it.
   'retro:thrown': (event: RetroThrownEvent) => void
+  // Volatile and batched: a lost frame is replaced by the next one, and nothing is replayed to late joiners.
+  'retro:live': (frame: RetroLiveFrame) => void
   // Sent to a participant the facilitator removed; the server then closes that connection.
   'room:removed': () => void
 }

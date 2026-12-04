@@ -52,6 +52,7 @@ export function RetroCanvasGroup({
   return (
     <section
       aria-label={label}
+      data-live-key={`group:${group.id}`}
       className={`absolute z-0 rounded-2xl border-2 border-dashed bg-surface/40 ${
         dropActive ? 'border-primary bg-primary/10' : 'border-table-ring'
       } ${holding ? 'z-20' : 'motion-safe:transition-[left,top] motion-safe:duration-150'}`}

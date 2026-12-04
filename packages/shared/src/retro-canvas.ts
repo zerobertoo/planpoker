@@ -27,6 +27,14 @@ export function layoutGroup(origin: CanvasPoint, index: number): CanvasPoint {
   }
 }
 
+/** A pointer may sit anywhere on the canvas, including its far edges. */
+export function clampCursorToCanvas(point: CanvasPoint, laneCount: number): CanvasPoint {
+  return {
+    x: Math.min(Math.max(point.x, 0), laneCount),
+    y: Math.min(Math.max(point.y, 0), MAX_CANVAS_HEIGHT),
+  }
+}
+
 export function clampGroupToCanvas(point: CanvasPoint, laneCount: number): CanvasPoint {
   return {
     x: Math.min(Math.max(point.x, 0), laneCount - CANVAS_GROUP_WIDTH),

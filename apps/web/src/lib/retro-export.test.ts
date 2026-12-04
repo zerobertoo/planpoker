@@ -44,6 +44,7 @@ function viewWith(authorName: string | null): RetroRoomView {
     drafts: [],
     throwsEnabled: true,
     arrangeMode: 'facilitator',
+    cursorsEnabled: true,
     song: null,
   }
 }

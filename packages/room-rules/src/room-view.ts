@@ -116,6 +116,7 @@ function toRetroRoomView(room: RetroRoom, viewerId: string, now: number): RetroR
     kind: 'retro',
     throwsEnabled: room.throwsEnabled,
     arrangeMode: room.arrangeMode,
+    cursorsEnabled: room.cursorsEnabled,
     groups: room.groups.map(({ id, title, x, y }) => ({ id, title, x, y })),
     locked: room.locked,
     facilitatorId: room.facilitatorId,
