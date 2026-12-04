@@ -1,9 +1,14 @@
 import type {
+  AddRetroCardPayload,
   CastVotePayload,
   CreateRoomPayload,
+  DeleteRetroCardPayload,
+  EditRetroCardPayload,
   JoinRoomPayload,
   LockRoomPayload,
+  PickRetroCardPayload,
   RemoveParticipantPayload,
+  SetRetroStagePayload,
   StartTimerPayload,
   TransferFacilitatorPayload,
 } from './schemas.ts'
@@ -45,6 +50,11 @@ export interface ClientToServerEvents {
   'facilitator:transfer': (payload: TransferFacilitatorPayload, ack: (result: Ack) => void) => void
   'participant:remove': (payload: RemoveParticipantPayload, ack: (result: Ack) => void) => void
   'room:lock': (payload: LockRoomPayload, ack: (result: Ack) => void) => void
+  'retro:card:add': (payload: AddRetroCardPayload, ack: (result: Ack) => void) => void
+  'retro:card:edit': (payload: EditRetroCardPayload, ack: (result: Ack) => void) => void
+  'retro:card:delete': (payload: DeleteRetroCardPayload, ack: (result: Ack) => void) => void
+  'retro:stage:set': (payload: SetRetroStagePayload, ack: (result: Ack) => void) => void
+  'retro:pick': (payload: PickRetroCardPayload, ack: (result: Ack) => void) => void
 }
 
 export interface ServerToClientEvents {

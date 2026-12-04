@@ -1,4 +1,4 @@
-import type { Deck, ErrorCode, Phase, RoomKind } from '@sprintkit/shared'
+import type { Deck, ErrorCode, Phase, RetroColumn, RetroStage } from '@sprintkit/shared'
 
 export interface Participant {
   id: string
@@ -15,23 +15,47 @@ export interface RoundTimer {
   endsAt: number
 }
 
-export interface Room {
+interface RoomCore {
   id: string
-  kind: RoomKind
   locked: boolean
   // Tokens of removed participants: a returning tab with one of them is refused instead of silently rejoining.
   bannedTokens: string[]
+  facilitatorId: string
+  participants: Record<string, Participant>
+  timer: RoundTimer | null
+  emptySince: number | null
+}
+
+export interface PokerRoom extends RoomCore {
+  kind: 'poker'
   deck: Deck
   // The cards in play, fixed at creation: a preset's list or the facilitator's own.
   cards: string[]
   phase: Phase
   round: number
-  facilitatorId: string
-  participants: Record<string, Participant>
   votes: Record<string, string>
-  timer: RoundTimer | null
-  emptySince: number | null
 }
+
+export interface RetroCard {
+  id: string
+  column: RetroColumn
+  text: string
+  // Kept so people can edit and delete their own cards; never sent to a client for an anonymous card.
+  authorId: string
+  // Null for an anonymous card, so even the stored name cannot leak it.
+  authorName: string | null
+  createdAt: number
+}
+
+export interface RetroRoom extends RoomCore {
+  kind: 'retro'
+  stage: RetroStage
+  cards: RetroCard[]
+  // Participant id to the card ids they want to talk about, at most one per column.
+  picks: Record<string, string[]>
+}
+
+export type Room = PokerRoom | RetroRoom
 
 export interface RoomStore {
   get(id: string): Promise<Room | null>

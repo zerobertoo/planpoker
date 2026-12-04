@@ -2,7 +2,7 @@ import { InMemoryRoomStore } from '@sprintkit/room-rules'
 import type {
   Ack,
   ClientToServerEvents,
-  RoomView,
+  PokerRoomView,
   ServerToClientEvents,
   Session,
 } from '@sprintkit/shared'
@@ -13,14 +13,16 @@ import { type AppOptions, buildApp } from '../app.ts'
 type ClientSocket = Socket<ServerToClientEvents, ClientToServerEvents>
 
 class TestClient {
-  readonly states: RoomView[] = []
+  readonly states: PokerRoomView[] = []
   session: Session | null = null
 
   readonly socket: ClientSocket
 
   private constructor(socket: ClientSocket) {
     this.socket = socket
-    socket.on('room:state', (view) => this.states.push(view))
+    socket.on('room:state', (view) => {
+      if (view.kind === 'poker') this.states.push(view)
+    })
   }
 
   static async connect(url: string): Promise<TestClient> {
@@ -64,7 +66,7 @@ class TestClient {
     return this.socket.emitWithAck('round:reset')
   }
 
-  get latest(): RoomView {
+  get latest(): PokerRoomView {
     const view = this.states.at(-1)
     if (!view) throw new Error('No room state received yet')
     return view
@@ -102,7 +104,7 @@ async function startServer(options: AppOptions = {}) {
   }
 }
 
-function ids(view: RoomView) {
+function ids(view: PokerRoomView) {
   return view.participants.map(({ id }) => id)
 }
 

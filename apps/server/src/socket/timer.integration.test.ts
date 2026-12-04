@@ -1,6 +1,6 @@
 import type {
   ClientToServerEvents,
-  RoomView,
+  PokerRoomView,
   ServerToClientEvents,
   Session,
 } from '@sprintkit/shared'
@@ -12,7 +12,7 @@ type ClientSocket = Socket<ServerToClientEvents, ClientToServerEvents>
 
 interface Client {
   socket: ClientSocket
-  states: RoomView[]
+  states: PokerRoomView[]
   session: Session
 }
 
@@ -31,8 +31,10 @@ async function startServer(now: () => number) {
 async function enter(url: string, roomId?: string): Promise<Client> {
   const socket: ClientSocket = connect(url, { transports: ['websocket'], forceNew: true })
   openSockets.push(socket)
-  const states: RoomView[] = []
-  socket.on('room:state', (view) => states.push(view))
+  const states: PokerRoomView[] = []
+  socket.on('room:state', (view) => {
+    if (view.kind === 'poker') states.push(view)
+  })
   await new Promise<void>((resolve) => socket.once('connect', () => resolve()))
 
   const result = roomId
@@ -42,7 +44,7 @@ async function enter(url: string, roomId?: string): Promise<Client> {
   return { socket, states, session: result.data }
 }
 
-const latest = (client: Client): RoomView => {
+const latest = (client: Client): PokerRoomView => {
   const view = client.states.at(-1)
   if (!view) throw new Error('No room state received yet')
   return view

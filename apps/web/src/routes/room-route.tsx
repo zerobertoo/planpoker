@@ -1,4 +1,4 @@
-import type { RoomView } from '@sprintkit/shared'
+import type { PokerRoomView } from '@sprintkit/shared'
 import { useReducedMotion } from 'motion/react'
 import { type FormEvent, useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router'
@@ -7,6 +7,7 @@ import { PageFooter, PageHeader } from '../components/poker/page-chrome.tsx'
 import { ResultsPanel } from '../components/poker/results-panel.tsx'
 import { RoomTable } from '../components/poker/room-table.tsx'
 import { StatusScreen } from '../components/poker/status-screen.tsx'
+import { RetroRoomScreen } from '../components/retro/retro-room-screen.tsx'
 import { Button } from '../components/ui/button.tsx'
 import { NameField } from '../components/ui/name-field.tsx'
 import { useConsensusConfetti } from '../hooks/use-consensus-confetti.ts'
@@ -77,11 +78,11 @@ function JoinedRoom() {
     )
   }
 
-  return <RoomScreen view={view} />
+  return view.kind === 'retro' ? <RetroRoomScreen view={view} /> : <PokerRoomScreen view={view} />
 }
 
 // Mounted only once the first room:state arrived, so a reload on a revealed round shows the cards at once.
-function RoomScreen({ view }: { view: RoomView }) {
+function PokerRoomScreen({ view }: { view: PokerRoomView }) {
   const copy = useCopy()
   const reduced = useReducedMotion() ?? false
   const online = useRoomStore((state) => state.online)

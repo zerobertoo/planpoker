@@ -1,15 +1,24 @@
 import type { Deck } from './decks.ts'
 
-export const ROOM_KINDS = ['poker'] as const
+export const ROOM_KINDS = ['poker', 'retro'] as const
 export type RoomKind = (typeof ROOM_KINDS)[number]
+
+export const RETRO_COLUMNS = ['good', 'improve'] as const
+export type RetroColumn = (typeof RETRO_COLUMNS)[number]
+
+export const RETRO_STAGES = ['writing', 'discussing'] as const
+export type RetroStage = (typeof RETRO_STAGES)[number]
 
 export type Phase = 'voting' | 'revealed'
 
-export interface ParticipantView {
+export interface BaseParticipantView {
   id: string
   name: string
   connected: boolean
   joinedAt: number
+}
+
+export interface ParticipantView extends BaseParticipantView {
   hasVoted: boolean
 }
 
@@ -33,30 +42,54 @@ export interface TimerView {
   serverNow: number
 }
 
-interface RoomViewBase {
+interface RoomViewCommon {
   id: string
-  kind: 'poker'
   // Closed to newcomers; people who are already in, or who return with their token, are not affected.
   locked: boolean
-  deck: Deck
-  cards: string[]
-  round: number
   facilitatorId: string
-  participants: ParticipantView[]
   viewerId: string
-  viewerVote: string | null
   timer: TimerView | null
 }
 
-export interface VotingRoomView extends RoomViewBase {
+interface PokerRoomViewBase extends RoomViewCommon {
+  kind: 'poker'
+  deck: Deck
+  cards: string[]
+  round: number
+  participants: ParticipantView[]
+  viewerVote: string | null
+}
+
+export interface VotingRoomView extends PokerRoomViewBase {
   phase: 'voting'
 }
 
 // Only a revealed room carries every vote and the round results.
-export interface RevealedRoomView extends RoomViewBase {
+export interface RevealedRoomView extends PokerRoomViewBase {
   phase: 'revealed'
   votes: Record<string, string>
   results: RoundResults
 }
 
-export type RoomView = VotingRoomView | RevealedRoomView
+export type PokerRoomView = VotingRoomView | RevealedRoomView
+
+// The author is never sent for an anonymous card: authorName is null and no author id exists in this shape.
+export interface RetroCardView {
+  id: string
+  column: RetroColumn
+  text: string
+  authorName: string | null
+  // True only for the viewer's own cards, so anonymous ones are still editable by their author.
+  mine: boolean
+  pickCount: number
+  picked: boolean
+}
+
+export interface RetroRoomView extends RoomViewCommon {
+  kind: 'retro'
+  participants: BaseParticipantView[]
+  stage: RetroStage
+  cards: RetroCardView[]
+}
+
+export type RoomView = PokerRoomView | RetroRoomView

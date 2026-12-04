@@ -1,22 +1,38 @@
-import type { ParticipantView, RoomView } from '@sprintkit/shared'
+import type {
+  BaseParticipantView,
+  ParticipantView,
+  PokerRoomView,
+  RetroRoomView,
+  RoomView,
+  TimerView,
+} from '@sprintkit/shared'
 import { calculateResults } from './results.ts'
-import type { Room } from './types.ts'
+import type { PokerRoom, RetroRoom, Room } from './types.ts'
 
-// The only place a Room becomes something a client may see: no tokens, and no vote values before the reveal.
-export function toRoomView(room: Room, viewerId: string, now: number): RoomView {
-  const participants: ParticipantView[] = Object.values(room.participants)
+function sortedBaseParticipants(room: Room): BaseParticipantView[] {
+  return Object.values(room.participants)
     .sort((first, second) => first.joinedAt - second.joinedAt)
     .map((participant) => ({
       id: participant.id,
       name: participant.name,
       connected: participant.connected,
       joinedAt: participant.joinedAt,
-      hasVoted: participant.id in room.votes,
     }))
+}
+
+function timerViewOf(room: Room, now: number): TimerView | null {
+  return room.timer ? { ...room.timer, serverNow: now } : null
+}
+
+function toPokerRoomView(room: PokerRoom, viewerId: string, now: number): PokerRoomView {
+  const participants: ParticipantView[] = sortedBaseParticipants(room).map((participant) => ({
+    ...participant,
+    hasVoted: participant.id in room.votes,
+  }))
 
   const base = {
     id: room.id,
-    kind: room.kind,
+    kind: 'poker' as const,
     locked: room.locked,
     deck: room.deck,
     cards: room.cards,
@@ -25,7 +41,7 @@ export function toRoomView(room: Room, viewerId: string, now: number): RoomView 
     participants,
     viewerId,
     viewerVote: room.votes[viewerId] ?? null,
-    timer: room.timer ? { ...room.timer, serverNow: now } : null,
+    timer: timerViewOf(room, now),
   }
 
   if (room.phase === 'voting') return { ...base, phase: 'voting' }
@@ -35,4 +51,49 @@ export function toRoomView(room: Room, viewerId: string, now: number): RoomView 
     votes: { ...room.votes },
     results: calculateResults(room.cards, room.votes),
   }
+}
+
+// authorId is never copied: an anonymous card carries no trace of who wrote it, only the viewer's own "mine" flag.
+function toRetroRoomView(room: RetroRoom, viewerId: string, now: number): RetroRoomView {
+  const pickCounts = new Map<string, number>()
+  for (const picked of Object.values(room.picks)) {
+    for (const cardId of picked) pickCounts.set(cardId, (pickCounts.get(cardId) ?? 0) + 1)
+  }
+  const viewerPicks = new Set(room.picks[viewerId] ?? [])
+
+  const cards = [...room.cards]
+    .sort(
+      (first, second) => first.createdAt - second.createdAt || first.id.localeCompare(second.id),
+    )
+    .map((card) => ({
+      id: card.id,
+      column: card.column,
+      text: card.text,
+      authorName: card.authorName,
+      mine: card.authorId === viewerId,
+      pickCount: pickCounts.get(card.id) ?? 0,
+      picked: viewerPicks.has(card.id),
+    }))
+
+  return {
+    id: room.id,
+    kind: 'retro',
+    locked: room.locked,
+    facilitatorId: room.facilitatorId,
+    viewerId,
+    timer: timerViewOf(room, now),
+    participants: sortedBaseParticipants(room),
+    stage: room.stage,
+    cards,
+  }
+}
+
+// The only place a Room becomes something a client may see: no tokens, no vote values before the reveal, no anonymous authors.
+export function toRoomView(room: PokerRoom, viewerId: string, now: number): PokerRoomView
+export function toRoomView(room: RetroRoom, viewerId: string, now: number): RetroRoomView
+export function toRoomView(room: Room, viewerId: string, now: number): RoomView
+export function toRoomView(room: Room, viewerId: string, now: number): RoomView {
+  return room.kind === 'poker'
+    ? toPokerRoomView(room, viewerId, now)
+    : toRetroRoomView(room, viewerId, now)
 }

@@ -4,6 +4,7 @@ import {
   type Deck,
   MIN_CUSTOM_CARDS,
   parseCustomCards,
+  type RoomKind,
 } from '@sprintkit/shared'
 import { ArrowRight, Sparkles } from 'lucide-react'
 import { motion, useReducedMotion } from 'motion/react'
@@ -11,6 +12,7 @@ import { type FormEvent, useState } from 'react'
 import { useNavigate } from 'react-router'
 import { DeckPicker } from '../components/poker/deck-picker.tsx'
 import { HomeArt } from '../components/poker/home-art.tsx'
+import { ModePicker } from '../components/poker/mode-picker.tsx'
 import { PageFooter, PageHeader } from '../components/poker/page-chrome.tsx'
 import { Button } from '../components/ui/button.tsx'
 import { NameField } from '../components/ui/name-field.tsx'
@@ -23,6 +25,8 @@ export function HomeRoute() {
   const reduced = useReducedMotion()
   const navigate = useNavigate()
   const createRoom = useRoomStore((state) => state.createRoom)
+  const createRetroRoom = useRoomStore((state) => state.createRetroRoom)
+  const [kind, setKind] = useState<RoomKind>('poker')
   const [initialPreferences] = useState(loadRoomPreferences)
   const [name, setName] = useState(initialPreferences.name)
   const [deck, setDeck] = useState<Deck>(initialPreferences.deck)
@@ -46,7 +50,11 @@ export function HomeRoute() {
     setCustomCardsError(null)
 
     const customCards = parseCustomCards(customCardsText)
-    if (deck === 'custom' && !customCardsSchema.safeParse(customCards).success) {
+    if (
+      kind === 'poker' &&
+      deck === 'custom' &&
+      !customCardsSchema.safeParse(customCards).success
+    ) {
       setCustomCardsError(
         copy.home.customCardsInvalid(
           MIN_CUSTOM_CARDS,
@@ -58,7 +66,10 @@ export function HomeRoute() {
     }
 
     setCreating(true)
-    const result = await createRoom(name.trim(), deck, customCards, accessCode)
+    const result =
+      kind === 'retro'
+        ? await createRetroRoom(name.trim(), accessCode)
+        : await createRoom(name.trim(), deck, customCards, accessCode)
     setCreating(false)
     if (result.ok) {
       saveRoomPreferences({ deck, name: name.trim(), customCards: customCardsText })
@@ -114,8 +125,9 @@ export function HomeRoute() {
                 type="password"
               />
             )}
-            <DeckPicker value={deck} onChange={setDeck} />
-            {deck === 'custom' && (
+            <ModePicker value={kind} onChange={setKind} />
+            {kind === 'poker' && <DeckPicker value={deck} onChange={setDeck} />}
+            {kind === 'poker' && deck === 'custom' && (
               <div>
                 <NameField
                   label={copy.home.customCardsLabel}
@@ -142,12 +154,16 @@ export function HomeRoute() {
               disabled={creating}
               className="justify-between"
             >
-              {creating ? copy.home.creating : copy.home.create}
+              {creating
+                ? copy.home.creating
+                : kind === 'retro'
+                  ? copy.modes.createRetro
+                  : copy.home.create}
               <ArrowRight className="size-4" aria-hidden="true" />
             </Button>
             <p className="flex items-center gap-2 text-[0.8125rem] text-muted-foreground">
               <Sparkles className="size-3.5 shrink-0" aria-hidden="true" />
-              {copy.home.note}
+              {kind === 'retro' ? copy.modes.retroNote : copy.home.note}
             </p>
           </form>
         </motion.div>

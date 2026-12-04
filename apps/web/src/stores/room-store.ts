@@ -1,4 +1,12 @@
-import type { Ack, Deck, ErrorCode, RoomView, Session } from '@sprintkit/shared'
+import type {
+  Ack,
+  Deck,
+  ErrorCode,
+  RetroColumn,
+  RetroStage,
+  RoomView,
+  Session,
+} from '@sprintkit/shared'
 import { create } from 'zustand'
 import { clearSession, loadSession, saveSession } from '../lib/session-storage.ts'
 import { ensureConnected, socket } from '../lib/socket.ts'
@@ -30,6 +38,12 @@ interface RoomStore {
     customCards: string[] | undefined,
     accessCode?: string,
   ) => Promise<CreateRoomResult>
+  createRetroRoom: (name: string, accessCode?: string) => Promise<CreateRoomResult>
+  addRetroCard: (column: RetroColumn, text: string, anonymous: boolean) => Promise<void>
+  editRetroCard: (cardId: string, text: string) => Promise<void>
+  deleteRetroCard: (cardId: string) => Promise<void>
+  setRetroStage: (stage: RetroStage) => Promise<void>
+  pickRetroCard: (cardId: string, picked: boolean) => Promise<void>
   enterRoom: (roomId: string) => Promise<void>
   joinWithName: (name: string) => Promise<void>
   vote: (card: string | null) => Promise<void>
@@ -142,6 +156,37 @@ export const useRoomStore = create<RoomStore>((set, get) => {
         return { ok: false, error: 'NETWORK' }
       }
     },
+
+    async createRetroRoom(name, accessCode) {
+      try {
+        await ensureConnected()
+        const result = await socket.emitWithAck('room:create', {
+          name,
+          kind: 'retro',
+          accessCode: accessCode || undefined,
+        })
+        if (!result.ok) return { ok: false, error: result.error }
+        const session: Session = result.data
+        saveSession(session.roomId, {
+          participantId: session.participantId,
+          token: session.token,
+          name,
+        })
+        set({ roomId: session.roomId, status: 'joined' })
+        return { ok: true, roomId: session.roomId }
+      } catch {
+        return { ok: false, error: 'NETWORK' }
+      }
+    },
+
+    addRetroCard: (column, text, anonymous) =>
+      act(() => socket.emitWithAck('retro:card:add', { column, text, anonymous })),
+    editRetroCard: (cardId, text) =>
+      act(() => socket.emitWithAck('retro:card:edit', { cardId, text })),
+    deleteRetroCard: (cardId) => act(() => socket.emitWithAck('retro:card:delete', { cardId })),
+    setRetroStage: (stage) => act(() => socket.emitWithAck('retro:stage:set', { stage })),
+    pickRetroCard: (cardId, picked) =>
+      act(() => socket.emitWithAck('retro:pick', { cardId, picked })),
 
     async enterRoom(roomId) {
       const current = get()

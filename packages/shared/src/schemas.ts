@@ -4,11 +4,12 @@ import {
   MAX_CARD_LENGTH,
   MAX_CUSTOM_CARDS,
   MAX_NAME_LENGTH,
+  MAX_RETRO_CARD_LENGTH,
   MAX_TIMER_SECONDS,
   MIN_CUSTOM_CARDS,
   MIN_TIMER_SECONDS,
 } from './limits.ts'
-import { ROOM_KINDS } from './views.ts'
+import { RETRO_COLUMNS, RETRO_STAGES, ROOM_KINDS } from './views.ts'
 
 const MAX_ROOM_ID_LENGTH = 64
 const MAX_TOKEN_LENGTH = 128
@@ -37,10 +38,12 @@ export const createRoomPayloadSchema = z
     name: participantNameSchema,
     // Absent means poker, the only kind before the retrospective existed.
     kind: roomKindSchema.optional(),
-    deck: deckSchema,
+    // A retrospective has no deck.
+    deck: deckSchema.optional(),
     customCards: customCardsSchema.optional(),
     accessCode: accessCodeSchema.optional(),
   })
+  .refine((payload) => payload.kind === 'retro' || payload.deck !== undefined)
   .refine((payload) => payload.deck !== CUSTOM_DECK || payload.customCards !== undefined)
 
 export const joinRoomPayloadSchema = z.object({
@@ -70,6 +73,37 @@ export const lockRoomPayloadSchema = z.object({
   locked: z.boolean(),
 })
 
+export const retroColumnSchema = z.enum(RETRO_COLUMNS)
+export const retroStageSchema = z.enum(RETRO_STAGES)
+
+const retroCardTextSchema = z.string().trim().min(1).max(MAX_RETRO_CARD_LENGTH)
+const retroCardIdSchema = z.string().min(1).max(64)
+
+export const addRetroCardPayloadSchema = z.object({
+  column: retroColumnSchema,
+  text: retroCardTextSchema,
+  anonymous: z.boolean(),
+})
+
+export const editRetroCardPayloadSchema = z.object({
+  cardId: retroCardIdSchema,
+  text: retroCardTextSchema,
+})
+
+export const deleteRetroCardPayloadSchema = z.object({ cardId: retroCardIdSchema })
+
+export const setRetroStagePayloadSchema = z.object({ stage: retroStageSchema })
+
+export const pickRetroCardPayloadSchema = z.object({
+  cardId: retroCardIdSchema,
+  picked: z.boolean(),
+})
+
+export type AddRetroCardPayload = z.infer<typeof addRetroCardPayloadSchema>
+export type EditRetroCardPayload = z.infer<typeof editRetroCardPayloadSchema>
+export type DeleteRetroCardPayload = z.infer<typeof deleteRetroCardPayloadSchema>
+export type SetRetroStagePayload = z.infer<typeof setRetroStagePayloadSchema>
+export type PickRetroCardPayload = z.infer<typeof pickRetroCardPayloadSchema>
 export type RemoveParticipantPayload = z.infer<typeof removeParticipantPayloadSchema>
 export type LockRoomPayload = z.infer<typeof lockRoomPayloadSchema>
 export type TransferFacilitatorPayload = z.infer<typeof transferFacilitatorPayloadSchema>

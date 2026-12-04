@@ -1,7 +1,7 @@
 import type {
   Ack,
   ClientToServerEvents,
-  RoomView,
+  PokerRoomView,
   ServerToClientEvents,
   Session,
 } from '@sprintkit/shared'
@@ -12,14 +12,16 @@ import { buildApp } from '../app.ts'
 type ClientSocket = Socket<ServerToClientEvents, ClientToServerEvents>
 
 class Client {
-  readonly states: RoomView[] = []
+  readonly states: PokerRoomView[] = []
   removed = false
   session: Session | null = null
   readonly socket: ClientSocket
 
   private constructor(socket: ClientSocket) {
     this.socket = socket
-    socket.on('room:state', (view) => this.states.push(view))
+    socket.on('room:state', (view) => {
+      if (view.kind === 'poker') this.states.push(view)
+    })
     socket.on('room:removed', () => {
       this.removed = true
     })
@@ -52,7 +54,7 @@ class Client {
     return this.socket.emitWithAck('room:lock', { locked })
   }
 
-  get latest(): RoomView {
+  get latest(): PokerRoomView {
     const view = this.states.at(-1)
     if (!view) throw new Error('No room state received yet')
     return view
