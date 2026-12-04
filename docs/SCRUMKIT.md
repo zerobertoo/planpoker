@@ -114,7 +114,7 @@ Anti-goals (a failure even if it works):
 
 ## 5. Music
 
-The song only has to be there while people think and write. It does not need to be synchronized or high quality.
+The song only has to be there while people think and write. It does not need high quality. The first version was a link only; the synchronized player described under the update below replaced that for YouTube.
 
 | Option | Effort | Dependencies | Cost | Risk | CSP |
 | --- | --- | --- | --- | --- | --- |
@@ -134,7 +134,14 @@ Link handling:
 4. Render with `rel="noopener noreferrer nofollow"` and show the host.
 5. The title and artist are always escaped text.
 
-Later: an opt-in YouTube embed with the player visible and a click to load. The embed would need `frame-src https://www.youtube-nocookie.com`, a `referrerpolicy` on the iframe (the global `no-referrer` triggers YouTube error 153), `allow="autoplay"`, and a privacy notice.
+**Update: synchronized YouTube player.** The maintainer asked for the song to play inside the page, in sync for everyone. YouTube links now render the visible player (`youtube-nocookie.com`, player API on) and Spotify links stay as an external link, because the Spotify embed has no volume control.
+
+1. The facilitator is the only one who plays, pauses or seeks (`retro:song:playback`). The server keeps `playing`, `positionMs` and the time of that update, and the room view advances the position with the server clock, so a late joiner lands in the right place.
+2. Volume is individual: it never goes to the server, starts at 30% and is remembered in `localStorage`.
+3. Every client corrects drift every 2 s (play/pause state at once, a seek only past 3 s of drift).
+4. The CSP gains `frame-src https://www.youtube-nocookie.com` and nothing else; `script-src` stays `'self'` (the page talks to the player with `postMessage`, no outside script). The iframe sets `referrerpolicy="strict-origin-when-cross-origin"` to avoid YouTube error 153, and a privacy notice sits under the player.
+5. Browsers only allow sound after a click on the page, so a person who has not interacted yet may need to press play inside the player once.
+6. A dedicated music server (Lavalink or NodeLink) does not fit: it streams audio to Discord voice channels, not to browsers, and it would take YouTube audio out of the visible player that the YouTube policy requires.
 
 Facts to treat with care:
 

@@ -129,4 +129,12 @@ describe('security headers', () => {
     expect(response.headers['referrer-policy']).toBe('no-referrer')
     expect(response.headers['content-security-policy']).toContain("frame-ancestors 'none'")
   })
+
+  it('lets the page embed only the privacy-friendly YouTube player and loads no outside script', async () => {
+    const server = await startServer()
+    const response = await server.app.inject({ url: '/health' })
+    const policy = String(response.headers['content-security-policy'])
+    expect(policy).toContain('frame-src https://www.youtube-nocookie.com;')
+    expect(policy).toContain("script-src 'self';")
+  })
 })

@@ -13,7 +13,7 @@ import {
   MIN_TIMER_SECONDS,
 } from './limits.ts'
 import { isValidRetroThrowPath, RETRO_STICKER_KINDS, RETRO_THROW_KINDS } from './retro-extras.ts'
-import { MAX_SONG_TEXT_LENGTH, MAX_SONG_URL_LENGTH } from './song.ts'
+import { MAX_SONG_POSITION_MS, MAX_SONG_TEXT_LENGTH, MAX_SONG_URL_LENGTH } from './song.ts'
 import { RETRO_STAGES, ROOM_KINDS } from './views.ts'
 
 const MAX_ROOM_ID_LENGTH = 64
@@ -172,6 +172,12 @@ export const setRetroSongPayloadSchema = z.object({
   artist: z.string().trim().max(MAX_SONG_TEXT_LENGTH).optional(),
 })
 
+export const setRetroSongPlaybackPayloadSchema = z.object({
+  playing: z.boolean(),
+  positionMs: z.number().finite().min(0).max(MAX_SONG_POSITION_MS),
+})
+
+export type SetRetroSongPlaybackPayload = z.infer<typeof setRetroSongPlaybackPayloadSchema>
 export type SetRetroSongPayload = z.infer<typeof setRetroSongPayloadSchema>
 export type AddRetroCardPayload = z.infer<typeof addRetroCardPayloadSchema>
 export type EditRetroCardPayload = z.infer<typeof editRetroCardPayloadSchema>

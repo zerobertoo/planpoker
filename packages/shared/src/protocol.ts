@@ -17,6 +17,7 @@ import type {
   RetroThrowPayload,
   SetRetroCardVisibilityPayload,
   SetRetroSongPayload,
+  SetRetroSongPlaybackPayload,
   SetRetroStagePayload,
   SetRetroStickerPayload,
   SetRetroThrowsEnabledPayload,
@@ -83,6 +84,7 @@ export interface ClientToServerEvents {
   'retro:stage:set': (payload: SetRetroStagePayload, ack: (result: Ack) => void) => void
   'retro:pick': (payload: PickRetroCardPayload, ack: (result: Ack) => void) => void
   'retro:song:set': (payload: SetRetroSongPayload, ack: (result: Ack) => void) => void
+  'retro:song:playback': (payload: SetRetroSongPlaybackPayload, ack: (result: Ack) => void) => void
 }
 
 export interface ServerToClientEvents {

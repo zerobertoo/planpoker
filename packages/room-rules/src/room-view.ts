@@ -4,11 +4,18 @@ import {
   type PokerRoomView,
   RETRO_STICKER_KINDS,
   type RetroRoomView,
+  type RetroSong,
   type RoomView,
   type TimerView,
 } from '@sprintkit/shared'
 import { calculateResults } from './results.ts'
-import type { PokerRoom, RetroRoom, Room } from './types.ts'
+import type { PokerRoom, RetroRoom, Room, StoredRetroSong } from './types.ts'
+
+function songViewOf(song: StoredRetroSong, now: number): RetroSong {
+  const { positionUpdatedAt, ...shared } = song
+  const elapsed = song.playing ? Math.max(0, now - positionUpdatedAt) : 0
+  return { ...shared, positionMs: song.positionMs + elapsed }
+}
 
 function sortedBaseParticipants(room: Room): BaseParticipantView[] {
   return Object.values(room.participants)
@@ -114,7 +121,7 @@ function toRetroRoomView(room: RetroRoom, viewerId: string, now: number): RetroR
     columns: room.columns,
     cards,
     drafts,
-    song: room.song,
+    song: room.song && songViewOf(room.song, now),
   }
 }
 

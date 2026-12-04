@@ -51,6 +51,7 @@ export function RetroRoomScreen({ view }: { view: RetroRoomView }) {
   const setLocked = useRoomStore((state) => state.setLocked)
   const regenerateAvatar = useRoomStore((state) => state.regenerateAvatar)
   const setRetroSong = useRoomStore((state) => state.setRetroSong)
+  const setRetroSongPlayback = useRoomStore((state) => state.setRetroSongPlayback)
   const setRetroSticker = useRoomStore((state) => state.setRetroSticker)
   const setRetroThrowsEnabled = useRoomStore((state) => state.setRetroThrowsEnabled)
   const throwRetroObject = useRoomStore((state) => state.throwRetroObject)
@@ -234,7 +235,12 @@ export function RetroRoomScreen({ view }: { view: RetroRoomView }) {
           ))}
         </div>
 
-        <RetroSongCard song={view.song} onSet={(song) => void setRetroSong(song)} />
+        <RetroSongCard
+          song={view.song}
+          isFacilitator={view.viewerId === view.facilitatorId}
+          onSet={(song) => void setRetroSong(song)}
+          onPlayback={(playing, positionMs) => void setRetroSongPlayback(playing, positionMs)}
+        />
       </main>
       <PageFooter backToHome />
       <RetroThrowLayer events={thrownEvents} playback={playback} onDone={dismissThrow} />

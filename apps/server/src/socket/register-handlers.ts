@@ -24,6 +24,7 @@ import {
   revealRound,
   setRetroCardVisibility,
   setRetroSong,
+  setRetroSongPlayback,
   setRetroStage,
   setRetroSticker,
   setRetroThrowsEnabled,
@@ -58,6 +59,7 @@ import {
   type Session,
   setRetroCardVisibilityPayloadSchema,
   setRetroSongPayloadSchema,
+  setRetroSongPlaybackPayloadSchema,
   setRetroStagePayloadSchema,
   setRetroStickerPayloadSchema,
   setRetroThrowsEnabledPayloadSchema,
@@ -611,6 +613,18 @@ export function registerSocketHandlers(dependencies: SocketDependencies): void {
           if (!parsed.success) return fail('INVALID_PAYLOAD')
           return applyRule(socket, (room, participantId) =>
             setRetroSong(room, participantId, parsed.data),
+          )
+        }),
+      ),
+    )
+    socket.on('retro:song:playback', (payload, ack) =>
+      respond(
+        ack,
+        throttled(async () => {
+          const parsed = setRetroSongPlaybackPayloadSchema.safeParse(payload)
+          if (!parsed.success) return fail('INVALID_PAYLOAD')
+          return applyRule(socket, (room, participantId) =>
+            setRetroSongPlayback(room, participantId, parsed.data, now()),
           )
         }),
       ),
