@@ -4,7 +4,7 @@ export interface StoredSession {
   name: string
 }
 
-const storageKey = (roomId: string) => `planpoker:session:${roomId}`
+const storageKey = (roomId: string) => `sprintkit:session:${roomId}`
 
 // Storage can be missing or throw (private windows, blocked site data): the app must still work without it.
 export function loadSession(roomId: string): StoredSession | null {

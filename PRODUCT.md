@@ -34,12 +34,12 @@ Zero friction: no login, no database, no install; a link and a name are enough. 
 - Connection status and who has voted are visible; the votes themselves stay hidden until reveal.
 - Out of scope for phase 1: login, database, Redis, task queue, observer role, custom deck, integrations.
 - Interface language: English and pt-BR, English by default. The first visit follows the browser language, a selector in the header overrides it, and the choice is stored per browser. Copy lives in typed dictionaries (`apps/web/src/lib/i18n`), so a missing translation fails the type check. No i18n library is needed. The project is public, so everything committed is in English, and the README also gets a pt-br version.
-- Project name: PlanPoker (final). Packages are scoped `@planpoker/*`; the repository is `planpoker`. "planning poker." in the reference is provisional and is replaced by the wordmark "PlanPoker".
+- Project name: SprintKit (final). It was PlanPoker until the project was set to grow into a sprint kit (see `docs/SCRUMKIT.md`); `scrumkit` and `sprintdeck` were rejected because other products already use them. Packages are scoped `@sprintkit/*`; the repository is `sprintkit`. "planning poker." in the reference is provisional and is replaced by the wordmark "SprintKit". Planning poker is the first module of the kit.
 - Open in the PRD: license (suggested MIT) and confirmation of 60 s, 2 h and 30 participants.
 
 ## Brand Commitments
 
-Voice: direct and light. Personality only at key moments (consensus, divergence); the rest is functional, as suits a tool. Theme has a `#2f6f5e` accent and a `#f4f6f2` light background, with an equivalent dark variant; headings in serif, body in sans serif, numbers and labels in monospace (PRD). Name: PlanPoker, with the wordmark in DM Serif Display. Logo: two tilted cards (`#2f6f5e` green in front, `#66723a` olive behind; dark variant `#65b694` and `#969e66`).
+Voice: direct and light. Personality only at key moments (consensus, divergence); the rest is functional, as suits a tool. Theme has a `#2f6f5e` accent and a `#f4f6f2` light background, with an equivalent dark variant; headings in serif, body in sans serif, numbers and labels in monospace (PRD). Name: SprintKit, with the wordmark in DM Serif Display. Logo: two tilted cards (`#2f6f5e` green in front, `#66723a` olive behind; dark variant `#65b694` and `#969e66`).
 
 ## Evidence on Hand
 

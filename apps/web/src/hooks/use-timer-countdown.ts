@@ -1,4 +1,4 @@
-import type { TimerView } from '@planpoker/shared'
+import type { TimerView } from '@sprintkit/shared'
 import { useEffect, useState } from 'react'
 
 export interface TimerCountdown {

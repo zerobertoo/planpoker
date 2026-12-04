@@ -8,9 +8,9 @@ let webRoot: string
 const openApps: Array<ReturnType<typeof buildApp>> = []
 
 beforeEach(() => {
-  webRoot = mkdtempSync(join(tmpdir(), 'planpoker-web-'))
+  webRoot = mkdtempSync(join(tmpdir(), 'sprintkit-web-'))
   mkdirSync(join(webRoot, 'assets'))
-  writeFileSync(join(webRoot, 'index.html'), '<!doctype html><title>PlanPoker</title>')
+  writeFileSync(join(webRoot, 'index.html'), '<!doctype html><title>SprintKit</title>')
   writeFileSync(join(webRoot, 'assets', 'app-abc123.js'), 'console.log(1)')
 })
 
@@ -29,7 +29,7 @@ describe('serving the built web app', () => {
   it('serves index.html at the root without caching it', async () => {
     const response = await startApp().inject({ url: '/' })
     expect(response.statusCode).toBe(200)
-    expect(response.body).toContain('PlanPoker')
+    expect(response.body).toContain('SprintKit')
     expect(response.headers['cache-control']).toBe('no-cache')
   })
 
@@ -42,7 +42,7 @@ describe('serving the built web app', () => {
   it('falls back to index.html for client routes such as a room link', async () => {
     const response = await startApp().inject({ url: '/r/some-room-id' })
     expect(response.statusCode).toBe(200)
-    expect(response.body).toContain('PlanPoker')
+    expect(response.body).toContain('SprintKit')
   })
 
   it('answers 404 for a missing file instead of the app shell', async () => {

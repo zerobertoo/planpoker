@@ -1,4 +1,4 @@
-import type { Ack, Deck, ErrorCode, RoomView, Session } from '@planpoker/shared'
+import type { Ack, Deck, ErrorCode, RoomView, Session } from '@sprintkit/shared'
 import { create } from 'zustand'
 import { clearSession, loadSession, saveSession } from '../lib/session-storage.ts'
 import { ensureConnected, socket } from '../lib/socket.ts'

@@ -11,7 +11,7 @@ export const useThemeStore = create<ThemeStore>((set, get) => ({
     const dark = !get().dark
     document.documentElement.dataset.theme = dark ? 'dark' : 'light'
     try {
-      localStorage.setItem('planpoker:theme', dark ? 'dark' : 'light')
+      localStorage.setItem('sprintkit:theme', dark ? 'dark' : 'light')
     } catch {
       // The choice only lasts for this visit when storage is unavailable.
     }

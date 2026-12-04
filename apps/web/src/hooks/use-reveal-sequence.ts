@@ -1,4 +1,4 @@
-import type { Phase } from '@planpoker/shared'
+import type { Phase } from '@sprintkit/shared'
 import { useEffect, useRef, useState } from 'react'
 
 const COUNTDOWN_STEP_MS = 800

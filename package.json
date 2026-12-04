@@ -1,21 +1,21 @@
 {
-  "name": "planpoker",
+  "name": "sprintkit",
   "version": "0.0.0",
   "private": true,
   "license": "MIT",
-  "description": "Open source planning poker for development teams",
+  "description": "Open source toolkit for sprint ceremonies, starting with planning poker",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/zerobertoo/planpoker.git"
+    "url": "git+https://github.com/zerobertoo/sprintkit.git"
   },
-  "bugs": "https://github.com/zerobertoo/planpoker/issues",
+  "bugs": "https://github.com/zerobertoo/sprintkit/issues",
   "type": "module",
   "packageManager": "pnpm@12.21.0",
   "engines": {
     "node": ">=26"
   },
   "scripts": {
-    "dev": "pnpm --parallel --filter @planpoker/server --filter @planpoker/web dev",
+    "dev": "pnpm --parallel --filter @sprintkit/server --filter @sprintkit/web dev",
     "build": "pnpm -r --if-present build",
     "typecheck": "pnpm -r --if-present typecheck",
     "test": "vitest run --passWithNoTests",

@@ -1,4 +1,4 @@
-import { COFFEE_CARD, UNSURE_CARD } from '@planpoker/shared'
+import { COFFEE_CARD, UNSURE_CARD } from '@sprintkit/shared'
 
 export interface ExtremeCards {
   lowest: string

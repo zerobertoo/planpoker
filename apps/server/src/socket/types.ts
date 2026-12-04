@@ -1,5 +1,5 @@
-import type { RoomStore } from '@planpoker/room-rules'
-import type { ClientToServerEvents, ServerToClientEvents } from '@planpoker/shared'
+import type { RoomStore } from '@sprintkit/room-rules'
+import type { ClientToServerEvents, ServerToClientEvents } from '@sprintkit/shared'
 import type { FastifyBaseLogger } from 'fastify'
 import type { Server, Socket } from 'socket.io'
 import type { KeyedMutex } from './keyed-mutex.ts'

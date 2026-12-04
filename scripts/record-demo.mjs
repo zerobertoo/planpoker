@@ -15,7 +15,7 @@ const gifWidth = 1000
 const framesPerSecond = 10
 const typingDelayMs = 90
 
-const workDirectory = mkdtempSync(join(tmpdir(), 'planpoker-demo-'))
+const workDirectory = mkdtempSync(join(tmpdir(), 'sprintkit-demo-'))
 mkdirSync(resolve(outputPath, '..'), { recursive: true })
 
 const server = spawn(process.execPath, ['apps/server/src/index.ts'], {

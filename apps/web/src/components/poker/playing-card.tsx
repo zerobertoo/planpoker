@@ -1,4 +1,4 @@
-import { COFFEE_CARD } from '@planpoker/shared'
+import { COFFEE_CARD } from '@sprintkit/shared'
 import { Club, Coffee } from 'lucide-react'
 
 export type CardSize = 'large' | 'deck' | 'seat' | 'mini'

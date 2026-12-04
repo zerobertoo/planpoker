@@ -1,4 +1,4 @@
-import type { Deck, ErrorCode, Phase } from '@planpoker/shared'
+import type { Deck, ErrorCode, Phase } from '@sprintkit/shared'
 
 export interface Participant {
   id: string

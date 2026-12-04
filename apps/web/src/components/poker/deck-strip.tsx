@@ -1,4 +1,4 @@
-import type { Deck, Phase } from '@planpoker/shared'
+import type { Deck, Phase } from '@sprintkit/shared'
 import { motion, useReducedMotion } from 'motion/react'
 import { useCopy } from '../../hooks/use-copy.ts'
 import { SHORTCUT_COUNT, useVoteShortcuts } from '../../hooks/use-vote-shortcuts.ts'

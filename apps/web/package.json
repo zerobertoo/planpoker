@@ -1,5 +1,5 @@
 {
-  "name": "@planpoker/web",
+  "name": "@sprintkit/web",
   "version": "0.0.0",
   "private": true,
   "type": "module",
@@ -11,7 +11,7 @@
   },
   "dependencies": {
     "@number-flow/react": "^0.6.2",
-    "@planpoker/shared": "workspace:*",
+    "@sprintkit/shared": "workspace:*",
     "canvas-confetti": "^1.9.4",
     "lucide-react": "^1.86.0",
     "motion": "^14.14.0",

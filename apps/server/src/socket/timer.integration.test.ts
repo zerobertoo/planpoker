@@ -3,7 +3,7 @@ import type {
   RoomView,
   ServerToClientEvents,
   Session,
-} from '@planpoker/shared'
+} from '@sprintkit/shared'
 import { io as connect, type Socket } from 'socket.io-client'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { buildApp } from '../app.ts'

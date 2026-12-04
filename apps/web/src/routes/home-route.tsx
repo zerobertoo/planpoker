@@ -4,7 +4,7 @@ import {
   type Deck,
   MIN_CUSTOM_CARDS,
   parseCustomCards,
-} from '@planpoker/shared'
+} from '@sprintkit/shared'
 import { ArrowRight, Sparkles } from 'lucide-react'
 import { motion, useReducedMotion } from 'motion/react'
 import { type FormEvent, useState } from 'react'

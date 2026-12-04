@@ -1,4 +1,4 @@
-import { type Room, toRoomView } from '@planpoker/room-rules'
+import { type Room, toRoomView } from '@sprintkit/room-rules'
 import type { PokerServer } from './types.ts'
 
 // Each client gets its own filtered view, never a shared payload.

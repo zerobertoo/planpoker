@@ -1,8 +1,8 @@
-import { MAX_NAME_LENGTH, MAX_PARTICIPANTS_PER_ROOM } from '@planpoker/shared'
+import { MAX_NAME_LENGTH, MAX_PARTICIPANTS_PER_ROOM } from '@sprintkit/shared'
 
 export const en = {
-  brand: 'PlanPoker',
-  brandLabel: 'PlanPoker home',
+  brand: 'SprintKit',
+  brandLabel: 'SprintKit home',
   home: {
     eyebrow: 'Planning poker for teams',
     title: 'Estimate together,',

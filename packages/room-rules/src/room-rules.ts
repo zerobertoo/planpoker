@@ -5,7 +5,7 @@ import {
   MAX_PARTICIPANTS_PER_ROOM,
   MAX_TIMER_SECONDS,
   MIN_TIMER_SECONDS,
-} from '@planpoker/shared'
+} from '@sprintkit/shared'
 import {
   ABSENT_PARTICIPANT_TTL_MS,
   EMPTY_ROOM_TTL_MS,

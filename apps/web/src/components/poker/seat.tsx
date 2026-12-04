@@ -1,4 +1,4 @@
-import type { ParticipantView } from '@planpoker/shared'
+import type { ParticipantView } from '@sprintkit/shared'
 import { Check, Crown, WifiOff } from 'lucide-react'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { useCopy } from '../../hooks/use-copy.ts'

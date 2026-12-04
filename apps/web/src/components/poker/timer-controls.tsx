@@ -1,4 +1,4 @@
-import { TIMER_PRESET_SECONDS, type TimerView } from '@planpoker/shared'
+import { TIMER_PRESET_SECONDS, type TimerView } from '@sprintkit/shared'
 import { Timer, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { useCopy } from '../../hooks/use-copy.ts'

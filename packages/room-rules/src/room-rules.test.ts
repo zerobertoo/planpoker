@@ -1,4 +1,4 @@
-import { MAX_NAME_LENGTH, MAX_PARTICIPANTS_PER_ROOM } from '@planpoker/shared'
+import { MAX_NAME_LENGTH, MAX_PARTICIPANTS_PER_ROOM } from '@sprintkit/shared'
 import { describe, expect, it } from 'vitest'
 import {
   ABSENT_PARTICIPANT_TTL_MS,
