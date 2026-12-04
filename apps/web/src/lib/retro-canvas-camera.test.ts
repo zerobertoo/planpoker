@@ -9,6 +9,7 @@ import {
   screenToWorld,
   wheelZoomFactor,
   zoomAt,
+  zoomWithin,
 } from './retro-canvas-camera.ts'
 
 const viewport = { width: 1000, height: 600 }
@@ -48,6 +49,25 @@ describe('zoomAt', () => {
   })
 })
 
+describe('zoomWithin', () => {
+  it('keeps part of the world on screen when zooming in far from the board', () => {
+    const camera: Camera = { x: 800, y: 500, scale: MIN_SCALE }
+    const zoomed = zoomWithin(camera, { x: 990, y: 590 }, MAX_SCALE, viewport, world)
+    expect(zoomed.scale).toBe(MAX_SCALE)
+    expect(zoomed.x + world.width * MAX_SCALE).toBeGreaterThanOrEqual(64)
+    expect(zoomed.y + world.height * MAX_SCALE).toBeGreaterThanOrEqual(64)
+  })
+
+  it('still anchors the pointer when the result is already inside the margins', () => {
+    const camera: Camera = { x: -40, y: 30, scale: 1 }
+    const pointer = { x: 420, y: 310 }
+    const before = screenToWorld(camera, pointer)
+    const after = screenToWorld(zoomWithin(camera, pointer, 1.5, viewport, world), pointer)
+    expect(after.x).toBeCloseTo(before.x, 6)
+    expect(after.y).toBeCloseTo(before.y, 6)
+  })
+})
+
 describe('panBy', () => {
   it('moves the camera by the pointer delta', () => {
     expect(panBy({ x: 0, y: 0, scale: 1 }, -30, 20, viewport, world)).toEqual({
@@ -68,11 +88,13 @@ describe('panBy', () => {
 })
 
 describe('fitToContent', () => {
-  it('frames the whole world when the board is empty, never above 100%', () => {
+  it('frames the width of the columns from the top when the board is empty, never above 100%', () => {
     const camera = fitToContent(null, viewport, world)
     expect(camera.scale).toBeLessThanOrEqual(1)
+    expect(camera.scale).toBeGreaterThan(0.5)
     expect(world.width * camera.scale).toBeLessThanOrEqual(viewport.width + 0.001)
-    expect(world.height * camera.scale).toBeLessThanOrEqual(viewport.height + 0.001)
+    expect(camera.y).toBeGreaterThanOrEqual(0)
+    expect(camera.y).toBeLessThan(viewport.height / 2)
   })
 
   it('does not zoom in on a small group of cards', () => {

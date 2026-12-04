@@ -75,6 +75,9 @@ const KEY_DIRECTIONS: Record<string, CanvasPoint> = {
   ArrowDown: { x: 0, y: 1 },
 }
 
+const KEYBOARD_PAN = 80
+const KEYBOARD_PAN_LARGE = 320
+
 function centerOfCard(point: CanvasPoint): CanvasPoint {
   return { x: point.x + CANVAS_CARD_WIDTH / 2, y: point.y + CANVAS_CARD_HEIGHT / 2 }
 }
@@ -385,7 +388,11 @@ export function RetroCanvas({
     else if (event.key === '-') zoomWith(1 / ZOOM_BUTTON_STEP)
     else if (event.key === '0') camera.reset()
     else if (event.key === '!' || (event.shiftKey && event.key === '1')) camera.fit()
-    else return
+    else if (KEY_DIRECTIONS[event.key]) {
+      const direction = KEY_DIRECTIONS[event.key] as CanvasPoint
+      const step = event.shiftKey ? KEYBOARD_PAN_LARGE : KEYBOARD_PAN
+      camera.panByKeys(-direction.x * step, -direction.y * step)
+    } else return
     event.preventDefault()
   }
 

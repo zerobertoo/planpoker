@@ -8,6 +8,7 @@ import {
   type Size,
   wheelZoomFactor,
   zoomAt,
+  zoomWithin,
 } from '../lib/retro-canvas-camera.ts'
 
 const EASE_MS = 150
@@ -52,6 +53,7 @@ export function useCanvasCamera({
   const spaceHeld = useRef(false)
   const pointers = useRef(new Map<number, { x: number; y: number }>())
   const panning = useRef(false)
+  const pendingTarget = useRef<Camera | null>(null)
   const latest = useRef({ world, contentBounds, reducedMotion })
   latest.current = { world, contentBounds, reducedMotion }
 
@@ -80,9 +82,11 @@ export function useCanvasCamera({
     (target: Camera) => {
       cancelAnimationFrame(easing.current)
       if (latest.current.reducedMotion) {
+        pendingTarget.current = null
         apply(target)
         return
       }
+      pendingTarget.current = target
       const from = cameraRef.current
       const started = performance.now()
       const step = (now: number) => {
@@ -94,18 +98,22 @@ export function useCanvasCamera({
           scale: from.scale + (target.scale - from.scale) * eased,
         })
         if (progress < 1) easing.current = requestAnimationFrame(step)
+        else pendingTarget.current = null
       }
       easing.current = requestAnimationFrame(step)
     },
     [apply],
   )
 
+  // Rapid clicks build on where the animation is heading, not on its current frame
   const zoomBy = useCallback(
     (factor: number) => {
       const size = viewportSize()
       const center = { x: size.width / 2, y: size.height / 2 }
-      const current = cameraRef.current
-      moveTo(zoomAt(current, center, clampScale(current.scale * factor)))
+      const current = pendingTarget.current ?? cameraRef.current
+      moveTo(
+        zoomWithin(current, center, clampScale(current.scale * factor), size, latest.current.world),
+      )
     },
     [moveTo, viewportSize],
   )
@@ -113,8 +121,17 @@ export function useCanvasCamera({
   const reset = useCallback(() => {
     const size = viewportSize()
     const center = { x: size.width / 2, y: size.height / 2 }
-    moveTo(zoomAt(cameraRef.current, center, 1))
+    moveTo(zoomWithin(cameraRef.current, center, 1, size, latest.current.world))
   }, [moveTo, viewportSize])
+
+  const panByKeys = useCallback(
+    (dx: number, dy: number) => {
+      cancelAnimationFrame(easing.current)
+      pendingTarget.current = null
+      apply(panBy(cameraRef.current, dx, dy, viewportSize(), latest.current.world))
+    },
+    [apply, viewportSize],
+  )
 
   const fit = useCallback(() => {
     moveTo(fitToContent(latest.current.contentBounds(), viewportSize(), latest.current.world))
@@ -151,9 +168,18 @@ export function useCanvasCamera({
       const box = viewport?.getBoundingClientRect()
       if (!box) return
       cancelAnimationFrame(easing.current)
+      pendingTarget.current = null
       const camera = cameraRef.current
       const pointer = { x: event.clientX - box.left, y: event.clientY - box.top }
-      apply(zoomAt(camera, pointer, camera.scale * wheelZoomFactor(event.deltaY)))
+      apply(
+        zoomWithin(
+          camera,
+          pointer,
+          camera.scale * wheelZoomFactor(event.deltaY),
+          viewportSize(),
+          latest.current.world,
+        ),
+      )
     }
     function onKeyDown(event: KeyboardEvent) {
       if (event.code === 'Space' && !isInteractive(event.target)) spaceHeld.current = true
@@ -177,7 +203,7 @@ export function useCanvasCamera({
       cancelAnimationFrame(frame.current)
       cancelAnimationFrame(easing.current)
     }
-  }, [viewportRef, apply])
+  }, [viewportRef, apply, viewportSize])
 
   const handlers = {
     onPointerDown(event: React.PointerEvent<HTMLElement>) {
@@ -249,5 +275,5 @@ export function useCanvasCamera({
     },
   }
 
-  return { cameraRef, percent, zoomBy, reset, fit, panToKeepVisible, handlers }
+  return { cameraRef, percent, zoomBy, reset, fit, panByKeys, panToKeepVisible, handlers }
 }
