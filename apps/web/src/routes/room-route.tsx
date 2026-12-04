@@ -1,4 +1,4 @@
-import type { RoomView } from '@planpoker/shared'
+import type { RoomView } from '@sprintkit/shared'
 import { useReducedMotion } from 'motion/react'
 import { type FormEvent, useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router'

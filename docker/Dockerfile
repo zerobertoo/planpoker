@@ -25,7 +25,7 @@ FROM dependencies AS build
 COPY tsconfig.base.json ./
 COPY packages/shared packages/shared
 COPY apps/web apps/web
-RUN pnpm --filter @planpoker/web build
+RUN pnpm --filter @sprintkit/web build
 
 # Production dependencies only: the server runs TypeScript natively, so it needs no build step.
 FROM base AS production-dependencies
@@ -34,7 +34,7 @@ COPY packages/shared/package.json packages/shared/
 COPY packages/room-rules/package.json packages/room-rules/
 COPY apps/server/package.json apps/server/
 RUN --mount=type=cache,id=pnpm,target=/pnpm/store \
-    pnpm install --frozen-lockfile --prod --filter @planpoker/server...
+    pnpm install --frozen-lockfile --prod --filter @sprintkit/server...
 
 FROM node:${NODE_VERSION}-alpine AS runtime
 ENV NODE_ENV=production

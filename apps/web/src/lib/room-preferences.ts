@@ -1,6 +1,6 @@
-import { DECKS, DEFAULT_DECK, type Deck } from '@planpoker/shared'
+import { DECKS, DEFAULT_DECK, type Deck } from '@sprintkit/shared'
 
-const STORAGE_KEY = 'planpoker:preferences'
+const STORAGE_KEY = 'sprintkit:preferences'
 
 export interface RoomPreferences {
   deck: Deck

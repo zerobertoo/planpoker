@@ -1,5 +1,5 @@
 {
-  "name": "@planpoker/shared",
+  "name": "@sprintkit/shared",
   "version": "0.0.0",
   "private": true,
   "type": "module",

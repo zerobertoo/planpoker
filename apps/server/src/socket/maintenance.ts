@@ -3,7 +3,7 @@ import {
   isRoomExpired,
   promoteFacilitatorIfAbsent,
   pruneAbsentParticipants,
-} from '@planpoker/room-rules'
+} from '@sprintkit/room-rules'
 import { broadcastRoomState } from './broadcast.ts'
 import type { SocketDependencies } from './types.ts'
 

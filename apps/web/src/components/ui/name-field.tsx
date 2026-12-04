@@ -1,4 +1,4 @@
-import { MAX_NAME_LENGTH } from '@planpoker/shared'
+import { MAX_NAME_LENGTH } from '@sprintkit/shared'
 import { AlertCircle } from 'lucide-react'
 import { useEffect, useId, useRef } from 'react'
 

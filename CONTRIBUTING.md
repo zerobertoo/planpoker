@@ -1,6 +1,6 @@
-# Contributing to PlanPoker
+# Contributing to SprintKit
 
-Thanks for your interest. PlanPoker is small on purpose: it grows in phases, and the scope of each phase lives in [`docs/PRD.md`](docs/PRD.md). Please read it before proposing a feature.
+Thanks for your interest. SprintKit is small on purpose: it grows in phases, and the scope of each phase lives in [`docs/PRD.md`](docs/PRD.md). Please read it before proposing a feature.
 
 ## Setup
 

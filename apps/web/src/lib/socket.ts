@@ -1,4 +1,4 @@
-import type { ClientToServerEvents, ServerToClientEvents } from '@planpoker/shared'
+import type { ClientToServerEvents, ServerToClientEvents } from '@sprintkit/shared'
 import { io, type Socket } from 'socket.io-client'
 
 export type AppSocket = Socket<ServerToClientEvents, ClientToServerEvents>

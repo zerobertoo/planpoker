@@ -1,4 +1,4 @@
-import type { RoomView } from '@planpoker/shared'
+import type { RoomView } from '@sprintkit/shared'
 import { Eye, RotateCcw, Users } from 'lucide-react'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { useCopy } from '../../hooks/use-copy.ts'

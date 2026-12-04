@@ -1,12 +1,12 @@
-# Deploying PlanPoker
+# Deploying SprintKit
 
-PlanPoker ships as one container: Fastify serves the web app, Socket.IO and `GET /health` on a single port. This guide covers [Dokploy](https://dokploy.com), but any host that runs a Docker image works.
+SprintKit ships as one container: Fastify serves the web app, Socket.IO and `GET /health` on a single port. This guide covers [Dokploy](https://dokploy.com), but any host that runs a Docker image works.
 
 > **Rooms live in memory.** A restart or a new deploy erases every active room. Deploy when nobody is mid-round.
 
 ## Dokploy
 
-1. Create an **Application** and connect the GitHub repository `zerobertoo/planpoker`, branch `main`.
+1. Create an **Application** and connect the GitHub repository `zerobertoo/sprintkit`, branch `main`.
 2. Under **Build Type** choose **Dockerfile** and set:
    - Dockerfile path: `docker/Dockerfile`
    - Docker context path: `.` (the repository root, because the build needs the whole monorepo)
@@ -25,8 +25,8 @@ PlanPoker ships as one container: Fastify serves the web app, Socket.IO and `GET
 ## Any other host
 
 ```sh
-docker build -f docker/Dockerfile -t planpoker .
-docker run -d --restart unless-stopped -p 3000:3000 planpoker
+docker build -f docker/Dockerfile -t sprintkit .
+docker run -d --restart unless-stopped -p 3000:3000 sprintkit
 ```
 
 Put a reverse proxy with HTTPS in front of it and forward WebSocket upgrades. For nginx, that means the `Upgrade` and `Connection` headers on the `/socket.io/` location.

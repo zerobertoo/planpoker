@@ -1,4 +1,4 @@
-import type { ClientToServerEvents, ServerToClientEvents } from '@planpoker/shared'
+import type { ClientToServerEvents, ServerToClientEvents } from '@sprintkit/shared'
 import { io as connect, type Socket } from 'socket.io-client'
 import { afterEach, describe, expect, it } from 'vitest'
 import { type AppOptions, buildApp } from '../app.ts'

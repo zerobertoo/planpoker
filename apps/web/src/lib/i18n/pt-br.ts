@@ -1,9 +1,9 @@
-import { MAX_NAME_LENGTH, MAX_PARTICIPANTS_PER_ROOM } from '@planpoker/shared'
+import { MAX_NAME_LENGTH, MAX_PARTICIPANTS_PER_ROOM } from '@sprintkit/shared'
 import type { Copy } from './en.ts'
 
 export const ptBR: Copy = {
-  brand: 'PlanPoker',
-  brandLabel: 'Página inicial do PlanPoker',
+  brand: 'SprintKit',
+  brandLabel: 'Página inicial do SprintKit',
   home: {
     eyebrow: 'Planning poker para times',
     title: 'Estimem juntos,',

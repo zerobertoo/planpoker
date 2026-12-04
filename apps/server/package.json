@@ -1,5 +1,5 @@
 {
-  "name": "@planpoker/server",
+  "name": "@sprintkit/server",
   "version": "0.0.0",
   "private": true,
   "type": "module",
@@ -10,8 +10,8 @@
   },
   "dependencies": {
     "@fastify/static": "^11.0.0",
-    "@planpoker/room-rules": "workspace:*",
-    "@planpoker/shared": "workspace:*",
+    "@sprintkit/room-rules": "workspace:*",
+    "@sprintkit/shared": "workspace:*",
     "fastify": "^5.12.8",
     "socket.io": "^4.8.4"
   },

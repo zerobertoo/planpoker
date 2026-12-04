@@ -1,4 +1,4 @@
-import { COFFEE_CARD, cardNumericValue, type RoundResults } from '@planpoker/shared'
+import { COFFEE_CARD, cardNumericValue, type RoundResults } from '@sprintkit/shared'
 
 export function calculateResults(
   cards: readonly string[],

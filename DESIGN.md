@@ -1,5 +1,5 @@
 ---
-name: PlanPoker
+name: SprintKit
 description: A card table where the team estimates together in real time: light paper, felt green, and cards that move.
 colors:
   primary: "#2f6f5e"
@@ -146,7 +146,7 @@ components:
     padding: "8px 12px"
 ---
 
-# Design System: PlanPoker
+# Design System: SprintKit
 
 ## Overview
 

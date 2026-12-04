@@ -193,10 +193,10 @@ importers:
       '@fastify/static':
         specifier: ^11.0.0
         version: 11.0.0
-      '@planpoker/room-rules':
+      '@sprintkit/room-rules':
         specifier: workspace:*
         version: link:../../packages/room-rules
-      '@planpoker/shared':
+      '@sprintkit/shared':
         specifier: workspace:*
         version: link:../../packages/shared
       fastify:
@@ -218,7 +218,7 @@ importers:
       '@number-flow/react':
         specifier: ^0.6.2
         version: 0.6.2(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      '@planpoker/shared':
+      '@sprintkit/shared':
         specifier: workspace:*
         version: link:../../packages/shared
       canvas-confetti:
@@ -270,7 +270,7 @@ importers:
 
   packages/room-rules:
     dependencies:
-      '@planpoker/shared':
+      '@sprintkit/shared':
         specifier: workspace:*
         version: link:../shared
 

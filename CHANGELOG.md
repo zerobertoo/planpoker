@@ -6,6 +6,8 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 First public version.
 
+The project is named SprintKit: planning poker is its first module, and a sprint retrospective is planned next (see `docs/SCRUMKIT.md`).
+
 ### Added
 
 - Rooms with a facilitator, a connected-participants list and hidden votes until the reveal.

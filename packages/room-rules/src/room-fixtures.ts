@@ -1,4 +1,4 @@
-import { DECK_CARDS, type PresetDeck } from '@planpoker/shared'
+import { DECK_CARDS, type PresetDeck } from '@sprintkit/shared'
 import { createRoom, joinRoom } from './room-rules.ts'
 import type { Room, RuleResult } from './types.ts'
 

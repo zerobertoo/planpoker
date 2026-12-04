@@ -1,4 +1,4 @@
-import { DECK_CARDS } from '@planpoker/shared'
+import { DECK_CARDS } from '@sprintkit/shared'
 import { describe, expect, it } from 'vitest'
 import { calculateResults } from './results.ts'
 

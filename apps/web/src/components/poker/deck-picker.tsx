@@ -1,4 +1,4 @@
-import { DECKS, type Deck } from '@planpoker/shared'
+import { DECKS, type Deck } from '@sprintkit/shared'
 import { Check, Layers } from 'lucide-react'
 import { useCopy } from '../../hooks/use-copy.ts'
 

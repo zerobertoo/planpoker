@@ -1,6 +1,6 @@
-# PlanPoker
+# SprintKit
 
-Open source planning poker for development teams. Create a room, share the link and estimate together in real time. No account, no database, no install: a link and a name are enough.
+Open source toolkit for sprint ceremonies, starting with planning poker. Create a room, share the link and estimate together in real time. No account, no database, no install: a link and a name are enough.
 
 [Leia em português](README.pt-br.md)
 
@@ -59,8 +59,8 @@ node scripts/record-demo.mjs
 ## Running with Docker
 
 ```sh
-docker build -f docker/Dockerfile -t planpoker .
-docker run --rm -p 3000:3000 planpoker
+docker build -f docker/Dockerfile -t sprintkit .
+docker run --rm -p 3000:3000 sprintkit
 ```
 
 Then open `http://localhost:3000`. A single container serves the web app, Socket.IO and `GET /health` on the same port. The port is set by the `PORT` environment variable.

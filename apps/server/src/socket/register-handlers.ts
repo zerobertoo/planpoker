@@ -12,7 +12,7 @@ import {
   startTimer,
   stopTimer,
   transferFacilitator,
-} from '@planpoker/room-rules'
+} from '@sprintkit/room-rules'
 import {
   type Ack,
   type CreateRoomPayload,
@@ -25,7 +25,7 @@ import {
   type Session,
   startTimerPayloadSchema,
   transferFacilitatorPayloadSchema,
-} from '@planpoker/shared'
+} from '@sprintkit/shared'
 import { broadcastRoomState } from './broadcast.ts'
 import type { PokerSocket, SocketDependencies } from './types.ts'
 

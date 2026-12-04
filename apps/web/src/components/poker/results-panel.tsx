@@ -1,5 +1,5 @@
 import NumberFlow from '@number-flow/react'
-import { deckIsNumeric, type RevealedRoomView } from '@planpoker/shared'
+import { deckIsNumeric, type RevealedRoomView } from '@sprintkit/shared'
 import { motion, useReducedMotion } from 'motion/react'
 import { useCopy, useLanguage } from '../../hooks/use-copy.ts'
 import { EmptyTableIllustration } from './illustrations.tsx'

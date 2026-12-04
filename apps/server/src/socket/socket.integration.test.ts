@@ -1,11 +1,11 @@
-import { InMemoryRoomStore } from '@planpoker/room-rules'
+import { InMemoryRoomStore } from '@sprintkit/room-rules'
 import type {
   Ack,
   ClientToServerEvents,
   RoomView,
   ServerToClientEvents,
   Session,
-} from '@planpoker/shared'
+} from '@sprintkit/shared'
 import { io as connect, type Socket } from 'socket.io-client'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { type AppOptions, buildApp } from '../app.ts'

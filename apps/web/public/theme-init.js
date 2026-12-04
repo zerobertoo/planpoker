@@ -1,7 +1,7 @@
 // Runs before first paint so the page never flashes the wrong theme.
 let isDark = false
 try {
-  const stored = localStorage.getItem('planpoker:theme')
+  const stored = localStorage.getItem('sprintkit:theme')
   isDark = stored ? stored === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches
 } catch {
   isDark = false

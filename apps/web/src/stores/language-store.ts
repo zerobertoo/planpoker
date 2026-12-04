@@ -4,7 +4,7 @@ import { en } from '../lib/i18n/en.ts'
 import { type Language, resolveLanguage } from '../lib/i18n/language.ts'
 import { ptBR } from '../lib/i18n/pt-br.ts'
 
-const STORAGE_KEY = 'planpoker:language'
+const STORAGE_KEY = 'sprintkit:language'
 
 const DICTIONARIES: Record<Language, Copy> = { en, 'pt-BR': ptBR }
 

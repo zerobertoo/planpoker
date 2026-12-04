@@ -1,4 +1,4 @@
-import type { ParticipantView, RoomView } from '@planpoker/shared'
+import type { ParticipantView, RoomView } from '@sprintkit/shared'
 import { calculateResults } from './results.ts'
 import type { Room } from './types.ts'
 
