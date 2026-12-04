@@ -63,6 +63,8 @@ Depois abra `http://localhost:3000`. Um único container serve o app web, o Sock
 
 > **As salas ficam na memória.** Reiniciar o servidor apaga todas as salas ativas. Salas que ficam vazias por 2 horas são removidas.
 
+Para hospedar por conta própria (Dokploy ou qualquer host Docker), veja [`docs/DEPLOY.md`](docs/DEPLOY.md) (em inglês).
+
 ## Como funciona
 
 ```text
