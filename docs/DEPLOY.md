@@ -1,0 +1,39 @@
+# Deploying PlanPoker
+
+PlanPoker ships as one container: Fastify serves the web app, Socket.IO and `GET /health` on a single port. This guide covers [Dokploy](https://dokploy.com), but any host that runs a Docker image works.
+
+> **Rooms live in memory.** A restart or a new deploy erases every active room. Deploy when nobody is mid-round.
+
+## Dokploy
+
+1. Create an **Application** and connect the GitHub repository `zerobertoo/planpoker`, branch `main`.
+2. Under **Build Type** choose **Dockerfile** and set:
+   - Dockerfile path: `docker/Dockerfile`
+   - Docker context path: `.` (the repository root, because the build needs the whole monorepo)
+3. Under **Environment** you can leave everything unset. The defaults are `PORT=3000` and `HOST=0.0.0.0`.
+4. Under **Domains** add your domain, container port `3000`, and enable HTTPS.
+5. Deploy.
+
+### Things to check
+
+- **WebSocket.** Socket.IO falls back to long polling, but real time needs WebSocket. Traefik, which Dokploy uses, proxies it by default. If votes only update after a delay, check that no middleware in front of the app strips the `Upgrade` header.
+- **One replica only.** Room state is per process. Running two instances splits rooms between them, and a participant could reach a room that lives on the other instance. Keep the replica count at 1 until a shared store exists (planned for a later phase).
+- **Health check.** `GET /health` answers `{"status":"ok"}`. The image already declares a Docker `HEALTHCHECK` against it.
+- **Auto deploy.** Enable it for the `main` branch if you want each merge to publish. The CI runs on every push, so a red CI is a good reason to hold a deploy.
+
+## Any other host
+
+```sh
+docker build -f docker/Dockerfile -t planpoker .
+docker run -d --restart unless-stopped -p 3000:3000 planpoker
+```
+
+Put a reverse proxy with HTTPS in front of it and forward WebSocket upgrades. For nginx, that means the `Upgrade` and `Connection` headers on the `/socket.io/` location.
+
+## Environment variables
+
+| Variable | Default | Meaning |
+| --- | --- | --- |
+| `PORT` | `3000` | Port the server listens on |
+| `HOST` | `0.0.0.0` | Address the server binds to |
+| `WEB_DIST_DIR` | the built `apps/web/dist` | Folder with the built web app. The image sets the layout, so you rarely need this |

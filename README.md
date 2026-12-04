@@ -63,6 +63,8 @@ Then open `http://localhost:3000`. A single container serves the web app, Socket
 
 > **Rooms live in memory.** Restarting the server erases every active room. Rooms that stay empty for 2 hours are removed.
 
+To host it yourself (Dokploy or any Docker host), see [`docs/DEPLOY.md`](docs/DEPLOY.md).
+
 ## How it works
 
 ```text

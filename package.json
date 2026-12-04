@@ -3,6 +3,12 @@
   "version": "0.0.0",
   "private": true,
   "license": "MIT",
+  "description": "Open source planning poker for development teams",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/zerobertoo/planpoker.git"
+  },
+  "bugs": "https://github.com/zerobertoo/planpoker/issues",
   "type": "module",
   "packageManager": "pnpm@12.21.0",
   "engines": {
