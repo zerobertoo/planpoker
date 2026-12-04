@@ -7,6 +7,8 @@ export const ERROR_CODES = [
   'FORBIDDEN',
   'INVALID_PAYLOAD',
   'INVALID_PHASE',
+  'RATE_LIMITED',
+  'UNAUTHORIZED',
 ] as const
 
 export type ErrorCode = (typeof ERROR_CODES)[number]

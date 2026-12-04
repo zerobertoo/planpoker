@@ -1,4 +1,4 @@
-import type { Ack, Deck, RoomView, Session } from '@planpoker/shared'
+import type { Ack, Deck, ErrorCode, RoomView, Session } from '@planpoker/shared'
 import { create } from 'zustand'
 import { clearSession, loadSession, saveSession } from '../lib/session-storage.ts'
 import { ensureConnected, socket } from '../lib/socket.ts'
@@ -12,12 +12,16 @@ export type RoomStatus =
   | 'full'
   | 'error'
 
+export type CreateRoomResult =
+  | { ok: true; roomId: string }
+  | { ok: false; error: ErrorCode | 'NETWORK' }
+
 interface RoomStore {
   status: RoomStatus
   roomId: string | null
   view: RoomView | null
   online: boolean
-  createRoom: (name: string, deck: Deck) => Promise<string | null>
+  createRoom: (name: string, deck: Deck, accessCode?: string) => Promise<CreateRoomResult>
   enterRoom: (roomId: string) => Promise<void>
   joinWithName: (name: string) => Promise<void>
   vote: (card: string | null) => Promise<void>
@@ -92,11 +96,15 @@ export const useRoomStore = create<RoomStore>((set, get) => {
     view: null,
     online: socket.connected,
 
-    async createRoom(name, deck) {
+    async createRoom(name, deck, accessCode) {
       try {
         await ensureConnected()
-        const result = await socket.emitWithAck('room:create', { name, deck })
-        if (!result.ok) return null
+        const result = await socket.emitWithAck('room:create', {
+          name,
+          deck,
+          accessCode: accessCode || undefined,
+        })
+        if (!result.ok) return { ok: false, error: result.error }
         const session: Session = result.data
         saveSession(session.roomId, {
           participantId: session.participantId,
@@ -104,9 +112,9 @@ export const useRoomStore = create<RoomStore>((set, get) => {
           name,
         })
         set({ roomId: session.roomId, status: 'joined' })
-        return session.roomId
+        return { ok: true, roomId: session.roomId }
       } catch {
-        return null
+        return { ok: false, error: 'NETWORK' }
       }
     },
 

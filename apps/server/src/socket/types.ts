@@ -3,6 +3,7 @@ import type { FastifyBaseLogger } from 'fastify'
 import type { Server, Socket } from 'socket.io'
 import type { RoomStore } from '../rooms/index.ts'
 import type { KeyedMutex } from './keyed-mutex.ts'
+import type { RateLimiter } from './rate-limiter.ts'
 
 export interface SocketData {
   session?: { roomId: string; participantId: string }
@@ -31,4 +32,16 @@ export interface SocketDependencies {
   newRoomId: () => string
   newParticipantId: () => string
   newToken: () => string
+  limits: ServerLimits
+}
+
+export interface ServerLimits {
+  // Total rooms alive at once; protects memory on an open instance.
+  maxRooms: number
+  // Room creations per client address per window.
+  createRoomLimiter: RateLimiter
+  // Any event, per socket, per window.
+  eventLimiter: RateLimiter
+  // When set, creating a room requires this code. Joining by link stays open.
+  accessCode: string | undefined
 }

@@ -10,6 +10,7 @@ import {
   newRoomId,
   newToken,
   type PokerServer,
+  RateLimiter,
   registerSocketHandlers,
   runMaintenance,
   type SocketDependencies,
@@ -25,7 +26,20 @@ export interface AppOptions {
   webRoot?: string
   // Public origin of this deployment (for example https://poker.example.com), used in the link preview tags.
   publicUrl?: string
+  // When set, creating a room requires this code (joining by link stays open).
+  accessCode?: string
+  maxRooms?: number
+  // Room creations per client address per minute.
+  createRoomsPerMinute?: number
+  // Socket events per socket per 10 seconds.
+  eventsPerTenSeconds?: number
 }
+
+const DEFAULT_MAX_ROOMS = 1_000
+const DEFAULT_CREATE_ROOMS_PER_MINUTE = 10
+const DEFAULT_EVENTS_PER_TEN_SECONDS = 60
+// Payloads are a name, a card or a token: a few hundred bytes. The default (1 MB) only helps an attacker.
+const MAX_SOCKET_PAYLOAD_BYTES = 4_096
 
 const DEFAULT_MAINTENANCE_INTERVAL_MS = 5_000
 const HASHED_ASSETS_DIRECTORY = '/assets/'
@@ -38,20 +52,57 @@ function normalizePublicUrl(publicUrl: string | undefined): string {
 }
 
 export function buildApp(options: AppOptions = {}) {
-  const app = Fastify({ logger: options.logger ?? false })
-  const io: PokerServer = new Server(app.server, { serveClient: false })
+  // Behind a reverse proxy (Traefik) the client address is only real through X-Forwarded-For.
+  const app = Fastify({ logger: options.logger ?? false, trustProxy: true })
+  const io: PokerServer = new Server(app.server, {
+    serveClient: false,
+    maxHttpBufferSize: MAX_SOCKET_PAYLOAD_BYTES,
+  })
+  const now = options.now ?? Date.now
 
   const dependencies: SocketDependencies = {
     io,
     store: options.store ?? new InMemoryRoomStore(),
     mutex: new KeyedMutex(),
     logger: app.log,
-    now: options.now ?? Date.now,
+    now,
     newRoomId,
     newParticipantId,
     newToken,
+    limits: {
+      maxRooms: options.maxRooms ?? DEFAULT_MAX_ROOMS,
+      createRoomLimiter: new RateLimiter(
+        options.createRoomsPerMinute ?? DEFAULT_CREATE_ROOMS_PER_MINUTE,
+        60_000,
+        now,
+      ),
+      eventLimiter: new RateLimiter(
+        options.eventsPerTenSeconds ?? DEFAULT_EVENTS_PER_TEN_SECONDS,
+        10_000,
+        now,
+      ),
+      accessCode: options.accessCode || undefined,
+    },
   }
   registerSocketHandlers(dependencies)
+
+  // 'unsafe-inline' for styles only: Tailwind output is a file, but motion sets inline style attributes.
+  const contentSecurityPolicy = [
+    "default-src 'self'",
+    "script-src 'self'",
+    "style-src 'self' 'unsafe-inline'",
+    "img-src 'self' data:",
+    "font-src 'self'",
+    "connect-src 'self'",
+    "object-src 'none'",
+    "base-uri 'self'",
+    "frame-ancestors 'none'",
+  ].join('; ')
+  app.addHook('onSend', async (_request, reply) => {
+    reply.header('x-content-type-options', 'nosniff')
+    reply.header('referrer-policy', 'no-referrer')
+    reply.header('content-security-policy', contentSecurityPolicy)
+  })
 
   app.get('/health', async () => ({ status: 'ok' }))
 

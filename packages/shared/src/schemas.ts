@@ -14,9 +14,13 @@ export const roomIdSchema = z.string().min(1).max(MAX_ROOM_ID_LENGTH)
 
 export const tokenSchema = z.string().min(1).max(MAX_TOKEN_LENGTH)
 
+// Only checked when the server runs with ACCESS_CODE; ignored otherwise.
+export const accessCodeSchema = z.string().max(128)
+
 export const createRoomPayloadSchema = z.object({
   name: participantNameSchema,
   deck: deckSchema,
+  accessCode: accessCodeSchema.optional(),
 })
 
 export const joinRoomPayloadSchema = z.object({

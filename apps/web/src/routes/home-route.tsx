@@ -20,6 +20,10 @@ export function HomeRoute() {
   const [deck, setDeck] = useState<Deck>('fibonacci')
   const [creating, setCreating] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  // Only shown once the server says this instance gates room creation.
+  const [needsAccessCode, setNeedsAccessCode] = useState(false)
+  const [accessCode, setAccessCode] = useState('')
+  const [accessCodeError, setAccessCodeError] = useState<string | null>(null)
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault()
@@ -28,11 +32,17 @@ export function HomeRoute() {
       return
     }
     setError(null)
+    setAccessCodeError(null)
     setCreating(true)
-    const roomId = await createRoom(name.trim(), deck)
+    const result = await createRoom(name.trim(), deck, accessCode)
     setCreating(false)
-    if (roomId) {
-      await navigate(`/r/${roomId}`)
+    if (result.ok) {
+      await navigate(`/r/${result.roomId}`)
+    } else if (result.error === 'UNAUTHORIZED') {
+      setAccessCodeError(needsAccessCode ? copy.home.accessCodeWrong : copy.home.accessCodeRequired)
+      setNeedsAccessCode(true)
+    } else if (result.error === 'RATE_LIMITED') {
+      setError(copy.home.rateLimited)
     } else {
       setError(copy.home.createFailed)
     }
@@ -67,6 +77,17 @@ export function HomeRoute() {
               placeholder={copy.home.namePlaceholder}
               error={error}
             />
+            {needsAccessCode && (
+              <NameField
+                label={copy.home.accessCodeLabel}
+                value={accessCode}
+                onChange={setAccessCode}
+                error={accessCodeError}
+                autoComplete="off"
+                maxLength={128}
+                type="password"
+              />
+            )}
             <DeckPicker value={deck} onChange={setDeck} />
             <Button
               type="submit"
