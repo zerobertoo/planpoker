@@ -46,6 +46,11 @@ export interface ServerLimits {
   eventLimiter: RateLimiter
   // Live draft updates only, per socket, so typing never spends the budget of sending the card.
   draftLimiter: RateLimiter
+  // Thrown objects. The two per-person ones are keyed by room and participant, not socket, so reconnecting does not refill them.
+  throwCooldownLimiter: RateLimiter
+  throwMinuteLimiter: RateLimiter
+  // Keyed by room: many people together cannot flood one screen.
+  roomThrowLimiter: RateLimiter
   // When set, creating a room requires this code. Joining by link stays open.
   accessCode: string | undefined
 }

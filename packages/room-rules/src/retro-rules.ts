@@ -7,8 +7,10 @@ import {
   MIN_RETRO_COLUMNS,
   parseSongUrl,
   RETRO_STAGES,
+  RETRO_STICKER_KINDS,
   type RetroColumnDef,
   type RetroStage,
+  type RetroStickerKind,
 } from '@sprintkit/shared'
 import type { Participant, RetroCard, RetroRoom, Room, RuleResult } from './types.ts'
 
@@ -64,6 +66,7 @@ export function createRetroRoom(input: CreateRetroRoomInput): RetroRoom {
     columns: input.columns,
     cards: [],
     drafts: {},
+    throwsEnabled: true,
     song: null,
     picks: {},
   }
@@ -219,6 +222,7 @@ export function addRetroCard(
     authorId: participantId,
     authorName: anonymous ? null : author.name,
     createdAt: input.now,
+    stickers: [],
   }
   const { [participantId]: _consumedDraft, ...otherDrafts } = room.drafts
   const drafts = sentDraft ? otherDrafts : room.drafts
@@ -321,6 +325,61 @@ export function setRetroCardVisibility(
       ),
     },
   }
+}
+
+// Stickers are anonymous and allowed in both stages; one per kind per person, pasting again changes nothing.
+export function setRetroSticker(
+  room: Room,
+  participantId: string,
+  input: { cardId: string; kind: RetroStickerKind; on: boolean },
+): RuleResult<Room> {
+  if (room.kind !== 'retro') return failure('WRONG_MODE')
+  if (!room.participants[participantId]) return failure('FORBIDDEN')
+  const card = room.cards.find(({ id }) => id === input.cardId)
+  if (!card || !RETRO_STICKER_KINDS.includes(input.kind)) return failure('INVALID_PAYLOAD')
+
+  const alreadyPasted = card.stickers.some(
+    ({ kind, authorId }) => kind === input.kind && authorId === participantId,
+  )
+  if (input.on === alreadyPasted) return { ok: true, value: room }
+
+  const stickers = input.on
+    ? [...card.stickers, { kind: input.kind, authorId: participantId }]
+    : card.stickers.filter(
+        ({ kind, authorId }) => !(kind === input.kind && authorId === participantId),
+      )
+  return {
+    ok: true,
+    value: {
+      ...room,
+      cards: room.cards.map((existing) =>
+        existing.id === input.cardId ? { ...existing, stickers } : existing,
+      ),
+    },
+  }
+}
+
+export function setRetroThrowsEnabled(
+  room: Room,
+  participantId: string,
+  enabled: boolean,
+): RuleResult<Room> {
+  if (room.kind !== 'retro') return failure('WRONG_MODE')
+  if (participantId !== room.facilitatorId) return failure('FORBIDDEN')
+  if (room.throwsEnabled === enabled) return { ok: true, value: room }
+  return { ok: true, value: { ...room, throwsEnabled: enabled } }
+}
+
+// A throw is never stored: this only decides whether it may go out and what name, if any, it carries.
+export function resolveRetroThrow(
+  room: Room,
+  participantId: string,
+  named: boolean,
+): RuleResult<{ authorName: string | null }> {
+  if (room.kind !== 'retro') return failure('WRONG_MODE')
+  const thrower = room.participants[participantId]
+  if (!thrower || !room.throwsEnabled) return failure('FORBIDDEN')
+  return { ok: true, value: { authorName: named ? thrower.name : null } }
 }
 
 // The facilitator can also delete any card, as moderation; the picks on it go away with it.

@@ -11,7 +11,7 @@ import {
   EMPTY_ROOM_TTL_MS,
   FACILITATOR_ABSENCE_LIMIT_MS,
 } from './constants.ts'
-import type { Participant, PokerRoom, Room, RuleResult } from './types.ts'
+import type { Participant, PokerRoom, RetroCard, Room, RuleResult } from './types.ts'
 
 // Matches no participant id (those are UUIDs), so nobody can edit a card whose author was removed.
 const ORPHANED_CARD_AUTHOR = 'removed-author'
@@ -257,9 +257,18 @@ export function removeParticipant<Kind extends Room>(
 
   // Named cards go with the person. An anonymous one stays with its author cut off: deleting it in the same
   // broadcast that drops the name from the list would tell everyone it was theirs.
+  // Their stickers on other cards get the same cut-off author, so they stay counted but can no longer be linked or removed.
+  const orphanStickers = (card: RetroCard): RetroCard => ({
+    ...card,
+    stickers: card.stickers.map((sticker) =>
+      sticker.authorId === targetId ? { ...sticker, authorId: ORPHANED_CARD_AUTHOR } : sticker,
+    ),
+  })
   const remainingCards = room.cards.flatMap((card) => {
-    if (card.authorId !== targetId) return [card]
-    return card.authorName === null ? [{ ...card, authorId: ORPHANED_CARD_AUTHOR }] : []
+    if (card.authorId !== targetId) return [orphanStickers(card)]
+    return card.authorName === null
+      ? [orphanStickers({ ...card, authorId: ORPHANED_CARD_AUTHOR })]
+      : []
   })
   const remainingIds = new Set(remainingCards.map(({ id }) => id))
   const picks = Object.fromEntries(
@@ -274,8 +283,11 @@ export function removeParticipant<Kind extends Room>(
 function hasContributed(room: Room, participantId: string): boolean {
   if (room.kind === 'poker') return participantId in room.votes
   return (
-    room.cards.some((card) => card.authorId === participantId) ||
-    (room.picks[participantId]?.length ?? 0) > 0
+    room.cards.some(
+      (card) =>
+        card.authorId === participantId ||
+        card.stickers.some((sticker) => sticker.authorId === participantId),
+    ) || (room.picks[participantId]?.length ?? 0) > 0
   )
 }
 

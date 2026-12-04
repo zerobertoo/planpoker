@@ -5,6 +5,7 @@ import type {
   RetroColumnDef,
   RetroSong,
   RetroStage,
+  RetroStickerKind,
 } from '@sprintkit/shared'
 
 export interface Participant {
@@ -52,6 +53,8 @@ export interface RetroCard {
   // Null for an anonymous card, so even the stored name cannot leak it.
   authorName: string | null
   createdAt: number
+  // Server only: enforces one sticker per kind per person. Stickers are always anonymous, so no name is kept.
+  stickers: { kind: RetroStickerKind; authorId: string }[]
 }
 
 // What a participant is typing before sending it. Never persisted and never a card, so it has no author fields.
@@ -69,6 +72,7 @@ export interface RetroRoom extends RoomCore {
   cards: RetroCard[]
   // Participant id to their single draft in progress.
   drafts: Record<string, RetroDraft>
+  throwsEnabled: boolean
   song: RetroSong | null
   // Participant id to the card ids they want to talk about, at most one per column.
   picks: Record<string, string[]>

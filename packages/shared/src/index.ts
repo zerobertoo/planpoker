@@ -1,6 +1,7 @@
 export * from './decks.ts'
 export * from './limits.ts'
 export * from './protocol.ts'
+export * from './retro-extras.ts'
 export * from './schemas.ts'
 export * from './song.ts'
 export * from './views.ts'

@@ -1,9 +1,10 @@
-import type { RetroCardView } from '@sprintkit/shared'
+import type { RetroCardView, RetroStickerKind } from '@sprintkit/shared'
 import { MAX_RETRO_CARD_LENGTH } from '@sprintkit/shared'
 import { Eye, EyeOff, MessageCircle, Pencil, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { useCopy } from '../../hooks/use-copy.ts'
 import { Button } from '../ui/button.tsx'
+import { RetroStickerStrip } from './retro-sticker-strip.tsx'
 
 interface RetroCardProps {
   card: RetroCardView
@@ -13,6 +14,7 @@ interface RetroCardProps {
   onDelete: (cardId: string) => void
   onPick: (cardId: string, picked: boolean) => void
   onSetVisibility: (cardId: string, anonymous: boolean) => void
+  onSetSticker: (cardId: string, kind: RetroStickerKind, on: boolean) => void
 }
 
 export function RetroCard({
@@ -23,6 +25,7 @@ export function RetroCard({
   onDelete,
   onPick,
   onSetVisibility,
+  onSetSticker,
 }: RetroCardProps) {
   const copy = useCopy()
   const [editing, setEditing] = useState(false)
@@ -79,20 +82,55 @@ export function RetroCard({
         {card.authorName ? copy.retro.byAuthor(card.authorName) : copy.retro.noAuthor}
         {card.mine && ` (${copy.retro.mine})`}
       </p>
-      {card.mine && (
-        <Button
-          variant="ghost"
-          aria-pressed={card.authorName !== null}
-          onClick={() => onSetVisibility(card.id, card.authorName !== null)}
-        >
-          {card.authorName !== null ? (
-            <Eye className="size-3.5" aria-hidden="true" />
-          ) : (
-            <EyeOff className="size-3.5" aria-hidden="true" />
+      <div className="relative mt-2 flex flex-wrap items-center gap-1">
+        <RetroStickerStrip
+          stickers={card.stickers}
+          onSet={(kind, on) => onSetSticker(card.id, kind, on)}
+        />
+        <div className="ml-auto flex items-center">
+          {card.mine && (
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-pressed={card.authorName !== null}
+              aria-label={copy.retro.nameOnCard}
+              title={copy.retro.nameOnCard}
+              onClick={() => onSetVisibility(card.id, card.authorName !== null)}
+            >
+              {card.authorName !== null ? (
+                <Eye className="size-4" aria-hidden="true" />
+              ) : (
+                <EyeOff className="size-4" aria-hidden="true" />
+              )}
+            </Button>
           )}
-          {copy.retro.nameOnCard}
-        </Button>
-      )}
+          {writing && !editing && card.mine && (
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-label={copy.retro.editFor(card.text)}
+              title={copy.retro.edit}
+              onClick={() => {
+                setDraft(card.text)
+                setEditing(true)
+              }}
+            >
+              <Pencil className="size-4" aria-hidden="true" />
+            </Button>
+          )}
+          {writing && !editing && (card.mine || canModerate) && (
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-label={copy.retro.deleteFor(card.text)}
+              title={copy.retro.delete}
+              onClick={() => onDelete(card.id)}
+            >
+              <Trash2 className="size-4" aria-hidden="true" />
+            </Button>
+          )}
+        </div>
+      </div>
 
       {stage === 'discussing' && (
         <div className="mt-3 flex flex-wrap items-center gap-3">
@@ -109,32 +147,6 @@ export function RetroCard({
               {copy.retro.wantToTalk(card.pickCount)}
             </span>
           )}
-        </div>
-      )}
-
-      {writing && !editing && (card.mine || canModerate) && (
-        <div className="mt-2 flex flex-wrap gap-1">
-          {card.mine && (
-            <Button
-              variant="ghost"
-              aria-label={copy.retro.editFor(card.text)}
-              onClick={() => {
-                setDraft(card.text)
-                setEditing(true)
-              }}
-            >
-              <Pencil className="size-3.5" aria-hidden="true" />
-              {copy.retro.edit}
-            </Button>
-          )}
-          <Button
-            variant="ghost"
-            aria-label={copy.retro.deleteFor(card.text)}
-            onClick={() => onDelete(card.id)}
-          >
-            <Trash2 className="size-3.5" aria-hidden="true" />
-            {copy.retro.delete}
-          </Button>
         </div>
       )}
     </li>

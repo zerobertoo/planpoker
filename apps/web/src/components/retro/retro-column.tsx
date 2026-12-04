@@ -3,6 +3,7 @@ import {
   type RetroCardView,
   type RetroColumnDef,
   type RetroDraftView,
+  type RetroStickerKind,
 } from '@sprintkit/shared'
 import { Plus } from 'lucide-react'
 import { type FormEvent, useEffect, useMemo, useRef, useState } from 'react'
@@ -27,6 +28,7 @@ interface RetroColumnProps {
   onDelete: (cardId: string) => void
   onPick: (cardId: string, picked: boolean) => void
   onSetVisibility: (cardId: string, anonymous: boolean) => void
+  onSetSticker: (cardId: string, kind: RetroStickerKind, on: boolean) => void
 }
 
 export function RetroColumnView({
@@ -42,6 +44,7 @@ export function RetroColumnView({
   onDelete,
   onPick,
   onSetVisibility,
+  onSetSticker,
 }: RetroColumnProps) {
   const copy = useCopy()
   const [text, setText] = useState('')
@@ -169,6 +172,7 @@ export function RetroColumnView({
               onDelete={onDelete}
               onPick={onPick}
               onSetVisibility={onSetVisibility}
+              onSetSticker={onSetSticker}
             />
           ))}
         </ul>

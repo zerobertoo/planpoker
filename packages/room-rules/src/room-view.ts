@@ -1,10 +1,11 @@
-import type {
-  BaseParticipantView,
-  ParticipantView,
-  PokerRoomView,
-  RetroRoomView,
-  RoomView,
-  TimerView,
+import {
+  type BaseParticipantView,
+  type ParticipantView,
+  type PokerRoomView,
+  RETRO_STICKER_KINDS,
+  type RetroRoomView,
+  type RoomView,
+  type TimerView,
 } from '@sprintkit/shared'
 import { calculateResults } from './results.ts'
 import type { PokerRoom, RetroRoom, Room } from './types.ts'
@@ -73,6 +74,17 @@ function toRetroRoomView(room: RetroRoom, viewerId: string, now: number): RetroR
       mine: card.authorId === viewerId,
       pickCount: pickCounts.get(card.id) ?? 0,
       picked: viewerPicks.has(card.id),
+      stickers: RETRO_STICKER_KINDS.flatMap((kind) => {
+        const pasted = card.stickers.filter((sticker) => sticker.kind === kind)
+        if (pasted.length === 0) return []
+        return [
+          {
+            kind,
+            count: pasted.length,
+            mine: pasted.some(({ authorId }) => authorId === viewerId),
+          },
+        ]
+      }),
     }))
 
   // A draft is only shown once it has text, and only for a column that still exists; the participant id never leaves.
@@ -91,6 +103,7 @@ function toRetroRoomView(room: RetroRoom, viewerId: string, now: number): RetroR
   return {
     id: room.id,
     kind: 'retro',
+    throwsEnabled: room.throwsEnabled,
     locked: room.locked,
     facilitatorId: room.facilitatorId,
     viewerId,

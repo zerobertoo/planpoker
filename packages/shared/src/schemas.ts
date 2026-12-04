@@ -12,6 +12,7 @@ import {
   MIN_RETRO_COLUMNS,
   MIN_TIMER_SECONDS,
 } from './limits.ts'
+import { isValidRetroThrowPath, RETRO_STICKER_KINDS, RETRO_THROW_KINDS } from './retro-extras.ts'
 import { MAX_SONG_TEXT_LENGTH, MAX_SONG_URL_LENGTH } from './song.ts'
 import { RETRO_STAGES, ROOM_KINDS } from './views.ts'
 
@@ -104,6 +105,25 @@ export const editRetroCardPayloadSchema = z.object({
 
 export const deleteRetroCardPayloadSchema = z.object({ cardId: retroCardIdSchema })
 
+export const setRetroStickerPayloadSchema = z.object({
+  cardId: retroCardIdSchema,
+  kind: z.enum(RETRO_STICKER_KINDS),
+  on: z.boolean(),
+})
+
+const retroThrowPointSchema = z.object({ x: z.number(), y: z.number() })
+
+export const retroThrowPayloadSchema = z
+  .object({
+    kind: z.enum(RETRO_THROW_KINDS),
+    from: retroThrowPointSchema,
+    to: retroThrowPointSchema,
+    named: z.boolean().default(false),
+  })
+  .refine(({ from, to }) => isValidRetroThrowPath(from, to))
+
+export const setRetroThrowsEnabledPayloadSchema = z.object({ enabled: z.boolean() })
+
 // Text may be empty or blank (that clears the draft), so it is not trimmed or required here.
 export const updateRetroDraftPayloadSchema = z.object({
   column: retroCardIdSchema,
@@ -156,6 +176,9 @@ export type SetRetroSongPayload = z.infer<typeof setRetroSongPayloadSchema>
 export type AddRetroCardPayload = z.infer<typeof addRetroCardPayloadSchema>
 export type EditRetroCardPayload = z.infer<typeof editRetroCardPayloadSchema>
 export type DeleteRetroCardPayload = z.infer<typeof deleteRetroCardPayloadSchema>
+export type SetRetroStickerPayload = z.infer<typeof setRetroStickerPayloadSchema>
+export type RetroThrowPayload = z.infer<typeof retroThrowPayloadSchema>
+export type SetRetroThrowsEnabledPayload = z.infer<typeof setRetroThrowsEnabledPayloadSchema>
 export type SetRetroCardVisibilityPayload = z.infer<typeof setRetroCardVisibilityPayloadSchema>
 export type UpdateRetroDraftPayload = z.infer<typeof updateRetroDraftPayloadSchema>
 export type ClearRetroDraftPayload = z.infer<typeof clearRetroDraftPayloadSchema>

@@ -19,10 +19,13 @@ import {
   removeRetroColumn,
   renameRetroColumn,
   resetRound,
+  resolveRetroThrow,
   revealRound,
   setRetroCardVisibility,
   setRetroSong,
   setRetroStage,
+  setRetroSticker,
+  setRetroThrowsEnabled,
   setRoomLocked,
   startTimer,
   stopTimer,
@@ -46,13 +49,17 @@ import {
   lockRoomPayloadSchema,
   moveRetroColumnPayloadSchema,
   pickRetroCardPayloadSchema,
+  type RetroThrowPayload,
   removeParticipantPayloadSchema,
   removeRetroColumnPayloadSchema,
   renameRetroColumnPayloadSchema,
+  retroThrowPayloadSchema,
   type Session,
   setRetroCardVisibilityPayloadSchema,
   setRetroSongPayloadSchema,
   setRetroStagePayloadSchema,
+  setRetroStickerPayloadSchema,
+  setRetroThrowsEnabledPayloadSchema,
   startTimerPayloadSchema,
   transferFacilitatorPayloadSchema,
   updateRetroDraftPayloadSchema,
@@ -242,6 +249,43 @@ export function registerSocketHandlers(dependencies: SocketDependencies): void {
       await store.save(result.value)
       await publish(result.value)
       return { ok: true }
+    })
+  }
+
+  // A throw is only relayed: nothing is saved, published as state or logged, so the thrower cannot be recovered later.
+  async function relayThrow(socket: PokerSocket, payload: RetroThrowPayload): Promise<Ack> {
+    const session = socket.data.session
+    if (!session) return fail('FORBIDDEN')
+
+    // Under the room lock, so a throw cannot slip out after the facilitator switched throws off or removed the thrower.
+    return mutex.run(session.roomId, async () => {
+      const room = await store.get(session.roomId)
+      if (!room) return fail('ROOM_NOT_FOUND')
+      const resolved = resolveRetroThrow(room, session.participantId, payload.named)
+      if (!resolved.ok) return fail(resolved.error)
+
+      const personKey = `${session.roomId}:${session.participantId}`
+      const allowed =
+        limits.throwCooldownLimiter.allow(personKey) &&
+        limits.throwMinuteLimiter.allow(personKey) &&
+        limits.roomThrowLimiter.allow(session.roomId)
+      if (!allowed) return fail('RATE_LIMITED')
+
+      const event = {
+        id: dependencies.newToken(),
+        kind: payload.kind,
+        from: payload.from,
+        to: payload.to,
+        authorName: resolved.value.authorName,
+      }
+      // Like the room state, only to connections that still belong to a participant (a removed one may linger for a moment).
+      for (const other of await io.in(room.id).fetchSockets()) {
+        const otherSession = other.data.session
+        if (otherSession && room.participants[otherSession.participantId]) {
+          other.emit('retro:thrown', event)
+        }
+      }
+      return { ok: true } as const
     })
   }
 
@@ -458,6 +502,40 @@ export function registerSocketHandlers(dependencies: SocketDependencies): void {
           return applyRule(socket, (room, participantId) =>
             setRetroCardVisibility(room, participantId, parsed.data.cardId, parsed.data.anonymous),
           )
+        }),
+      ),
+    )
+    socket.on('retro:sticker:set', (payload, ack) =>
+      respond(
+        ack,
+        throttled(async () => {
+          const parsed = setRetroStickerPayloadSchema.safeParse(payload)
+          if (!parsed.success) return fail('INVALID_PAYLOAD')
+          return applyRule(socket, (room, participantId) =>
+            setRetroSticker(room, participantId, parsed.data),
+          )
+        }),
+      ),
+    )
+    socket.on('retro:throws:set', (payload, ack) =>
+      respond(
+        ack,
+        throttled(async () => {
+          const parsed = setRetroThrowsEnabledPayloadSchema.safeParse(payload)
+          if (!parsed.success) return fail('INVALID_PAYLOAD')
+          return applyRule(socket, (room, participantId) =>
+            setRetroThrowsEnabled(room, participantId, parsed.data.enabled),
+          )
+        }),
+      ),
+    )
+    socket.on('retro:throw', (payload, ack) =>
+      respond(
+        ack,
+        throttled(async () => {
+          const parsed = retroThrowPayloadSchema.safeParse(payload)
+          if (!parsed.success) return fail('INVALID_PAYLOAD')
+          return relayThrow(socket, parsed.data)
         }),
       ),
     )
