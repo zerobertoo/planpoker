@@ -30,7 +30,9 @@ SprintKit ships as one container: Fastify serves the web app, Socket.IO and `GET
 docker compose up -d --build
 ```
 
-On Dokploy you can use it too (choose **Docker Compose** instead of **Application**), or keep the Dockerfile build and add a volume mounted on `/data` under **Advanced → Volumes**. Without a volume the database is created inside the container and disappears with it.
+`compose.yaml` publishes no port on the host: it only exposes `3000` to the proxy. That is what a deploy behind Traefik needs, because the host port is often already taken (publishing it fails with `port is already allocated`). For local runs, `compose.override.yaml` is loaded automatically by `docker compose up` and publishes the port; set `SPRINTKIT_PORT` to use another one. A tool that names the file explicitly with `-f compose.yaml`, as Dokploy does, skips the override.
+
+On Dokploy you can use it too (choose **Docker Compose** instead of **Application**). Under **Domains** add your domain, pick the `sprintkit` service and container port `3000`. Or keep the Dockerfile build and add a volume mounted on `/data` under **Advanced → Volumes**. Without a volume the database is created inside the container and disappears with it.
 
 To back up the teams, copy the file out of the volume while the app is idle, for example `docker compose cp sprintkit:/data/sprintkit.db ./sprintkit-backup.db`.
 
