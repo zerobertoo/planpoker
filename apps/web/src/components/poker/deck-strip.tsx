@@ -1,6 +1,7 @@
 import type { Deck, Phase } from '@planpoker/shared'
 import { motion, useReducedMotion } from 'motion/react'
 import { useCopy } from '../../hooks/use-copy.ts'
+import { SHORTCUT_COUNT, useVoteShortcuts } from '../../hooks/use-vote-shortcuts.ts'
 import { PlayingCard } from './playing-card.tsx'
 
 interface DeckStripProps {
@@ -15,6 +16,7 @@ export function DeckStrip({ deck, cards, phase, selected, onVote }: DeckStripPro
   const copy = useCopy()
   const reduced = useReducedMotion()
   const open = phase === 'voting'
+  useVoteShortcuts(cards, selected, open, onVote)
 
   return (
     <section className="border-t border-border pt-6 pb-8" aria-labelledby="deck-title">
@@ -35,6 +37,11 @@ export function DeckStrip({ deck, cards, phase, selected, onVote }: DeckStripPro
         </span>
       </div>
       {!open && <p className="mt-2 text-[0.8125rem] text-muted-foreground">{copy.deck.closed}</p>}
+      {open && (
+        <p className="mt-2 hidden text-[0.8125rem] text-muted-foreground min-[800px]:block">
+          {copy.deck.shortcutHint(Math.min(cards.length, SHORTCUT_COUNT))}
+        </p>
+      )}
       <ul className="m-0 mx-auto mt-6 flex max-w-[22rem] flex-wrap items-end justify-center gap-x-3 gap-y-5 p-0 min-[800px]:max-w-none min-[800px]:gap-2.5">
         {cards.map((card, index) => {
           const chosen = selected === card

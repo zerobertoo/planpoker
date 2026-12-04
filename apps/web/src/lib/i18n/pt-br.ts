@@ -103,6 +103,8 @@ export const ptBR: Copy = {
     vote: (card: string) => `Votar ${card === '☕' ? 'pausa para o café' : card}`,
     removeVote: (card: string) => `Remover voto ${card === '☕' ? 'pausa para o café' : card}`,
     closed: 'A votação está fechada até a próxima rodada',
+    shortcutHint: (count: number) =>
+      `Teclado: as teclas 1 a ${count === 10 ? '0' : count} escolhem as cartas na ordem. Aperte a mesma tecla de novo para tirar o voto.`,
   },
   results: {
     eyebrow: 'A rodada em resumo',
@@ -118,7 +120,8 @@ export const ptBR: Copy = {
   },
   status: {
     notFoundTitle: 'Sala não encontrada',
-    notFoundNote: 'O link pode estar errado, ou a sala expirou depois de ficar vazia.',
+    notFoundNote:
+      'O link pode estar errado, a sala pode ter expirado depois de ficar vazia, ou o servidor reiniciou (as salas ficam na memória). Seu nome e baralho ficam lembrados se você criar uma nova.',
     fullTitle: 'Esta sala está cheia',
     fullNote: `Uma sala comporta até ${MAX_PARTICIPANTS_PER_ROOM} pessoas.`,
     errorTitle: 'Não foi possível acessar o servidor',
