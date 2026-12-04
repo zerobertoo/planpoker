@@ -2,6 +2,8 @@ import type { RetroRoomView } from '@sprintkit/shared'
 import { ArrowRight, Columns3, FileText, Lock, LockOpen, Undo2, UserX } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
 import { useCopy } from '../../hooks/use-copy.ts'
+import { useRetroThrows } from '../../hooks/use-retro-throws.ts'
+import { useThrowPlayback } from '../../hooks/use-throw-playback.ts'
 import { buildRetroMarkdown } from '../../lib/retro-export.ts'
 import { useRoomStore } from '../../stores/room-store.ts'
 import { PageFooter, PageHeader } from '../poker/page-chrome.tsx'
@@ -10,6 +12,8 @@ import { Button } from '../ui/button.tsx'
 import { RetroColumnView } from './retro-column.tsx'
 import { RetroColumnEditor } from './retro-column-editor.tsx'
 import { RetroSongCard } from './retro-song-card.tsx'
+import { RetroThrowLayer } from './retro-throw-layer.tsx'
+import { RetroThrowTray } from './retro-throw-tray.tsx'
 
 type CopyState = 'idle' | 'copied' | 'failed'
 
@@ -43,6 +47,11 @@ export function RetroRoomScreen({ view }: { view: RetroRoomView }) {
   const removeParticipant = useRoomStore((state) => state.removeParticipant)
   const setLocked = useRoomStore((state) => state.setLocked)
   const setRetroSong = useRoomStore((state) => state.setRetroSong)
+  const setRetroSticker = useRoomStore((state) => state.setRetroSticker)
+  const setRetroThrowsEnabled = useRoomStore((state) => state.setRetroThrowsEnabled)
+  const throwRetroObject = useRoomStore((state) => state.throwRetroObject)
+  const { events: thrownEvents, dismiss: dismissThrow } = useRetroThrows()
+  const { muted, playback, toggleMuted } = useThrowPlayback()
   const [copyState, setCopyState] = useState<CopyState>('idle')
   const [exportState, setExportState] = useState<'idle' | 'done' | 'failed'>('idle')
   const [editingColumns, setEditingColumns] = useState(false)
@@ -114,7 +123,6 @@ export function RetroRoomScreen({ view }: { view: RetroRoomView }) {
         </div>
 
         <div className="mt-4 flex flex-wrap items-center gap-3">
-          {view.timer && <TimerDisplay timer={view.timer} />}
           {isFacilitator && (
             <>
               <TimerPicker
@@ -153,6 +161,8 @@ export function RetroRoomScreen({ view }: { view: RetroRoomView }) {
               {copy.lock.lockedNote}
             </p>
           )}
+          {/* Last in the row, so showing it never moves the controls before it. */}
+          {view.timer && <TimerDisplay timer={view.timer} />}
         </div>
 
         <p className="mt-3 text-[0.8125rem] text-muted-foreground">
@@ -162,6 +172,15 @@ export function RetroRoomScreen({ view }: { view: RetroRoomView }) {
               ? ''
               : copy.retro.waitingForFacilitator}
         </p>
+
+        <RetroThrowTray
+          throwsEnabled={view.throwsEnabled}
+          isFacilitator={isFacilitator}
+          muted={muted}
+          onToggleMuted={toggleMuted}
+          onToggleThrows={(enabled) => void setRetroThrowsEnabled(enabled)}
+          onThrow={throwRetroObject}
+        />
 
         {isFacilitator && view.stage === 'writing' && (
           <div className="mt-4">
@@ -208,6 +227,7 @@ export function RetroRoomScreen({ view }: { view: RetroRoomView }) {
               onSetVisibility={(cardId, anonymous) =>
                 void setRetroCardVisibility(cardId, anonymous)
               }
+              onSetSticker={(cardId, kind, on) => void setRetroSticker(cardId, kind, on)}
             />
           ))}
         </div>
@@ -260,6 +280,7 @@ export function RetroRoomScreen({ view }: { view: RetroRoomView }) {
         </section>
       </main>
       <PageFooter backToHome />
+      <RetroThrowLayer events={thrownEvents} playback={playback} onDone={dismissThrow} />
     </div>
   )
 }

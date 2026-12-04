@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useCopy } from '../../hooks/use-copy.ts'
 import { useTimerCountdown } from '../../hooks/use-timer-countdown.ts'
 import { Button } from '../ui/button.tsx'
+import { StableLabel } from '../ui/stable-label.tsx'
 
 export function formatClock(remainingMs: number): string {
   const totalSeconds = Math.ceil(remainingMs / 1000)
@@ -45,7 +46,7 @@ export function TimerDisplay({ timer }: TimerDisplayProps) {
   return (
     <div className="flex flex-col items-center gap-1">
       <span
-        className={`inline-flex items-center gap-2 rounded-sm border px-3 py-1 font-mono text-sm ${
+        className={`inline-flex min-w-[10.5rem] items-center justify-center gap-2 rounded-sm border px-3 py-1 font-mono text-sm ${
           ending || done ? 'border-danger text-danger' : 'border-border-strong text-foreground'
         }`}
       >
@@ -75,53 +76,64 @@ function labelFor(seconds: number, copy: ReturnType<typeof useCopy>): string {
 }
 
 // A group of toggle buttons rather than a native select: same look and behavior on every system.
+// The trigger keeps its size and place whatever the state, and the options float below it, so nothing around it moves.
 export function TimerPicker({ running, onStart, onStop }: TimerPickerProps) {
   const copy = useCopy()
   const [open, setOpen] = useState(false)
 
-  if (running) {
-    return (
-      <Button variant="outline" onClick={onStop}>
-        <X className="size-4" aria-hidden="true" />
-        {copy.timer.stop}
-      </Button>
-    )
-  }
-
-  if (!open) {
-    return (
-      <Button variant="outline" onClick={() => setOpen(true)}>
-        <Timer className="size-4" aria-hidden="true" />
-        {copy.timer.start}
-      </Button>
-    )
-  }
+  useEffect(() => {
+    if (!open) return
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setOpen(false)
+    }
+    window.addEventListener('keydown', closeOnEscape)
+    return () => window.removeEventListener('keydown', closeOnEscape)
+  }, [open])
 
   return (
-    <fieldset className="m-0 flex max-w-[16rem] min-w-0 flex-wrap items-center justify-center gap-1 border-0 p-0">
-      <legend className="sr-only">{copy.timer.label}</legend>
-      {TIMER_PRESET_SECONDS.map((seconds) => (
-        <Button
-          key={seconds}
-          variant="outline"
-          className="min-w-11 px-2 font-mono text-xs"
-          onClick={() => {
-            onStart(seconds)
-            setOpen(false)
-          }}
-        >
-          {labelFor(seconds, copy)}
-        </Button>
-      ))}
+    <div className="relative inline-flex">
       <Button
-        variant="ghost"
-        size="icon"
-        aria-label={copy.timer.close}
-        title={copy.timer.close}
-        onClick={() => setOpen(false)}
+        variant="outline"
+        aria-expanded={running ? undefined : open}
+        onClick={running ? onStop : () => setOpen(!open)}
       >
-        <X className="size-4" aria-hidden="true" />
+        {running ? (
+          <X className="size-4" aria-hidden="true" />
+        ) : (
+          <Timer className="size-4" aria-hidden="true" />
+        )}
+        <StableLabel
+          labels={[copy.timer.start, copy.timer.stop]}
+          current={running ? copy.timer.stop : copy.timer.start}
+        />
       </Button>
-    </fieldset>
+      {open && !running && (
+        <fieldset className="absolute top-full left-0 z-30 m-0 mt-1 flex w-max max-w-[min(16rem,calc(100vw-2rem))] min-w-0 flex-wrap items-center gap-1 rounded-md border border-border bg-surface p-1 shadow-small-card">
+          <legend className="sr-only">{copy.timer.label}</legend>
+          {TIMER_PRESET_SECONDS.map((seconds) => (
+            <Button
+              key={seconds}
+              variant="outline"
+              className="min-w-11 px-2 font-mono text-xs"
+              onClick={() => {
+                onStart(seconds)
+                setOpen(false)
+              }}
+            >
+              {labelFor(seconds, copy)}
+            </Button>
+          ))}
+          <Button
+            variant="ghost"
+            size="icon"
+            aria-label={copy.timer.close}
+            title={copy.timer.close}
+            onClick={() => setOpen(false)}
+          >
+            <X className="size-4" aria-hidden="true" />
+          </Button>
+        </fieldset>
+      )}
+    </div>
   )
 }

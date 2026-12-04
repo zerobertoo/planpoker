@@ -3,6 +3,8 @@ import type {
   Deck,
   ErrorCode,
   RetroStage,
+  RetroStickerKind,
+  RetroThrowPayload,
   RoomView,
   Session,
   SetRetroSongPayload,
@@ -47,6 +49,10 @@ interface RoomStore {
   editRetroCard: (cardId: string, text: string) => Promise<void>
   deleteRetroCard: (cardId: string) => Promise<void>
   setRetroCardVisibility: (cardId: string, anonymous: boolean) => Promise<void>
+  setRetroSticker: (cardId: string, kind: RetroStickerKind, on: boolean) => Promise<void>
+  setRetroThrowsEnabled: (enabled: boolean) => Promise<void>
+  // Resolves to null when the server accepted the throw, otherwise to the reason it did not.
+  throwRetroObject: (input: RetroThrowPayload) => Promise<ErrorCode | 'NETWORK' | null>
   updateRetroDraft: (column: string, text: string, anonymous: boolean) => Promise<void>
   clearRetroDraft: (column: string) => Promise<void>
   setRetroStage: (stage: RetroStage) => Promise<void>
@@ -202,6 +208,18 @@ export const useRoomStore = create<RoomStore>((set, get) => {
     clearRetroDraft: (column) => act(() => socket.emitWithAck('retro:draft:clear', { column })),
     setRetroCardVisibility: (cardId, anonymous) =>
       act(() => socket.emitWithAck('retro:card:visibility', { cardId, anonymous })),
+    setRetroSticker: (cardId, kind, on) =>
+      act(() => socket.emitWithAck('retro:sticker:set', { cardId, kind, on })),
+    setRetroThrowsEnabled: (enabled) =>
+      act(() => socket.emitWithAck('retro:throws:set', { enabled })),
+    async throwRetroObject(input) {
+      try {
+        const result = await socket.emitWithAck('retro:throw', input)
+        return result.ok ? null : result.error
+      } catch {
+        return 'NETWORK'
+      }
+    },
     setRetroStage: (stage) => act(() => socket.emitWithAck('retro:stage:set', { stage })),
     addRetroColumn: (title) => act(() => socket.emitWithAck('retro:column:add', { title })),
     renameRetroColumn: (columnId, title) =>

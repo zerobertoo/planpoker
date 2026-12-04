@@ -24,9 +24,19 @@ function viewWith(authorName: string | null): RetroRoomView {
       { id: 'b', title: 'Start' },
     ],
     cards: [
-      { id: 'c1', column: 'a', text: 'Nice', authorName, mine: false, pickCount: 0, picked: false },
+      {
+        id: 'c1',
+        column: 'a',
+        text: 'Nice',
+        authorName,
+        mine: false,
+        pickCount: 0,
+        picked: false,
+        stickers: [],
+      },
     ],
     drafts: [],
+    throwsEnabled: true,
     song: null,
   }
 }
