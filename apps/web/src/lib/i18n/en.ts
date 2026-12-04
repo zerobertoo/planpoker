@@ -153,7 +153,7 @@ export const en = {
         resetZoom: (percent: number) => `Zoom ${percent}%, reset to 100%`,
         fit: 'Fit the board to the screen',
         zoomed: (percent: number) => `Zoom ${percent}%`,
-        hint: 'Ctrl and scroll to zoom, drag the background or hold Space to move around.',
+        hint: 'Ctrl and scroll to zoom, drag the background, hold Space or use the arrow keys to move around.',
       },
       group: {
         untitled: 'Untitled group',

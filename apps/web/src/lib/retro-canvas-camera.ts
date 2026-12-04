@@ -45,6 +45,17 @@ export function zoomAt(camera: Camera, screenPoint: Point, nextScale: number): C
   }
 }
 
+/** Zooms at the pointer, then applies the pan margin so zooming never throws the board off screen. */
+export function zoomWithin(
+  camera: Camera,
+  screenPoint: Point,
+  nextScale: number,
+  viewport: Size,
+  world: Size,
+): Camera {
+  return panBy(zoomAt(camera, screenPoint, nextScale), 0, 0, viewport, world)
+}
+
 /** A margin of the world always stays on screen, so the board can never be lost off the edge. */
 export function panBy(camera: Camera, dx: number, dy: number, viewport: Size, world: Size): Camera {
   return {
@@ -60,9 +71,16 @@ export function panBy(camera: Camera, dx: number, dy: number, viewport: Size, wo
   }
 }
 
-/** Frames the content (the whole world when there is none), centered, and never zooms in past 100%. */
+/**
+ * Frames the content centered, and never zooms in past 100%. With no content it shows the columns
+ * across the full width from the top, since the world is far taller than any screen.
+ */
 export function fitToContent(bounds: Box | null, viewport: Size, world: Size): Camera {
-  const target = bounds ?? { x: 0, y: 0, width: world.width, height: world.height }
+  if (!bounds) {
+    const scale = clampScale(Math.min(1, (viewport.width - FIT_PADDING * 2) / world.width))
+    return { scale, x: (viewport.width - world.width * scale) / 2, y: FIT_PADDING }
+  }
+  const target = bounds
   const fitScale = Math.min(
     (viewport.width - FIT_PADDING * 2) / target.width,
     (viewport.height - FIT_PADDING * 2) / target.height,

@@ -156,7 +156,7 @@ export const ptBR: Copy = {
         resetZoom: (percent: number) => `Zoom ${percent}%, voltar para 100%`,
         fit: 'Ajustar o quadro à tela',
         zoomed: (percent: number) => `Zoom ${percent}%`,
-        hint: 'Ctrl e rolagem dão zoom; arraste o fundo ou segure Espaço para se mover.',
+        hint: 'Ctrl e rolagem dão zoom; arraste o fundo, segure Espaço ou use as setas para se mover.',
       },
       group: {
         untitled: 'Grupo sem título',
