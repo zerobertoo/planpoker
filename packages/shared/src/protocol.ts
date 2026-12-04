@@ -2,6 +2,8 @@ import type {
   CastVotePayload,
   CreateRoomPayload,
   JoinRoomPayload,
+  LockRoomPayload,
+  RemoveParticipantPayload,
   StartTimerPayload,
   TransferFacilitatorPayload,
 } from './schemas.ts'
@@ -15,6 +17,9 @@ export const ERROR_CODES = [
   'INVALID_PHASE',
   'RATE_LIMITED',
   'UNAUTHORIZED',
+  'ROOM_LOCKED',
+  'BANNED',
+  'WRONG_MODE',
 ] as const
 
 export type ErrorCode = (typeof ERROR_CODES)[number]
@@ -38,8 +43,12 @@ export interface ClientToServerEvents {
   'timer:start': (payload: StartTimerPayload, ack: (result: Ack) => void) => void
   'timer:stop': (ack: (result: Ack) => void) => void
   'facilitator:transfer': (payload: TransferFacilitatorPayload, ack: (result: Ack) => void) => void
+  'participant:remove': (payload: RemoveParticipantPayload, ack: (result: Ack) => void) => void
+  'room:lock': (payload: LockRoomPayload, ack: (result: Ack) => void) => void
 }
 
 export interface ServerToClientEvents {
   'room:state': (view: RoomView) => void
+  // Sent to a participant the facilitator removed; the server then closes that connection.
+  'room:removed': () => void
 }

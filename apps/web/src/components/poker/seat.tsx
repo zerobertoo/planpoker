@@ -1,5 +1,5 @@
 import type { ParticipantView } from '@sprintkit/shared'
-import { Check, Crown, WifiOff } from 'lucide-react'
+import { Check, Crown, UserX, WifiOff } from 'lucide-react'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { useCopy } from '../../hooks/use-copy.ts'
 import type { Copy } from '../../lib/i18n/en.ts'
@@ -18,6 +18,8 @@ interface SeatProps {
   extreme: ExtremeKind
   // Set only for the facilitator, on someone else who is connected.
   onMakeFacilitator?: () => void
+  // Set only for the facilitator, on anyone else, connected or not.
+  onRemove?: () => void
 }
 
 const FACE_HIDDEN = { backfaceVisibility: 'hidden' } as const
@@ -86,6 +88,7 @@ export function Seat({
   revealed,
   extreme,
   onMakeFacilitator,
+  onRemove,
 }: SeatProps) {
   const copy = useCopy()
   const reduced = useReducedMotion()
@@ -152,6 +155,17 @@ export function Seat({
         >
           <Crown className="size-3.5" aria-hidden="true" />
           {copy.seat.makeFacilitator}
+        </button>
+      )}
+      {onRemove && (
+        <button
+          type="button"
+          onClick={onRemove}
+          aria-label={copy.seat.removeFor(participant.name)}
+          className="inline-flex min-h-11 cursor-pointer items-center gap-1 rounded-md px-2 text-xs text-muted-foreground hover:bg-accent hover:text-foreground"
+        >
+          <UserX className="size-3.5" aria-hidden="true" />
+          {copy.seat.remove}
         </button>
       )}
       {revealed && vote && <span className="sr-only">{`${participant.name}: ${vote}`}</span>}

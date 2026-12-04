@@ -48,6 +48,9 @@ export function createRoom(input: CreateRoomInput): Room {
   }
   return {
     id: input.roomId,
+    kind: 'poker',
+    locked: false,
+    bannedTokens: [],
     deck: input.deck,
     cards: [...input.cards],
     phase: 'voting',
@@ -62,6 +65,9 @@ export function createRoom(input: CreateRoomInput): Room {
 
 // A known token restores the existing identity (and its vote); anything else joins as a new participant.
 export function joinRoom(room: Room, input: JoinRoomInput): RuleResult<JoinOutcome> {
+  if (input.token && room.bannedTokens.includes(input.token)) {
+    return { ok: false, error: 'BANNED' }
+  }
   const returning = input.token
     ? Object.values(room.participants).find((participant) => participant.token === input.token)
     : undefined
@@ -81,6 +87,8 @@ export function joinRoom(room: Room, input: JoinRoomInput): RuleResult<JoinOutco
       },
     }
   }
+
+  if (room.locked) return { ok: false, error: 'ROOM_LOCKED' }
 
   const currentParticipants = Object.values(room.participants)
   // Disconnected people do not hold a seat: someone who lost their token would otherwise fill the room with ghosts.
@@ -191,6 +199,39 @@ export function transferFacilitator(
   if (!target?.connected || targetId === participantId)
     return { ok: false, error: 'INVALID_PAYLOAD' }
   return { ok: true, value: { ...room, facilitatorId: targetId } }
+}
+
+// Locking only stops newcomers: someone already in, or returning with their token, keeps their place.
+export function setRoomLocked(
+  room: Room,
+  participantId: string,
+  locked: boolean,
+): RuleResult<Room> {
+  if (participantId !== room.facilitatorId) return { ok: false, error: 'FORBIDDEN' }
+  return { ok: true, value: { ...room, locked } }
+}
+
+// The vote goes with the person, so a removed participant can no longer move the round's result.
+export function removeParticipant(
+  room: Room,
+  participantId: string,
+  targetId: string,
+): RuleResult<Room> {
+  if (participantId !== room.facilitatorId) return { ok: false, error: 'FORBIDDEN' }
+  const target = room.participants[targetId]
+  if (!target || targetId === participantId) return { ok: false, error: 'INVALID_PAYLOAD' }
+
+  const { [targetId]: _removedParticipant, ...participants } = room.participants
+  const { [targetId]: _removedVote, ...votes } = room.votes
+  return {
+    ok: true,
+    value: {
+      ...room,
+      participants,
+      votes,
+      bannedTokens: [...room.bannedTokens, target.token],
+    },
+  }
 }
 
 export function promoteFacilitatorIfAbsent(room: Room, now: number): Room {

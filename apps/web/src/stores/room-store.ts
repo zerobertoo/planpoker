@@ -10,6 +10,9 @@ export type RoomStatus =
   | 'joined'
   | 'not-found'
   | 'full'
+  | 'locked'
+  | 'banned'
+  | 'removed'
   | 'error'
 
 export type CreateRoomResult =
@@ -35,6 +38,8 @@ interface RoomStore {
   startTimer: (seconds: number) => Promise<void>
   stopTimer: () => Promise<void>
   transferFacilitator: (participantId: string) => Promise<void>
+  removeParticipant: (participantId: string) => Promise<void>
+  setLocked: (locked: boolean) => Promise<void>
   leaveRoom: () => void
 }
 
@@ -64,6 +69,11 @@ export const useRoomStore = create<RoomStore>((set, get) => {
         set({ status: 'not-found' })
       } else if (result.error === 'ROOM_FULL') {
         set({ status: 'full' })
+      } else if (result.error === 'ROOM_LOCKED') {
+        set({ status: 'locked' })
+      } else if (result.error === 'BANNED') {
+        clearSession(roomId)
+        set({ status: 'banned' })
       } else if (token) {
         // The server also answers INVALID_PAYLOAD when a handler fails internally; with a stored name that is not the user's fault.
         set({ status: 'error' })
@@ -87,6 +97,12 @@ export const useRoomStore = create<RoomStore>((set, get) => {
   }
 
   socket.on('room:state', (view) => set({ view }))
+  // The server closes this connection right after; the status stops the reconnect from presenting the token again.
+  socket.on('room:removed', () => {
+    const { roomId } = get()
+    if (roomId) clearSession(roomId)
+    set({ status: 'removed', view: null })
+  })
   socket.on('disconnect', () => set({ online: false }))
   socket.on('connect', () => {
     set({ online: true })
@@ -159,6 +175,9 @@ export const useRoomStore = create<RoomStore>((set, get) => {
     stopTimer: () => act(() => socket.emitWithAck('timer:stop')),
     transferFacilitator: (participantId) =>
       act(() => socket.emitWithAck('facilitator:transfer', { participantId })),
+    removeParticipant: (participantId) =>
+      act(() => socket.emitWithAck('participant:remove', { participantId })),
+    setLocked: (locked) => act(() => socket.emitWithAck('room:lock', { locked })),
 
     // Leaving drops the socket: the server ties a socket to one participant for its whole life.
     leaveRoom() {

@@ -91,6 +91,8 @@ function RoomScreen({ view }: { view: RoomView }) {
   const startTimer = useRoomStore((state) => state.startTimer)
   const stopTimer = useRoomStore((state) => state.stopTimer)
   const transferFacilitator = useRoomStore((state) => state.transferFacilitator)
+  const removeParticipant = useRoomStore((state) => state.removeParticipant)
+  const setLocked = useRoomStore((state) => state.setLocked)
   const [copyState, setCopyState] = useState<CopyState>('idle')
 
   const { countdown, revealed } = useRevealSequence(view.phase, view.round, reduced)
@@ -164,6 +166,8 @@ function RoomScreen({ view }: { view: RoomView }) {
             onStartTimer={(seconds) => void startTimer(seconds)}
             onStopTimer={() => void stopTimer()}
             onTransferFacilitator={(participantId) => void transferFacilitator(participantId)}
+            onRemoveParticipant={(participantId) => void removeParticipant(participantId)}
+            onSetLocked={(locked) => void setLocked(locked)}
           />
           <ResultsPanel view={revealedView} revealed={revealed} />
         </div>
@@ -212,6 +216,15 @@ export function RoomRoute() {
   }
   if (status === 'full') {
     return <StatusScreen title={copy.status.fullTitle} note={copy.status.fullNote} />
+  }
+  if (status === 'locked') {
+    return <StatusScreen title={copy.status.lockedTitle} note={copy.status.lockedNote} />
+  }
+  if (status === 'banned') {
+    return <StatusScreen title={copy.status.bannedTitle} note={copy.status.bannedNote} />
+  }
+  if (status === 'removed') {
+    return <StatusScreen title={copy.status.removedTitle} note={copy.status.removedNote} />
   }
   if (status === 'error') {
     return (
