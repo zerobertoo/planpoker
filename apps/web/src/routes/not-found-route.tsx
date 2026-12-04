@@ -1,8 +1,9 @@
 import { Link } from 'react-router'
 import { StatusScreen } from '../components/poker/status-screen.tsx'
-import { copy } from '../lib/copy.ts'
+import { useCopy } from '../hooks/use-copy.ts'
 
 export function NotFoundRoute() {
+  const copy = useCopy()
   return (
     <StatusScreen
       title={copy.status.pageNotFoundTitle}

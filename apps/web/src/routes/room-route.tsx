@@ -10,14 +10,15 @@ import { StatusScreen } from '../components/poker/status-screen.tsx'
 import { Button } from '../components/ui/button.tsx'
 import { NameField } from '../components/ui/name-field.tsx'
 import { useConsensusConfetti } from '../hooks/use-consensus-confetti.ts'
+import { useCopy } from '../hooks/use-copy.ts'
 import { useRevealSequence } from '../hooks/use-reveal-sequence.ts'
-import { copy } from '../lib/copy.ts'
 import { findExtremeCards } from '../lib/round.ts'
 import { useRoomStore } from '../stores/room-store.ts'
 
 type CopyState = 'idle' | 'copied' | 'failed'
 
 function JoinForm() {
+  const copy = useCopy()
   const joinWithName = useRoomStore((state) => state.joinWithName)
   const [name, setName] = useState('')
   const [error, setError] = useState<string | null>(null)
@@ -59,6 +60,7 @@ function JoinForm() {
 }
 
 function JoinedRoom() {
+  const copy = useCopy()
   const view = useRoomStore((state) => state.view)
 
   if (!view) {
@@ -79,6 +81,7 @@ function JoinedRoom() {
 
 // Mounted only once the first room:state arrived, so a reload on a revealed round shows the cards at once.
 function RoomScreen({ view }: { view: RoomView }) {
+  const copy = useCopy()
   const reduced = useReducedMotion() ?? false
   const online = useRoomStore((state) => state.online)
   const vote = useRoomStore((state) => state.vote)
@@ -170,6 +173,7 @@ function RoomScreen({ view }: { view: RoomView }) {
 }
 
 export function RoomRoute() {
+  const copy = useCopy()
   const { roomId = '' } = useParams()
   const status = useRoomStore((state) => state.status)
   const enterRoom = useRoomStore((state) => state.enterRoom)

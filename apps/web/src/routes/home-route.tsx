@@ -8,10 +8,11 @@ import { HomeArt } from '../components/poker/home-art.tsx'
 import { PageFooter, PageHeader } from '../components/poker/page-chrome.tsx'
 import { Button } from '../components/ui/button.tsx'
 import { NameField } from '../components/ui/name-field.tsx'
-import { copy } from '../lib/copy.ts'
+import { useCopy } from '../hooks/use-copy.ts'
 import { useRoomStore } from '../stores/room-store.ts'
 
 export function HomeRoute() {
+  const copy = useCopy()
   const reduced = useReducedMotion()
   const navigate = useNavigate()
   const createRoom = useRoomStore((state) => state.createRoom)

@@ -1,11 +1,13 @@
 import { ArrowLeft, Check, Copy, Moon, Sun } from 'lucide-react'
 import { Link } from 'react-router'
-import { copy } from '../../lib/copy.ts'
+import { useCopy } from '../../hooks/use-copy.ts'
 import { useThemeStore } from '../../stores/theme-store.ts'
 import { Button } from '../ui/button.tsx'
 import { BrandMark } from './brand-mark.tsx'
+import { LanguageSwitcher } from './language-switcher.tsx'
 
 function ThemeToggle() {
+  const copy = useCopy()
   const dark = useThemeStore((state) => state.dark)
   const toggle = useThemeStore((state) => state.toggle)
   const label = dark ? copy.theme.toLight : copy.theme.toDark
@@ -35,6 +37,7 @@ interface PageHeaderProps {
 }
 
 export function PageHeader({ round, copyState = 'idle', onCopyLink }: PageHeaderProps) {
+  const copy = useCopy()
   const copyLabel =
     copyState === 'copied'
       ? copy.header.copied
@@ -78,6 +81,7 @@ export function PageHeader({ round, copyState = 'idle', onCopyLink }: PageHeader
               </span>
             </Button>
           )}
+          <LanguageSwitcher />
           <ThemeToggle />
         </div>
       </div>
@@ -86,6 +90,7 @@ export function PageHeader({ round, copyState = 'idle', onCopyLink }: PageHeader
 }
 
 export function PageFooter({ backToHome = false }: { backToHome?: boolean }) {
+  const copy = useCopy()
   return (
     <footer className="mt-auto border-t border-border">
       <div className="page-width flex min-h-16 items-center justify-between gap-4 text-muted-foreground">

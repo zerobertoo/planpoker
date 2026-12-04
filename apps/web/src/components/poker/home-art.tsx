@@ -1,5 +1,5 @@
 import { motion, useMotionValue, useReducedMotion, useSpring } from 'motion/react'
-import { copy } from '../../lib/copy.ts'
+import { useCopy } from '../../hooks/use-copy.ts'
 import { type CardTone, PlayingCard } from './playing-card.tsx'
 
 interface ArtCard {
@@ -18,6 +18,7 @@ const ART_CARDS: ArtCard[] = [
 ]
 
 export function HomeArt() {
+  const copy = useCopy()
   const reduced = useReducedMotion()
   const targetX = useMotionValue(0)
   const targetY = useMotionValue(0)

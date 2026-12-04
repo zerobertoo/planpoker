@@ -1,7 +1,8 @@
 import type { ParticipantView } from '@planpoker/shared'
 import { Check, WifiOff } from 'lucide-react'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
-import { copy } from '../../lib/copy.ts'
+import { useCopy } from '../../hooks/use-copy.ts'
+import type { Copy } from '../../lib/i18n/en.ts'
 import { avatarColorOf, initialsOf } from '../../lib/round.ts'
 import { PlayingCard } from './playing-card.tsx'
 
@@ -19,7 +20,7 @@ interface SeatProps {
 
 const FACE_HIDDEN = { backfaceVisibility: 'hidden' } as const
 
-function statusOf(participant: ParticipantView): string {
+function statusOf(participant: ParticipantView, copy: Copy): string {
   if (!participant.connected) return copy.seat.disconnected
   return participant.hasVoted ? copy.seat.voted : copy.seat.thinking
 }
@@ -83,6 +84,7 @@ export function Seat({
   revealed,
   extreme,
 }: SeatProps) {
+  const copy = useCopy()
   const reduced = useReducedMotion()
   const tag = extreme ? copy.seat[extreme] : isFacilitator ? copy.seat.facilitator : null
   const showCard = participant.hasVoted
@@ -135,7 +137,7 @@ export function Seat({
         }`}
       >
         {!participant.connected && <WifiOff className="size-3" aria-hidden="true" />}
-        {statusOf(participant)}
+        {statusOf(participant, copy)}
       </span>
       {tag && <span className="font-mono text-xs text-olive">{tag}</span>}
       {revealed && vote && <span className="sr-only">{`${participant.name}: ${vote}`}</span>}

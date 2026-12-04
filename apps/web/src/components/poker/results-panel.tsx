@@ -1,7 +1,7 @@
 import NumberFlow from '@number-flow/react'
 import type { RevealedRoomView } from '@planpoker/shared'
 import { motion, useReducedMotion } from 'motion/react'
-import { copy } from '../../lib/copy.ts'
+import { useCopy, useLanguage } from '../../hooks/use-copy.ts'
 import { EmptyTableIllustration } from './illustrations.tsx'
 
 interface ResultsPanelProps {
@@ -10,6 +10,7 @@ interface ResultsPanelProps {
 }
 
 function EmptyResults() {
+  const copy = useCopy()
   return (
     <div className="flex min-h-64 flex-col items-start justify-center">
       <EmptyTableIllustration className="mb-6 h-auto w-40" />
@@ -20,6 +21,8 @@ function EmptyResults() {
 }
 
 function Stat({ label, value }: { label: string; value: number | null }) {
+  const copy = useCopy()
+  const language = useLanguage()
   const reduced = useReducedMotion()
   return (
     <div>
@@ -28,7 +31,12 @@ function Stat({ label, value }: { label: string; value: number | null }) {
         {value === null ? (
           copy.deck.noVote
         ) : (
-          <NumberFlow value={value} animated={!reduced} format={{ maximumFractionDigits: 1 }} />
+          <NumberFlow
+            value={value}
+            animated={!reduced}
+            locales={language}
+            format={{ maximumFractionDigits: 1 }}
+          />
         )}
       </span>
     </div>
@@ -36,6 +44,7 @@ function Stat({ label, value }: { label: string; value: number | null }) {
 }
 
 export function ResultsPanel({ view, revealed }: ResultsPanelProps) {
+  const copy = useCopy()
   const reduced = useReducedMotion()
 
   return (

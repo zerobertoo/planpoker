@@ -1,6 +1,6 @@
 import { DECK_CARDS, type Deck, type Phase } from '@planpoker/shared'
 import { motion, useReducedMotion } from 'motion/react'
-import { copy } from '../../lib/copy.ts'
+import { useCopy } from '../../hooks/use-copy.ts'
 import { PlayingCard } from './playing-card.tsx'
 
 interface DeckStripProps {
@@ -11,6 +11,7 @@ interface DeckStripProps {
 }
 
 export function DeckStrip({ deck, phase, selected, onVote }: DeckStripProps) {
+  const copy = useCopy()
   const reduced = useReducedMotion()
   const cards = DECK_CARDS[deck]
   const open = phase === 'voting'

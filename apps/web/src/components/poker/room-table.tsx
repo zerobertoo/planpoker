@@ -1,8 +1,8 @@
 import type { RoomView } from '@planpoker/shared'
 import { Eye, RotateCcw, Users } from 'lucide-react'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
+import { useCopy } from '../../hooks/use-copy.ts'
 import { useNarrowScreen } from '../../hooks/use-narrow-screen.ts'
-import { copy } from '../../lib/copy.ts'
 import type { ExtremeCards } from '../../lib/round.ts'
 import { Button } from '../ui/button.tsx'
 import { type ExtremeKind, Seat } from './seat.tsx'
@@ -34,6 +34,7 @@ function TableCenter({
   onReveal,
   onReset,
 }: Omit<RoomTableProps, 'extremes'>) {
+  const copy = useCopy()
   const reduced = useReducedMotion()
   const isFacilitator = view.viewerId === view.facilitatorId
   const connectedCount = view.participants.filter((participant) => participant.connected).length
