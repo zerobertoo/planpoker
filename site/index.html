@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>PlanPoker</title>
+    <meta
+      name="description"
+      content="Open source planning poker for development teams. Create a room, share the link and estimate together. No account, no install. Self-host it with one container."
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="PlanPoker" />
+    <meta
+      property="og:description"
+      content="Open source planning poker for development teams. One link, one table."
+    />
+    <meta property="og:image" content="og-image.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+    <link rel="alternate" hreflang="pt-BR" href="pt-br.html" />
+    <link rel="stylesheet" href="site.css" />
+  </head>
+  <body>
+    <header class="bar">
+      <a class="brand" href="./">
+        <img src="favicon.svg" alt="" width="28" height="28" />
+        PlanPoker
+      </a>
+      <nav aria-label="Language">
+        <a href="./" aria-current="page" lang="en">EN</a>
+        <a href="pt-br.html" lang="pt-BR" hreflang="pt-BR">BR</a>
+      </nav>
+    </header>
+
+    <main>
+      <section class="hero">
+        <p class="eyebrow">Planning poker for teams</p>
+        <h1>Estimate together,<br /><span>reveal together.</span></h1>
+        <p class="lead">
+          Create a room, share the link and vote. No account, no install, no database. Votes stay
+          hidden until the facilitator reveals them, and the server enforces it.
+        </p>
+        <div class="actions">
+          <a class="button primary" href="https://github.com/zerobertoo/planpoker#running-with-docker"
+            >Run it with Docker</a
+          >
+          <a class="button" href="https://github.com/zerobertoo/planpoker">View on GitHub</a>
+        </div>
+        <p class="note">
+          PlanPoker is self-hosted: there is no public instance to sign up for. You run it, your team
+          uses it.
+        </p>
+      </section>
+
+      <section aria-labelledby="demo-title">
+        <h2 id="demo-title" class="visually-hidden">A full round</h2>
+        <img
+          class="demo"
+          src="demo.gif"
+          width="960"
+          height="540"
+          loading="lazy"
+          alt="Two browsers playing a full round: join, vote, reveal and results"
+        />
+      </section>
+
+      <section aria-labelledby="features-title">
+        <h2 id="features-title">What you get</h2>
+        <ul class="features">
+          <li>
+            <h3>Hidden votes, for real</h3>
+            <p>
+              Before the reveal the server never sends a vote to anyone else. An integration test with
+              two clients proves it.
+            </p>
+          </li>
+          <li>
+            <h3>Your deck</h3>
+            <p>
+              Fibonacci, modified Fibonacci, powers of two, T-shirt, or your own sequence such as
+              3, 6, 9, 12, 18, 24.
+            </p>
+          </li>
+          <li>
+            <h3>Round timer</h3>
+            <p>
+              Everyone sees the same countdown. It only warns at the end: it never reveals or locks
+              anything.
+            </p>
+          </li>
+          <li>
+            <h3>Keyboard friendly</h3>
+            <p>Number keys pick cards, the facilitator role can be handed over, motion respects your settings.</p>
+          </li>
+          <li>
+            <h3>English and Brazilian Portuguese</h3>
+            <p>The interface follows your browser language and switches in the header.</p>
+          </li>
+          <li>
+            <h3>One container</h3>
+            <p>
+              Web app, Socket.IO and health check on one port. Rooms live in memory and expire on their
+              own.
+            </p>
+          </li>
+        </ul>
+      </section>
+    </main>
+
+    <footer>
+      <p>
+        Open source under the
+        <a href="https://github.com/zerobertoo/planpoker/blob/main/LICENSE">MIT license</a>
+        by José Roberto.
+      </p>
+    </footer>
+  </body>
+</html>
