@@ -1,0 +1,106 @@
+import { ArrowLeft, Check, Copy, Moon, Sun } from 'lucide-react'
+import { Link } from 'react-router'
+import { copy } from '../../lib/copy.ts'
+import { useThemeStore } from '../../stores/theme-store.ts'
+import { Button } from '../ui/button.tsx'
+import { BrandMark } from './brand-mark.tsx'
+
+function ThemeToggle() {
+  const dark = useThemeStore((state) => state.dark)
+  const toggle = useThemeStore((state) => state.toggle)
+  const label = dark ? copy.theme.toLight : copy.theme.toDark
+
+  return (
+    <Button
+      variant="outline"
+      size="icon"
+      className="rounded-full"
+      onClick={toggle}
+      aria-label={label}
+      title={label}
+    >
+      {dark ? (
+        <Sun className="size-4" aria-hidden="true" />
+      ) : (
+        <Moon className="size-4" aria-hidden="true" />
+      )}
+    </Button>
+  )
+}
+
+interface PageHeaderProps {
+  round?: number
+  copyState?: 'idle' | 'copied' | 'failed'
+  onCopyLink?: () => void
+}
+
+export function PageHeader({ round, copyState = 'idle', onCopyLink }: PageHeaderProps) {
+  const copyLabel =
+    copyState === 'copied'
+      ? copy.header.copied
+      : copyState === 'failed'
+        ? copy.header.copyFailed
+        : copy.header.copyLink
+
+  return (
+    <header className="border-b border-border">
+      <div className="page-width flex min-h-20 items-center justify-between gap-4">
+        <div className="flex items-center gap-4">
+          <Link
+            to="/"
+            className="inline-flex min-h-11 items-center gap-2 rounded-md"
+            aria-label={copy.brandLabel}
+          >
+            <BrandMark className="size-8" />
+            <span className="font-serif text-[1.625rem] leading-none">{copy.brand}</span>
+          </Link>
+          {round !== undefined && (
+            <span className="border-l border-border pl-4 font-mono text-xs text-muted-foreground">
+              {copy.header.round} {String(round).padStart(2, '0')}
+            </span>
+          )}
+        </div>
+        <div className="flex items-center gap-2">
+          {onCopyLink && (
+            <Button
+              variant="outline"
+              onClick={onCopyLink}
+              aria-label={copy.header.copyLink}
+              title={copy.header.copyLink}
+            >
+              {copyState === 'copied' ? (
+                <Check className="size-4" aria-hidden="true" />
+              ) : (
+                <Copy className="size-4" aria-hidden="true" />
+              )}
+              <span className="hidden min-[480px]:inline" aria-live="polite">
+                {copyLabel}
+              </span>
+            </Button>
+          )}
+          <ThemeToggle />
+        </div>
+      </div>
+    </header>
+  )
+}
+
+export function PageFooter({ backToHome = false }: { backToHome?: boolean }) {
+  return (
+    <footer className="mt-auto border-t border-border">
+      <div className="page-width flex min-h-16 items-center justify-between gap-4 text-muted-foreground">
+        {backToHome ? (
+          <Link
+            to="/"
+            className="inline-flex min-h-11 items-center gap-2 rounded-md text-[0.8125rem] hover:text-foreground"
+          >
+            <ArrowLeft className="size-4" aria-hidden="true" />
+            {copy.footer.back}
+          </Link>
+        ) : (
+          <span className="text-[0.8125rem]">{copy.footer.note}</span>
+        )}
+      </div>
+    </footer>
+  )
+}

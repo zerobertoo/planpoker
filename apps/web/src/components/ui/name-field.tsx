@@ -1,0 +1,43 @@
+import { MAX_NAME_LENGTH } from '@planpoker/shared'
+import { AlertCircle } from 'lucide-react'
+import { useId } from 'react'
+
+interface NameFieldProps {
+  label: string
+  value: string
+  onChange: (value: string) => void
+  placeholder?: string
+  error?: string | null
+}
+
+export function NameField({ label, value, onChange, placeholder, error }: NameFieldProps) {
+  const fieldId = useId()
+  const errorId = `${fieldId}-error`
+
+  return (
+    <div>
+      <label htmlFor={fieldId} className="mb-2 block text-[0.8125rem] font-medium">
+        {label}
+      </label>
+      <input
+        id={fieldId}
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+        placeholder={placeholder}
+        autoComplete="given-name"
+        maxLength={MAX_NAME_LENGTH}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={error ? errorId : undefined}
+        className={`h-12 w-full rounded-md border bg-surface px-4 text-base text-foreground placeholder:text-muted-foreground ${
+          error ? 'border-danger' : 'border-border-strong'
+        }`}
+      />
+      {error && (
+        <p id={errorId} className="mt-2 flex items-center gap-2 text-[0.8125rem] text-danger">
+          <AlertCircle className="size-4 shrink-0" aria-hidden="true" />
+          {error}
+        </p>
+      )}
+    </div>
+  )
+}

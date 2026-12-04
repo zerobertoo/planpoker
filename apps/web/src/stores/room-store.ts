@@ -1,0 +1,149 @@
+import type { Ack, Deck, RoomView, Session } from '@planpoker/shared'
+import { create } from 'zustand'
+import { clearSession, loadSession, saveSession } from '../lib/session-storage.ts'
+import { ensureConnected, socket } from '../lib/socket.ts'
+
+export type RoomStatus =
+  | 'idle'
+  | 'connecting'
+  | 'needs-name'
+  | 'joined'
+  | 'not-found'
+  | 'full'
+  | 'error'
+
+interface RoomStore {
+  status: RoomStatus
+  roomId: string | null
+  view: RoomView | null
+  online: boolean
+  createRoom: (name: string, deck: Deck) => Promise<string | null>
+  enterRoom: (roomId: string) => Promise<void>
+  joinWithName: (name: string) => Promise<void>
+  vote: (card: string | null) => Promise<void>
+  reveal: () => Promise<void>
+  reset: () => Promise<void>
+  leaveRoom: () => void
+}
+
+export const useRoomStore = create<RoomStore>((set, get) => {
+  // Bumped on every enter and leave so a slow join from an earlier visit can never apply its result.
+  let attempt = 0
+
+  async function joinRoom(roomId: string, name: string, token?: string): Promise<void> {
+    const mine = attempt
+    try {
+      await ensureConnected()
+      if (mine !== attempt) return
+      const result = await socket.emitWithAck('room:join', { roomId, name, token })
+      if (mine !== attempt) return
+
+      if (result.ok) {
+        saveSession(roomId, {
+          participantId: result.data.participantId,
+          token: result.data.token,
+          name,
+        })
+        set({ status: 'joined' })
+        return
+      }
+      if (result.error === 'ROOM_NOT_FOUND') {
+        clearSession(roomId)
+        set({ status: 'not-found' })
+      } else if (result.error === 'ROOM_FULL') {
+        set({ status: 'full' })
+      } else if (token) {
+        // The server also answers INVALID_PAYLOAD when a handler fails internally; with a stored name that is not the user's fault.
+        set({ status: 'error' })
+      } else {
+        set({ status: 'needs-name' })
+      }
+    } catch {
+      if (mine === attempt) set({ status: 'error' })
+    }
+  }
+
+  async function act(send: () => Promise<Ack>): Promise<void> {
+    try {
+      const result = await send()
+      if (result.ok) return
+      // The room is gone, or this participant is no longer allowed: the next room:state cannot fix it.
+      if (result.error === 'ROOM_NOT_FOUND') set({ status: 'not-found' })
+    } catch {
+      // A failed action is recovered by the next room:state after the connection returns.
+    }
+  }
+
+  socket.on('room:state', (view) => set({ view }))
+  socket.on('disconnect', () => set({ online: false }))
+  socket.on('connect', () => {
+    set({ online: true })
+    const { roomId, status } = get()
+    const stored = roomId ? loadSession(roomId) : null
+    // A new socket has no session on the server, so a reconnect must present the token again.
+    if (roomId && stored && status === 'joined') {
+      void joinRoom(roomId, stored.name, stored.token)
+    }
+  })
+
+  return {
+    status: 'idle',
+    roomId: null,
+    view: null,
+    online: socket.connected,
+
+    async createRoom(name, deck) {
+      try {
+        await ensureConnected()
+        const result = await socket.emitWithAck('room:create', { name, deck })
+        if (!result.ok) return null
+        const session: Session = result.data
+        saveSession(session.roomId, {
+          participantId: session.participantId,
+          token: session.token,
+          name,
+        })
+        set({ roomId: session.roomId, status: 'joined' })
+        return session.roomId
+      } catch {
+        return null
+      }
+    },
+
+    async enterRoom(roomId) {
+      const current = get()
+      // A failed attempt must be retryable, so only an attempt in flight or a finished join is skipped.
+      const alreadyEntering = current.status === 'connecting' || current.status === 'joined'
+      if (current.roomId === roomId && alreadyEntering) return
+      if (current.roomId) get().leaveRoom()
+
+      attempt += 1
+      set({ roomId, status: 'connecting', view: null })
+      const stored = loadSession(roomId)
+      if (!stored) {
+        set({ status: 'needs-name' })
+        return
+      }
+      await joinRoom(roomId, stored.name, stored.token)
+    },
+
+    async joinWithName(name) {
+      const { roomId } = get()
+      if (!roomId) return
+      attempt += 1
+      set({ status: 'connecting' })
+      await joinRoom(roomId, name)
+    },
+
+    vote: (card) => act(() => socket.emitWithAck('vote:cast', { card })),
+    reveal: () => act(() => socket.emitWithAck('round:reveal')),
+    reset: () => act(() => socket.emitWithAck('round:reset')),
+
+    // Leaving drops the socket: the server ties a socket to one participant for its whole life.
+    leaveRoom() {
+      attempt += 1
+      socket.disconnect()
+      set({ roomId: null, status: 'idle', view: null, online: false })
+    },
+  }
+})

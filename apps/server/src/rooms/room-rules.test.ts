@@ -1,0 +1,279 @@
+import { MAX_NAME_LENGTH, MAX_PARTICIPANTS_PER_ROOM } from '@planpoker/shared'
+import { describe, expect, it } from 'vitest'
+import { EMPTY_ROOM_TTL_MS, FACILITATOR_ABSENCE_LIMIT_MS } from './constants.ts'
+import { addParticipant, buildRoom, expectOk } from './room-fixtures.ts'
+import {
+  castVote,
+  disconnectParticipant,
+  isRoomExpired,
+  joinRoom,
+  promoteFacilitatorIfAbsent,
+  resetRound,
+  revealRound,
+} from './room-rules.ts'
+
+describe('createRoom', () => {
+  it('starts in round 1, voting, with the creator as connected facilitator', () => {
+    const room = buildRoom('tshirt')
+    expect(room.deck).toBe('tshirt')
+    expect(room.phase).toBe('voting')
+    expect(room.round).toBe(1)
+    expect(room.facilitatorId).toBe('p1')
+    expect(room.participants.p1?.connected).toBe(true)
+    expect(room.votes).toEqual({})
+    expect(room.emptySince).toBeNull()
+  })
+})
+
+describe('joinRoom', () => {
+  it('adds a new participant with the given id and token', () => {
+    const outcome = expectOk(
+      joinRoom(buildRoom(), { name: 'Bia', participantId: 'p2', newToken: 't2', now: 2000 }),
+    )
+    expect(outcome.participantId).toBe('p2')
+    expect(outcome.token).toBe('t2')
+    expect(outcome.room.participants.p2).toMatchObject({
+      name: 'Bia',
+      connected: true,
+      joinedAt: 2000,
+    })
+  })
+
+  it('numbers repeated names, ignoring case', () => {
+    let room = buildRoom()
+    room = addParticipant(room, 'ana', 'p2', 2000)
+    room = addParticipant(room, 'Ana', 'p3', 3000)
+    expect(room.participants.p2?.name).toBe('ana 2')
+    expect(room.participants.p3?.name).toBe('Ana 3')
+  })
+
+  it('keeps numbered names within the name limit', () => {
+    const longName = 'x'.repeat(MAX_NAME_LENGTH)
+    let room = buildRoom()
+    room = addParticipant(room, longName, 'p2', 2000)
+    room = addParticipant(room, longName, 'p3', 3000)
+    const numbered = room.participants.p3?.name ?? ''
+    expect(numbered.length).toBeLessThanOrEqual(MAX_NAME_LENGTH)
+    expect(numbered.endsWith(' 2')).toBe(true)
+  })
+
+  it('rejects a new participant when the room is full', () => {
+    let room = buildRoom()
+    for (let index = 2; index <= MAX_PARTICIPANTS_PER_ROOM; index++) {
+      room = addParticipant(room, `User ${index}`, `p${index}`, 1000 + index)
+    }
+    const result = joinRoom(room, {
+      name: 'Late',
+      participantId: 'late',
+      newToken: 'tl',
+      now: 9000,
+    })
+    expect(result).toEqual({ ok: false, error: 'ROOM_FULL' })
+  })
+
+  it('does not count disconnected participants against the room limit', () => {
+    let room = buildRoom()
+    for (let index = 2; index <= MAX_PARTICIPANTS_PER_ROOM; index++) {
+      room = addParticipant(room, `User ${index}`, `p${index}`, 1000 + index)
+    }
+    room = disconnectParticipant(room, 'p2', 5000)
+
+    const outcome = joinRoom(room, {
+      name: 'Late',
+      participantId: 'late',
+      newToken: 'tl',
+      now: 9000,
+    })
+    expect(outcome.ok).toBe(true)
+  })
+
+  it('restores identity and vote when the token is known, even in a full room', () => {
+    let room = buildRoom()
+    for (let index = 2; index <= MAX_PARTICIPANTS_PER_ROOM; index++) {
+      room = addParticipant(room, `User ${index}`, `p${index}`, 1000 + index)
+    }
+    room = expectOk(castVote(room, 'p2', '5'))
+    room = disconnectParticipant(room, 'p2', 5000)
+
+    const outcome = expectOk(
+      joinRoom(room, {
+        name: 'Other name',
+        token: 't-p2',
+        participantId: 'new',
+        newToken: 'new',
+        now: 6000,
+      }),
+    )
+    expect(outcome.participantId).toBe('p2')
+    expect(outcome.token).toBe('t-p2')
+    expect(outcome.room.participants.p2).toMatchObject({
+      name: 'User 2',
+      connected: true,
+      disconnectedAt: null,
+    })
+    expect(outcome.room.votes.p2).toBe('5')
+  })
+
+  it('treats an unknown token as a new participant', () => {
+    const outcome = expectOk(
+      joinRoom(buildRoom(), {
+        name: 'Bia',
+        token: 'stale',
+        participantId: 'p2',
+        newToken: 't2',
+        now: 2000,
+      }),
+    )
+    expect(outcome.participantId).toBe('p2')
+    expect(Object.keys(outcome.room.participants)).toHaveLength(2)
+  })
+})
+
+describe('disconnectParticipant', () => {
+  it('marks the participant as disconnected and records when', () => {
+    const room = disconnectParticipant(addParticipant(buildRoom(), 'Bia', 'p2', 2000), 'p2', 3000)
+    expect(room.participants.p2).toMatchObject({ connected: false, disconnectedAt: 3000 })
+    expect(room.emptySince).toBeNull()
+  })
+
+  it('sets emptySince only when the last connected participant leaves', () => {
+    let room = addParticipant(buildRoom(), 'Bia', 'p2', 2000)
+    room = disconnectParticipant(room, 'p1', 3000)
+    expect(room.emptySince).toBeNull()
+    room = disconnectParticipant(room, 'p2', 4000)
+    expect(room.emptySince).toBe(4000)
+  })
+
+  it('clears emptySince when someone returns', () => {
+    let room = disconnectParticipant(buildRoom(), 'p1', 3000)
+    room = expectOk(
+      joinRoom(room, { name: 'Ana', token: 't1', participantId: 'x', newToken: 'x', now: 4000 }),
+    ).room
+    expect(room.emptySince).toBeNull()
+  })
+
+  it('ignores unknown or already disconnected participants', () => {
+    const room = disconnectParticipant(buildRoom(), 'p1', 3000)
+    expect(disconnectParticipant(room, 'p1', 9000)).toBe(room)
+    expect(disconnectParticipant(room, 'ghost', 9000)).toBe(room)
+  })
+})
+
+describe('castVote', () => {
+  it('records and replaces a vote while voting', () => {
+    let room = expectOk(castVote(buildRoom(), 'p1', '3'))
+    expect(room.votes).toEqual({ p1: '3' })
+    room = expectOk(castVote(room, 'p1', '8'))
+    expect(room.votes).toEqual({ p1: '8' })
+  })
+
+  it('removes the vote when the card is null', () => {
+    const room = expectOk(castVote(expectOk(castVote(buildRoom(), 'p1', '3')), 'p1', null))
+    expect(room.votes).toEqual({})
+  })
+
+  it('rejects a card outside the room deck', () => {
+    expect(castVote(buildRoom('fibonacci'), 'p1', 'XL')).toEqual({
+      ok: false,
+      error: 'INVALID_PAYLOAD',
+    })
+    expect(castVote(buildRoom('tshirt'), 'p1', '5')).toEqual({
+      ok: false,
+      error: 'INVALID_PAYLOAD',
+    })
+  })
+
+  it('rejects voting after the reveal', () => {
+    const revealed = expectOk(revealRound(buildRoom(), 'p1'))
+    expect(castVote(revealed, 'p1', '3')).toEqual({ ok: false, error: 'INVALID_PHASE' })
+  })
+
+  it('rejects a vote from someone who is not in the room', () => {
+    expect(castVote(buildRoom(), 'ghost', '3')).toEqual({ ok: false, error: 'FORBIDDEN' })
+  })
+})
+
+describe('revealRound and resetRound', () => {
+  it('lets only the facilitator reveal', () => {
+    const room = addParticipant(buildRoom(), 'Bia', 'p2', 2000)
+    expect(revealRound(room, 'p2')).toEqual({ ok: false, error: 'FORBIDDEN' })
+    expect(expectOk(revealRound(room, 'p1')).phase).toBe('revealed')
+  })
+
+  it('rejects revealing twice', () => {
+    const revealed = expectOk(revealRound(buildRoom(), 'p1'))
+    expect(revealRound(revealed, 'p1')).toEqual({ ok: false, error: 'INVALID_PHASE' })
+  })
+
+  it('lets only the facilitator reset, clearing votes and advancing the round', () => {
+    let room = addParticipant(buildRoom(), 'Bia', 'p2', 2000)
+    room = expectOk(castVote(room, 'p2', '5'))
+    room = expectOk(revealRound(room, 'p1'))
+    expect(resetRound(room, 'p2')).toEqual({ ok: false, error: 'FORBIDDEN' })
+
+    const next = expectOk(resetRound(room, 'p1'))
+    expect(next).toMatchObject({ phase: 'voting', round: 2, votes: {} })
+  })
+
+  it('allows discarding a round that is still open', () => {
+    const room = expectOk(castVote(buildRoom(), 'p1', '5'))
+    expect(expectOk(resetRound(room, 'p1'))).toMatchObject({ phase: 'voting', round: 2, votes: {} })
+  })
+})
+
+describe('promoteFacilitatorIfAbsent', () => {
+  function roomWithAbsentFacilitator() {
+    let room = buildRoom('fibonacci', 1000)
+    room = addParticipant(room, 'Bia', 'p2', 2000)
+    room = addParticipant(room, 'Caio', 'p3', 3000)
+    return disconnectParticipant(room, 'p1', 10_000)
+  }
+
+  it('keeps the facilitator before the limit', () => {
+    const room = roomWithAbsentFacilitator()
+    const justBefore = 10_000 + FACILITATOR_ABSENCE_LIMIT_MS - 1
+    expect(promoteFacilitatorIfAbsent(room, justBefore).facilitatorId).toBe('p1')
+  })
+
+  it('hands over to the longest-standing connected participant at the limit', () => {
+    let room = roomWithAbsentFacilitator()
+    room = disconnectParticipant(room, 'p2', 11_000)
+    const promoted = promoteFacilitatorIfAbsent(room, 10_000 + FACILITATOR_ABSENCE_LIMIT_MS)
+    expect(promoted.facilitatorId).toBe('p3')
+  })
+
+  it('does nothing when the facilitator is connected or nobody can take over', () => {
+    const connected = buildRoom()
+    expect(promoteFacilitatorIfAbsent(connected, 999_999)).toBe(connected)
+
+    const alone = disconnectParticipant(buildRoom(), 'p1', 2000)
+    expect(promoteFacilitatorIfAbsent(alone, 999_999)).toBe(alone)
+  })
+
+  it('does not give the role back when the former facilitator returns', () => {
+    const room = roomWithAbsentFacilitator()
+    const promoted = promoteFacilitatorIfAbsent(room, 10_000 + FACILITATOR_ABSENCE_LIMIT_MS)
+    const returned = expectOk(
+      joinRoom(promoted, {
+        name: 'Ana',
+        token: 't1',
+        participantId: 'x',
+        newToken: 'x',
+        now: 80_000,
+      }),
+    ).room
+    expect(returned.facilitatorId).toBe('p2')
+  })
+})
+
+describe('isRoomExpired', () => {
+  it('expires only after the room stays empty for the full TTL', () => {
+    const room = disconnectParticipant(buildRoom(), 'p1', 5000)
+    expect(isRoomExpired(room, 5000 + EMPTY_ROOM_TTL_MS - 1)).toBe(false)
+    expect(isRoomExpired(room, 5000 + EMPTY_ROOM_TTL_MS)).toBe(true)
+  })
+
+  it('never expires a room with someone connected', () => {
+    expect(isRoomExpired(buildRoom(), Number.MAX_SAFE_INTEGER)).toBe(false)
+  })
+})

@@ -1,0 +1,21 @@
+{
+  "name": "@planpoker/server",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node --watch src/index.ts",
+    "start": "node src/index.ts",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@fastify/static": "^11.0.0",
+    "@planpoker/shared": "workspace:*",
+    "fastify": "^5.12.8",
+    "socket.io": "^4.8.4"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "socket.io-client": "^4.8.4"
+  }
+}

@@ -1,0 +1,57 @@
+import { describe, expect, it } from 'vitest'
+import { addParticipant, buildRoom, expectOk } from './room-fixtures.ts'
+import { castVote, revealRound } from './room-rules.ts'
+import { toRoomView } from './room-view.ts'
+
+function roomWithVotes() {
+  let room = addParticipant(buildRoom(), 'Bia', 'p2', 2000)
+  room = expectOk(castVote(room, 'p1', '13'))
+  room = expectOk(castVote(room, 'p2', '5'))
+  return room
+}
+
+describe('toRoomView', () => {
+  it('shows only hasVoted and the viewer own vote while voting', () => {
+    const view = toRoomView(roomWithVotes(), 'p1')
+    expect(view.phase).toBe('voting')
+    expect(view.viewerVote).toBe('13')
+    expect(view.participants.map(({ id, hasVoted }) => ({ id, hasVoted }))).toEqual([
+      { id: 'p1', hasVoted: true },
+      { id: 'p2', hasVoted: true },
+    ])
+    expect('votes' in view).toBe(false)
+    expect('results' in view).toBe(false)
+  })
+
+  it('never serializes another participant vote or any token while voting', () => {
+    const serialized = JSON.stringify(toRoomView(roomWithVotes(), 'p1'))
+    expect(serialized).not.toContain('"5"')
+    expect(serialized).not.toContain('t-p2')
+    expect(serialized).not.toContain('"t1"')
+    expect(serialized).not.toContain('token')
+  })
+
+  it('reports hasVoted false and no own vote for someone who has not voted', () => {
+    const room = addParticipant(buildRoom(), 'Bia', 'p2', 2000)
+    const view = toRoomView(room, 'p2')
+    expect(view.viewerVote).toBeNull()
+    expect(view.participants.every((participant) => !participant.hasVoted)).toBe(true)
+  })
+
+  it('reveals every vote and the results after the reveal', () => {
+    const revealed = expectOk(revealRound(roomWithVotes(), 'p1'))
+    const view = toRoomView(revealed, 'p2')
+    if (view.phase !== 'revealed') throw new Error('expected a revealed view')
+    expect(view.votes).toEqual({ p1: '13', p2: '5' })
+    expect(view.results.average).toBe(9)
+    expect(view.results.consensus).toBe(false)
+    expect(JSON.stringify(view)).not.toContain('token')
+  })
+
+  it('lists participants by join order', () => {
+    let room = buildRoom()
+    room = addParticipant(room, 'Caio', 'p3', 3000)
+    room = addParticipant(room, 'Bia', 'p2', 2000)
+    expect(toRoomView(room, 'p1').participants.map(({ id }) => id)).toEqual(['p1', 'p2', 'p3'])
+  })
+})

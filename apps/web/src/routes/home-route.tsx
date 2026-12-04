@@ -1,0 +1,91 @@
+import type { Deck } from '@planpoker/shared'
+import { ArrowRight, Sparkles } from 'lucide-react'
+import { motion, useReducedMotion } from 'motion/react'
+import { type FormEvent, useState } from 'react'
+import { useNavigate } from 'react-router'
+import { DeckPicker } from '../components/poker/deck-picker.tsx'
+import { HomeArt } from '../components/poker/home-art.tsx'
+import { PageFooter, PageHeader } from '../components/poker/page-chrome.tsx'
+import { Button } from '../components/ui/button.tsx'
+import { NameField } from '../components/ui/name-field.tsx'
+import { copy } from '../lib/copy.ts'
+import { useRoomStore } from '../stores/room-store.ts'
+
+export function HomeRoute() {
+  const reduced = useReducedMotion()
+  const navigate = useNavigate()
+  const createRoom = useRoomStore((state) => state.createRoom)
+  const [name, setName] = useState('')
+  const [deck, setDeck] = useState<Deck>('fibonacci')
+  const [creating, setCreating] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  async function handleSubmit(event: FormEvent) {
+    event.preventDefault()
+    if (!name.trim()) {
+      setError(copy.join.invalidName)
+      return
+    }
+    setError(null)
+    setCreating(true)
+    const roomId = await createRoom(name.trim(), deck)
+    setCreating(false)
+    if (roomId) {
+      await navigate(`/r/${roomId}`)
+    } else {
+      setError(copy.home.createFailed)
+    }
+  }
+
+  return (
+    <div className="flex min-h-svh flex-col overflow-clip">
+      <PageHeader />
+      <main className="page-width grid flex-1 items-center gap-6 py-10 min-[800px]:grid-cols-2 min-[800px]:py-16">
+        <motion.div
+          className="mx-auto w-full max-w-[34rem]"
+          initial={{ opacity: 0, y: reduced ? 0 : 15 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.65 }}
+        >
+          <p className="font-mono text-xs text-muted-foreground">{copy.home.eyebrow}</p>
+          <h1 className="mt-4 font-serif text-[clamp(2.75rem,6vw,4.5rem)] leading-[1.08]">
+            {copy.home.title}
+            <br />
+            <span className="text-primary">{copy.home.titleAccent}</span>
+          </h1>
+          <p className="mt-5 max-w-[34ch] text-muted-foreground">{copy.home.introduction}</p>
+          <form
+            className="mt-8 flex max-w-[24rem] flex-col gap-5"
+            onSubmit={handleSubmit}
+            noValidate
+          >
+            <NameField
+              label={copy.home.nameLabel}
+              value={name}
+              onChange={setName}
+              placeholder={copy.home.namePlaceholder}
+              error={error}
+            />
+            <DeckPicker value={deck} onChange={setDeck} />
+            <Button
+              type="submit"
+              variant="primary"
+              size="action"
+              disabled={creating}
+              className="justify-between"
+            >
+              {creating ? copy.home.creating : copy.home.create}
+              <ArrowRight className="size-4" aria-hidden="true" />
+            </Button>
+            <p className="flex items-center gap-2 text-[0.8125rem] text-muted-foreground">
+              <Sparkles className="size-3.5 shrink-0" aria-hidden="true" />
+              {copy.home.note}
+            </p>
+          </form>
+        </motion.div>
+        <HomeArt />
+      </main>
+      <PageFooter />
+    </div>
+  )
+}

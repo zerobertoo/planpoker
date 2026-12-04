@@ -1,0 +1,327 @@
+---
+name: PlanPoker
+description: A card table where the team estimates together in real time: light paper, felt green, and cards that move.
+colors:
+  primary: "#2f6f5e"
+  primary-foreground: "#fbfcf8"
+  background: "#f4f6f2"
+  surface: "#fdfefb"
+  foreground: "#1a2b20"
+  muted: "#e7eae4"
+  muted-foreground: "#5f685e"
+  accent: "#d2eada"
+  border: "#cfd6c9"
+  border-strong: "#7d897a"
+  table: "#d3e5d1"
+  table-ring: "#b4d1b6"
+  olive: "#66723a"
+  olive-foreground: "#fbfcf8"
+  danger: "#b04838"
+  dark-background: "#101a13"
+  dark-surface: "#1d2921"
+  dark-foreground: "#e9ecdf"
+  dark-muted: "#1d261f"
+  dark-muted-foreground: "#97a191"
+  dark-primary: "#65b694"
+  dark-primary-foreground: "#0a1d12"
+  dark-accent: "#254030"
+  dark-border: "#394237"
+  dark-border-strong: "#6b7868"
+  dark-table: "#1c3323"
+  dark-table-ring: "#32503d"
+  dark-olive: "#969e66"
+  dark-olive-foreground: "#181a07"
+  dark-danger: "#e0796a"
+  avatar-mint: "#a3d9c0"
+  avatar-peach: "#f6c6ab"
+  avatar-lilac: "#d3cdf0"
+  avatar-olive: "#ced299"
+  avatar-blue: "#b4d4e7"
+  avatar-rose: "#f5cbcd"
+  avatar-ink: "#24352a"
+typography:
+  display:
+    fontFamily: "DM Serif Display, Georgia, serif"
+    fontSize: "clamp(2.75rem, 6vw, 4.5rem)"
+    fontWeight: 400
+    lineHeight: 1.08
+    letterSpacing: "normal"
+  headline:
+    fontFamily: "DM Serif Display, Georgia, serif"
+    fontSize: "2.25rem"
+    fontWeight: 400
+    lineHeight: 1.2
+  title:
+    fontFamily: "DM Serif Display, Georgia, serif"
+    fontSize: "1.5rem"
+    fontWeight: 400
+    lineHeight: 1.2
+  body:
+    fontFamily: "DM Sans, system-ui, sans-serif"
+    fontSize: "0.9375rem"
+    fontWeight: 400
+    lineHeight: 1.6
+  body-small:
+    fontFamily: "DM Sans, system-ui, sans-serif"
+    fontSize: "0.8125rem"
+    fontWeight: 400
+    lineHeight: 1.6
+  label:
+    fontFamily: "DM Sans, system-ui, sans-serif"
+    fontSize: "0.8125rem"
+    fontWeight: 500
+    lineHeight: 1.4
+  mono-label:
+    fontFamily: "DM Mono, ui-monospace, monospace"
+    fontSize: "0.75rem"
+    fontWeight: 400
+    lineHeight: 1.5
+  card-value:
+    fontFamily: "DM Mono, ui-monospace, monospace"
+    fontSize: "1.5rem"
+    fontWeight: 500
+    lineHeight: 1
+rounded:
+  sm: "4px"
+  md: "8px"
+  card: "8px"
+  full: "9999px"
+spacing:
+  xs: "4px"
+  sm: "8px"
+  md: "16px"
+  lg: "24px"
+  xl: "40px"
+  2xl: "64px"
+components:
+  button-primary:
+    backgroundColor: "{colors.primary}"
+    textColor: "{colors.primary-foreground}"
+    rounded: "{rounded.md}"
+    height: "44px"
+    padding: "0 24px"
+  button-primary-hover:
+    backgroundColor: "#276050"
+  button-outline:
+    backgroundColor: "{colors.surface}"
+    textColor: "{colors.foreground}"
+    rounded: "{rounded.md}"
+    height: "44px"
+    padding: "0 16px"
+  button-ghost:
+    backgroundColor: "transparent"
+    textColor: "{colors.foreground}"
+    rounded: "{rounded.md}"
+    height: "44px"
+    padding: "0 12px"
+  input-text:
+    backgroundColor: "{colors.surface}"
+    textColor: "{colors.foreground}"
+    rounded: "{rounded.md}"
+    height: "48px"
+    padding: "0 16px"
+  option-card:
+    backgroundColor: "{colors.surface}"
+    textColor: "{colors.foreground}"
+    rounded: "{rounded.md}"
+    height: "48px"
+    padding: "0 14px"
+  option-card-selected:
+    backgroundColor: "{colors.accent}"
+    textColor: "{colors.primary}"
+  playing-card:
+    backgroundColor: "{colors.surface}"
+    textColor: "{colors.foreground}"
+    rounded: "{rounded.card}"
+  playing-card-selected:
+    backgroundColor: "{colors.primary}"
+    textColor: "{colors.primary-foreground}"
+  playing-card-back:
+    backgroundColor: "{colors.primary}"
+    textColor: "{colors.primary-foreground}"
+  phase-badge:
+    backgroundColor: "transparent"
+    textColor: "{colors.primary}"
+    rounded: "{rounded.sm}"
+    padding: "8px 12px"
+---
+
+# Design System: PlanPoker
+
+## Overview
+
+**Creative North Star: "The Card Table"**
+
+A planning meeting seen from above: a felt-green table on light paper, cards face down, and the small joy of everyone flipping at once. This is a tool (Operate mode), so the table organizes the task and the personality lives in the cards: the weight of the paper, the diamond-pattern back, the flip on reveal. Everything else stays quiet: small readable text, thin borders, nothing decorative for its own sake.
+
+The palette is felt green and paper, with olive as a second tone. Headings use a serif (a notebook voice), body text uses a sans, and anything that is a number, label or card value uses a monospace. The same structure holds in light and dark: dark is the table at night, not an inversion.
+
+Motion is part of the product, not decoration: the owner asked for an interface that is lively and interactive. So every animation has a clear role (vote, reveal, result, reset, presence) with a beginning and an end. Nothing pulses or floats without reason once a round has started.
+
+**Key Characteristics:**
+- Light paper, felt green and olive; the `#2f6f5e` accent on roughly 10% of a screen at most.
+- Flat surfaces with a thin border; shadow only on cards and on things that lift.
+- Three families with fixed jobs: serif for voice, sans for reading, mono for data.
+- Physical cards as the main component, with front, back and flip.
+- Rich, event-driven motion; honors `prefers-reduced-motion`.
+- State is never conveyed by color alone: an icon, text or shape always accompanies it.
+
+## Colors
+
+Felt green over paper, with olive and a pastel avatar set. Values are hex, normalized from the reference's `oklch` tokens. `#2f6f5e` and `#f4f6f2` come from the PRD and win over the reference.
+
+### Primary
+- **Felt Green** (`#2f6f5e`; dark `#65b694`): primary button, card backs, selected card, focus, active status and text highlight. Rare by rule.
+
+### Secondary
+- **Olive** (`#66723a`; dark `#969e66`): second accent. Alternating bars in the distribution and the outline on extreme cards in a divergent round. White text on it passes at 5.05:1. The reference used `#788445`, which only reaches 3.92:1.
+
+### Neutral
+- **Paper** (`#f4f6f2`; dark `#101a13`): page background.
+- **Fresh Paper** (`#fdfefb`; dark `#1d2921`): cards, fields and raised surfaces.
+- **Forest Ink** (`#1a2b20`; dark `#e9ecdf`): primary text.
+- **Muted Moss** (`#5f685e`; dark `#97a191`): secondary text. Darkened from the reference (`#636c62`) so it also passes 4.5:1 on `muted`.
+- **Mist Green** (`#d2eada`; dark `#254030`): selected-option and hover background.
+- **Paper Line** (`#cfd6c9`; dark `#394237`): dividers and decorative borders.
+- **Firm Line** (`#7d897a`; dark `#6b7868`): border of fields and controls, where the outline is the only visual cue. New token: the reference border reaches only 1.37:1 and would fail the 3:1 requirement.
+- **Felt** (`#d3e5d1`, ring `#b4d1b6`; dark `#1c3323`, ring `#32503d`): the table.
+
+### Feedback
+- **Terracotta** (`#b04838`; dark `#e0796a`): error. The reference has no error styling beyond generic toasts.
+
+### Avatars
+Six pastels (mint, peach, lilac, olive, blue, rose) with `#24352a` text, all above 8:1. They identify a person, not a state; never use them to signal vote or connection.
+
+### Named Rules
+**The Rare Felt Rule.** Primary green covers roughly 10% of a screen at most. Its rarity is what makes the main button and the chosen card stand out.
+
+**The Color Never Speaks Alone Rule.** Voted, disconnected and consensus always carry an icon or text in addition to color.
+
+## Typography
+
+**Display Font:** DM Serif Display (with Georgia, serif)
+**Body Font:** DM Sans (with system-ui, sans-serif)
+**Label/Mono Font:** DM Mono (with ui-monospace, monospace)
+
+**Character:** A notebook-voiced serif for what speaks to the person, a neutral sans for reading, and a mono for what is data. Matches the PRD (serif headings, sans body, mono numbers and labels).
+
+### Hierarchy
+- **Display** (400, `clamp(2.75rem, 6vw, 4.5rem)`, 1.08): the home screen title only.
+- **Headline** (400, 2.25rem, 1.2): room title.
+- **Title** (400, 1.5rem, 1.2): result ("Consensus", "Let's talk it through"), empty states and large stat numbers.
+- **Body** (400, 0.9375rem, 1.6): introduction and running text. Line length 65 to 75ch at most.
+- **Body Small** (400, 0.8125rem): descriptions and notes.
+- **Label** (500, 0.8125rem): field labels and buttons.
+- **Mono Label** (400, 0.75rem): round, vote count, participant status, deck caption.
+- **Card Value** (mono 500, 1.5rem on deck cards; serif 5.4rem on the large home cards).
+
+### Named Rules
+**The 12px Floor Rule.** No text below 12px (0.75rem). The reference uses 7px to 11px for labels, status and captions; that is not legible on a phone.
+
+**The Measuring Mono Rule.** Mono is only for numbers, card values, counts and data labels. Never in running sentences.
+
+## Layout
+
+A container up to 1200px with 24px gutters on phones (narrower side margins at intermediate breakpoints), with a thin-bordered header and footer. Spacing follows a 4, 8, 16, 24, 40, 64px scale, with varied rhythm (more air between blocks than inside them).
+
+- **Home:** two columns (copy and form on the left, card art on the right) from 800px; a single column below, with the art after the form.
+- **Room:** table on the left and results panel on the right (from 800px); stacked on phones. The deck is a strip at the bottom of the room.
+- **Participants:** the oval table seats up to about 8 people around it. Beyond that, seats become an ordered grid of cards inside the table itself, which supports the PRD's 30 without breaking the metaphor. The reference has only 6 fixed seats at hand-written positions; that does not scale and must not be copied.
+- **Phone:** the deck wraps into rows rather than a fan; each card has a touch target of at least 44px.
+- **Breakpoints:** 480, 800 and 1100px.
+
+### Named Rules
+**The Fingertip Rule.** Every interactive control is at least 44px tall and wide (WCAG 2.5.8 asks for 24px, but this is a phone app used in meetings). The reference has 34px buttons and 49px-wide cards with 7px text.
+
+## Elevation & Depth
+
+Hybrid: the page is flat (tonal, with a thin `border`) and only the card gets a real shadow, because it is a physical object. Extra depth appears as a response to state: the card lifts on hover and when chosen; the table gains a `primary` ring on consensus.
+
+### Shadow Vocabulary
+- **Card** (`box-shadow: 0 18px 38px -12px oklch(0.27 0.03 155 / 0.2), 0 3px 5px oklch(0.27 0.03 155 / 0.06)`; dark `0 18px 38px -12px oklch(0.08 0.02 155 / 0.5)`): large home cards.
+- **Small card** (`box-shadow: 0 4px 12px oklch(0.27 0.03 155 / 0.08)`): deck cards, votes at seats and the primary button.
+- **Table** (`box-shadow: inset 0 0 0 1px {table-ring}, 0 12px 35px -25px oklch(0.3 0.06 155 / 0.3)`): the felt, only to seat the participants.
+
+### Named Rules
+**The Flat By Default Rule.** Panels, header, fields and results are flat. If it is not a card or the table, it has no shadow.
+
+## Shapes
+
+Soft, short corners: 4px on badges, 8px on buttons, fields and cards, a full circle only on avatars and the theme button. The table is a stadium shape (125px corners) with a dashed inner line 12px in. The reference declares `radius-lg` and `radius-xl` as 8px and `radius-md` as 6px, yet mixes 3, 4, 5, 6 and 8px across components; the scale is reduced to three steps (4, 8, full).
+
+## Components
+
+### Buttons
+- **Shape:** 8px radius, 44px minimum height (52px for the page's main action).
+- **Primary:** `primary` with `primary-foreground` text, weight 600, small-card shadow; hover darkens slightly (`#276050`).
+- **Outline:** `surface` background, `border-strong` border; hover becomes `accent`.
+- **Ghost:** no background, hover `accent`. Used for back and the wordmark.
+- **Focus:** a 2px `primary` ring with a 2px offset, on every control. The reference uses `ring-1` on buttons and a 2px `outline` with a 5px offset elsewhere; the decision is a single pattern.
+- **Disabled:** reduced opacity plus the reason as text where possible ("Waiting for votes").
+
+### Inputs / Fields
+- **Style:** `surface`, 48px, 8px radius, `border-strong` border, 16px text on phones (avoids zoom on iOS).
+- **Focus:** `primary` border and ring.
+- **Error:** `danger` border, message as text below with an icon; never red alone.
+
+### Option Cards (deck picker)
+Two side-by-side buttons, 48px, with an icon, deck name and a mono sample. Selected: `accent` background, `primary` border and text, a check icon replacing the sample. `aria-pressed` is mandatory.
+
+### Playing Card (signature component)
+A rectangle with 8px radius, an index in two corners (mono value plus suit) and a central value in serif on large cards or mono on small ones. Tones: paper (default), primary, olive, mist green. The back is `primary` with an 8px inner frame and a 45-degree diamond pattern, with a central medallion carrying the suit.
+- **In the deck:** 63 x 91px on desktop; the selected card turns `primary` and rises 12px with a marker dot below; on phones, a grid that wraps into rows.
+- **At a seat:** 39 x 56px, face down until reveal, flips on Y (180 degrees) staggered per seat.
+- **Extremes:** in a divergent round, the lowest and highest cards get a 2px olive outline and a short shake. A text label accompanies it so it does not depend on color.
+- **Accessibility:** the visual is `aria-hidden`; each button has an `aria-label` ("Vote 5", "Remove vote 5") and `aria-pressed`.
+
+### Table & Seats
+A stadium-shaped table with felt and a dashed ring; at the center, a title, the vote count ("3/5 voted") and the facilitator action (Reveal or New round). Each seat has an avatar with a check badge once voted, a name, a mono status and the voted card. Disconnected: reduced opacity plus the text "Disconnected" (the reference uses 0.53 opacity, which gives 1.74:1 and is unreadable; name and status must stay legible).
+
+### Results Panel
+Empty: three tilted cards and "Ready when you are". After reveal: a title (consensus or divergence), a description, mean and median in large serif, and a horizontal bar distribution with mono counts. On the T-shirt deck, distribution only. Bars alternate `primary` and `olive`; the value and count are always also shown as text.
+
+### Navigation / Header
+A header with a serif wordmark and a two-tilted-cards mark, round in mono, a "Copy link" button (icon and text; icon only on phones) and a theme toggle. A footer strip with a back action and a short note.
+
+### Phase Badge
+A badge with 4px radius, a status dot and text ("Voting", "Revealing…", "Cards on the table"). The dot pulses only while voting. `aria-live="polite"`.
+
+## Motion
+
+Rich, event-driven motion; every animation has a role and ends. Everything honors `prefers-reduced-motion` (the reference already uses `MotionConfig reducedMotion="user"` and `useReducedMotion`): in reduced mode, transforms are swapped for a short fade or no transition.
+
+| Role | Behavior |
+| --- | --- |
+| Entrance | Blocks rise 15px and fade in over 650ms; seats enter staggered (80ms). |
+| Vote | The card leaves the deck with a spring (stiffness 190, damping 19) to the seat, back side up. |
+| Choice | The deck card rises 12px with a spring (300 / 20); hover lifts 22px with a slight tilt. |
+| Reveal | A 3, 2, 1 countdown at the table center (800ms per number); cards flip on Y over 500ms, staggered 100ms per seat. |
+| Result | The panel appears 600ms later; bars grow from 0 with a stagger; numbers roll. |
+| Consensus | The table ring turns `primary` and a single confetti burst fires with the theme colors. |
+| Divergence | The extreme cards shake once (450ms). |
+| Reset | Cards leave spinning and falling (550ms) and the deck does a short wave. |
+| Presence | Connection status changes with a fade; the phase dot pulses over 2s while voting. |
+| Home | Cards float in 4.5 to 6.5s cycles and the art follows the pointer (soft spring parallax); off on touch and with reduced motion. |
+
+### Named Rules
+**The Motion With A Reason Rule.** Every animation answers an event from the user or the team (vote, reveal, consensus, reset, join). No continuous motion inside the room apart from the phase dot. Infinite floating is for the home screen only.
+
+**The Countdown That Does Not Delay Rule.** The 3-2-1 countdown lasts about 2.4s and never blocks the facilitator from starting a new round afterward.
+
+## Do's and Don'ts
+
+### Do:
+- **Do** use `primary` (`#2f6f5e`) only for the main action, the chosen card, focus and card backs.
+- **Do** keep light and dark themes equivalent: same color roles, values adjusted for contrast.
+- **Do** use serif for voice, sans for reading and mono for data, without mixing the roles.
+- **Do** keep all text at 12px or more and every touch target at 44px or more.
+- **Do** accompany color with an icon or text for voted, disconnected, consensus and extremes.
+- **Do** animate events (vote, reveal, result, consensus, reset) with a clear purpose and end.
+
+### Don't:
+- **Don't** copy the fixed 6-seat table: placing seats at hand-written coordinates cannot support 30 participants.
+- **Don't** use opacity as the only signal for disconnected, or shrink text to 7 to 11px.
+- **Don't** put shadows on panels, header or fields; shadow belongs to the card.
+- **Don't** repeat the reference's scattered values (radii of 3, 4, 5, 6 and 8px, several button sizes, mixed `ring-1` and `outline` focus, 1.37:1 control borders).
+- **Don't** write long playful copy; the voice is direct, with personality only on consensus and divergence.
+- **Don't** make anything float or pulse continuously inside the room.

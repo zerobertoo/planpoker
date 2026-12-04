@@ -1,0 +1,69 @@
+import { DECK_CARDS, type Deck, type Phase } from '@planpoker/shared'
+import { motion, useReducedMotion } from 'motion/react'
+import { copy } from '../../lib/copy.ts'
+import { PlayingCard } from './playing-card.tsx'
+
+interface DeckStripProps {
+  deck: Deck
+  phase: Phase
+  selected: string | null
+  onVote: (card: string | null) => void
+}
+
+export function DeckStrip({ deck, phase, selected, onVote }: DeckStripProps) {
+  const reduced = useReducedMotion()
+  const cards = DECK_CARDS[deck]
+  const open = phase === 'voting'
+
+  return (
+    <section className="border-t border-border pt-6 pb-8" aria-labelledby="deck-title">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-3">
+          <h2 id="deck-title" className="font-mono text-xs uppercase">
+            {copy.deck.title}
+          </h2>
+          <span className="font-mono text-xs text-muted-foreground">
+            {copy.deckNames[deck]} · {copy.deck.cardsCount(cards.length)}
+          </span>
+        </div>
+        <span className="flex items-center gap-2 font-mono text-xs text-muted-foreground">
+          {copy.deck.yourVote}
+          <strong className="min-w-6 text-right text-sm text-primary">
+            {selected ?? copy.deck.noVote}
+          </strong>
+        </span>
+      </div>
+      {!open && <p className="mt-2 text-[0.8125rem] text-muted-foreground">{copy.deck.closed}</p>}
+      <ul className="m-0 mx-auto mt-6 flex max-w-[22rem] flex-wrap items-end justify-center gap-x-3 gap-y-5 p-0 min-[800px]:max-w-none min-[800px]:gap-2.5">
+        {cards.map((card, index) => {
+          const chosen = selected === card
+          return (
+            <li key={card} className="list-none">
+              <motion.div
+                animate={{ y: chosen ? -12 : 0 }}
+                whileHover={
+                  open && !reduced ? { y: -18, rotateZ: index < cards.length / 2 ? -3 : 3 } : {}
+                }
+                transition={{ type: 'spring', stiffness: 300, damping: 20 }}
+              >
+                <button
+                  type="button"
+                  aria-label={chosen ? copy.deck.removeVote(card) : copy.deck.vote(card)}
+                  aria-pressed={chosen}
+                  disabled={!open}
+                  onClick={() => onVote(chosen ? null : card)}
+                  className="relative block h-[4.375rem] w-12 cursor-pointer rounded-md p-0 shadow-small-card disabled:cursor-not-allowed disabled:opacity-70 min-[800px]:h-[5.6875rem] min-[800px]:w-[3.9375rem]"
+                >
+                  <PlayingCard value={card} size="deck" tone={chosen ? 'primary' : 'paper'} />
+                  {chosen && (
+                    <span className="absolute -bottom-3 left-1/2 size-1 -translate-x-1/2 rounded-full bg-primary" />
+                  )}
+                </button>
+              </motion.div>
+            </li>
+          )
+        })}
+      </ul>
+    </section>
+  )
+}

@@ -1,0 +1,31 @@
+import type { Deck, ErrorCode, Phase } from '@planpoker/shared'
+
+export interface Participant {
+  id: string
+  token: string
+  name: string
+  connected: boolean
+  joinedAt: number
+  // Needed to apply the 60 s facilitator absence rule.
+  disconnectedAt: number | null
+}
+
+export interface Room {
+  id: string
+  deck: Deck
+  phase: Phase
+  round: number
+  facilitatorId: string
+  participants: Record<string, Participant>
+  votes: Record<string, string>
+  emptySince: number | null
+}
+
+export interface RoomStore {
+  get(id: string): Promise<Room | null>
+  save(room: Room): Promise<void>
+  delete(id: string): Promise<void>
+  list(): Promise<Room[]>
+}
+
+export type RuleResult<Value> = { ok: true; value: Value } | { ok: false; error: ErrorCode }

@@ -1,0 +1,185 @@
+@import 'tailwindcss';
+@import './tokens.css';
+
+@layer base {
+  * {
+    border-color: var(--border);
+  }
+
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    margin: 0;
+    background: var(--background);
+    color: var(--foreground);
+    font-family: var(--font-sans);
+    font-size: 0.9375rem;
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  h1,
+  h2,
+  h3,
+  p {
+    margin: 0;
+  }
+
+  button,
+  input {
+    font: inherit;
+  }
+
+  button,
+  a,
+  input {
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  ::selection {
+    background: var(--accent);
+    color: var(--foreground);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+  }
+
+  input:focus-visible {
+    outline-offset: 0;
+    border-color: var(--primary);
+  }
+}
+
+@layer components {
+  .page-width {
+    width: min(1200px, calc(100% - 36px));
+    margin-inline: auto;
+  }
+
+  @media (min-width: 480px) {
+    .page-width {
+      width: min(1200px, calc(100% - 48px));
+    }
+  }
+
+  @media (min-width: 1100px) {
+    .page-width {
+      width: min(1200px, calc(100% - 96px));
+    }
+  }
+
+  .playing-card {
+    position: relative;
+    display: flex;
+    width: 100%;
+    height: 100%;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--surface);
+    color: var(--foreground);
+  }
+
+  .playing-card[data-tone='primary'] {
+    border-color: var(--primary);
+    background: var(--primary);
+    color: var(--primary-foreground);
+  }
+
+  .playing-card[data-tone='olive'] {
+    border-color: var(--olive);
+    background: var(--olive);
+    color: var(--olive-foreground);
+  }
+
+  .playing-card[data-tone='accent'] {
+    background: var(--accent);
+    color: var(--primary);
+  }
+
+  .card-back {
+    --card-pattern: color-mix(in srgb, var(--primary-foreground) 16%, transparent);
+    border-color: var(--primary);
+    background: var(--primary);
+    color: var(--primary-foreground);
+  }
+
+  .card-back::before {
+    content: '';
+    position: absolute;
+    inset: 8px;
+    border: 1px solid var(--card-pattern);
+    border-radius: 4px;
+    background-image:
+      repeating-linear-gradient(
+        45deg,
+        transparent,
+        transparent 6px,
+        var(--card-pattern) 6px,
+        var(--card-pattern) 7px
+      ),
+      repeating-linear-gradient(
+        -45deg,
+        transparent,
+        transparent 6px,
+        var(--card-pattern) 6px,
+        var(--card-pattern) 7px
+      );
+  }
+
+  .card-back[data-size='small']::before {
+    inset: 4px;
+    border-radius: 2px;
+  }
+
+  .card-back-medallion {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    place-items: center;
+    border: 1px solid var(--card-pattern);
+    border-radius: 9999px;
+    background: var(--primary);
+  }
+
+  .table-surface {
+    background: var(--table);
+    box-shadow: var(--shadow-table);
+  }
+
+  .table-surface::before {
+    content: '';
+    position: absolute;
+    inset: 12px;
+    border: 1px dashed var(--table-ring);
+    border-radius: inherit;
+    pointer-events: none;
+  }
+
+  @keyframes status-pulse {
+    50% {
+      opacity: 0.4;
+    }
+  }
+
+  .pulse-dot {
+    animation: status-pulse 2s infinite;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

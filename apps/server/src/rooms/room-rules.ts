@@ -1,0 +1,168 @@
+import {
+  type Deck,
+  isCardOfDeck,
+  MAX_NAME_LENGTH,
+  MAX_PARTICIPANTS_PER_ROOM,
+} from '@planpoker/shared'
+import { EMPTY_ROOM_TTL_MS, FACILITATOR_ABSENCE_LIMIT_MS } from './constants.ts'
+import type { Participant, Room, RuleResult } from './types.ts'
+
+export interface CreateRoomInput {
+  roomId: string
+  deck: Deck
+  facilitatorName: string
+  facilitatorId: string
+  facilitatorToken: string
+  now: number
+}
+
+export interface JoinRoomInput {
+  name: string
+  token?: string
+  participantId: string
+  newToken: string
+  now: number
+}
+
+export interface JoinOutcome {
+  room: Room
+  participantId: string
+  token: string
+}
+
+export function createRoom(input: CreateRoomInput): Room {
+  const facilitator: Participant = {
+    id: input.facilitatorId,
+    token: input.facilitatorToken,
+    name: input.facilitatorName,
+    connected: true,
+    joinedAt: input.now,
+    disconnectedAt: null,
+  }
+  return {
+    id: input.roomId,
+    deck: input.deck,
+    phase: 'voting',
+    round: 1,
+    facilitatorId: facilitator.id,
+    participants: { [facilitator.id]: facilitator },
+    votes: {},
+    emptySince: null,
+  }
+}
+
+// A known token restores the existing identity (and its vote); anything else joins as a new participant.
+export function joinRoom(room: Room, input: JoinRoomInput): RuleResult<JoinOutcome> {
+  const returning = input.token
+    ? Object.values(room.participants).find((participant) => participant.token === input.token)
+    : undefined
+
+  if (returning) {
+    const reconnected: Participant = { ...returning, connected: true, disconnectedAt: null }
+    return {
+      ok: true,
+      value: {
+        room: {
+          ...room,
+          participants: { ...room.participants, [returning.id]: reconnected },
+          emptySince: null,
+        },
+        participantId: returning.id,
+        token: returning.token,
+      },
+    }
+  }
+
+  const currentParticipants = Object.values(room.participants)
+  // Disconnected people do not hold a seat: someone who lost their token would otherwise fill the room with ghosts.
+  const connectedCount = currentParticipants.filter(({ connected }) => connected).length
+  if (connectedCount >= MAX_PARTICIPANTS_PER_ROOM) {
+    return { ok: false, error: 'ROOM_FULL' }
+  }
+
+  const newcomer: Participant = {
+    id: input.participantId,
+    token: input.newToken,
+    name: makeNameUnique(
+      input.name,
+      currentParticipants.map((participant) => participant.name),
+    ),
+    connected: true,
+    joinedAt: input.now,
+    disconnectedAt: null,
+  }
+  return {
+    ok: true,
+    value: {
+      room: {
+        ...room,
+        participants: { ...room.participants, [newcomer.id]: newcomer },
+        emptySince: null,
+      },
+      participantId: newcomer.id,
+      token: newcomer.token,
+    },
+  }
+}
+
+export function disconnectParticipant(room: Room, participantId: string, now: number): Room {
+  const participant = room.participants[participantId]
+  if (!participant?.connected) return room
+
+  const participants = {
+    ...room.participants,
+    [participantId]: { ...participant, connected: false, disconnectedAt: now },
+  }
+  const nobodyConnected = Object.values(participants).every(({ connected }) => !connected)
+  return { ...room, participants, emptySince: nobodyConnected ? now : room.emptySince }
+}
+
+export function castVote(room: Room, participantId: string, card: string | null): RuleResult<Room> {
+  if (!room.participants[participantId]) return { ok: false, error: 'FORBIDDEN' }
+  if (room.phase !== 'voting') return { ok: false, error: 'INVALID_PHASE' }
+
+  if (card === null) {
+    const { [participantId]: _removed, ...remainingVotes } = room.votes
+    return { ok: true, value: { ...room, votes: remainingVotes } }
+  }
+  if (!isCardOfDeck(room.deck, card)) return { ok: false, error: 'INVALID_PAYLOAD' }
+  return { ok: true, value: { ...room, votes: { ...room.votes, [participantId]: card } } }
+}
+
+export function revealRound(room: Room, participantId: string): RuleResult<Room> {
+  if (participantId !== room.facilitatorId) return { ok: false, error: 'FORBIDDEN' }
+  if (room.phase !== 'voting') return { ok: false, error: 'INVALID_PHASE' }
+  return { ok: true, value: { ...room, phase: 'revealed' } }
+}
+
+// Allowed in any phase so the facilitator can also discard a round that is still open.
+export function resetRound(room: Room, participantId: string): RuleResult<Room> {
+  if (participantId !== room.facilitatorId) return { ok: false, error: 'FORBIDDEN' }
+  return { ok: true, value: { ...room, phase: 'voting', votes: {}, round: room.round + 1 } }
+}
+
+export function promoteFacilitatorIfAbsent(room: Room, now: number): Room {
+  const facilitator = room.participants[room.facilitatorId]
+  if (!facilitator || facilitator.connected || facilitator.disconnectedAt === null) return room
+  if (now - facilitator.disconnectedAt < FACILITATOR_ABSENCE_LIMIT_MS) return room
+
+  const successor = Object.values(room.participants)
+    .filter((participant) => participant.connected)
+    .sort((first, second) => first.joinedAt - second.joinedAt)[0]
+  return successor ? { ...room, facilitatorId: successor.id } : room
+}
+
+export function isRoomExpired(room: Room, now: number): boolean {
+  return room.emptySince !== null && now - room.emptySince >= EMPTY_ROOM_TTL_MS
+}
+
+function makeNameUnique(name: string, takenNames: string[]): string {
+  const taken = new Set(takenNames.map((takenName) => takenName.toLowerCase()))
+  if (!taken.has(name.toLowerCase())) return name
+
+  for (let suffix = 2; ; suffix++) {
+    const tail = ` ${suffix}`
+    const candidate = name.slice(0, MAX_NAME_LENGTH - tail.length).trimEnd() + tail
+    if (!taken.has(candidate.toLowerCase())) return candidate
+  }
+}

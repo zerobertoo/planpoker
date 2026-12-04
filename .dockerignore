@@ -1,0 +1,13 @@
+**/node_modules
+**/dist
+.git
+.github
+.claude
+.impeccable
+reference
+docs
+*.md
+!README.md
+.env
+.env.*
+**/*.tsbuildinfo

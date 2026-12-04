@@ -1,0 +1,2 @@
+export const FACILITATOR_ABSENCE_LIMIT_MS = 60_000
+export const EMPTY_ROOM_TTL_MS = 2 * 60 * 60 * 1000

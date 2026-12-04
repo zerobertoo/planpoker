@@ -1,0 +1,90 @@
+# PlanPoker
+
+Planning poker open source para times de desenvolvimento. Crie uma sala, compartilhe o link e estime em tempo real. Sem login, sem banco de dados, sem instalação: um link e um nome bastam.
+
+[Read in English](README.md)
+
+## Funcionalidades
+
+- Criar uma sala informando o seu nome e o baralho (Fibonacci ou T-shirt). Quem cria é o facilitador.
+- Entrar pelo link informando apenas o nome.
+- Ver quem está na sala, quem está conectado e quem já votou.
+- Votar e trocar o voto enquanto a rodada está aberta.
+- O facilitador revela as cartas e inicia uma nova rodada.
+- Depois de revelar: distribuição dos votos, média, mediana e indicação de consenso. No baralho T-shirt aparece só a distribuição.
+- Recarregar a página ou reconectar mantém a sua identidade e o seu voto.
+- Copiar o link da sala com um clique.
+- Temas claro e escuro, uso pelo teclado e respeito a `prefers-reduced-motion`.
+
+Os votos ficam ocultos de verdade: antes de revelar, o servidor nunca envia o valor de um voto a outro cliente, e um teste de integração com dois clientes Socket.IO prova isso.
+
+## Requisitos
+
+- Node.js 26 (veja `.nvmrc`)
+- pnpm 12 (`packageManager` no `package.json`)
+
+## Rodando localmente
+
+```sh
+pnpm install
+pnpm dev
+```
+
+O `pnpm dev` sobe o servidor na porta 3000 e o app web em `http://localhost:5173`, que repassa o Socket.IO para o servidor. Abra o endereço do app web em dois navegadores para testar uma rodada completa.
+
+## Scripts
+
+| Comando | O que faz |
+| --- | --- |
+| `pnpm dev` | Servidor e app web com recarga automática |
+| `pnpm lint` | Verificações do Biome |
+| `pnpm format` | Formatação do Biome |
+| `pnpm typecheck` | TypeScript em todos os pacotes |
+| `pnpm test` | Vitest, incluindo o teste de integração com dois clientes |
+| `pnpm build` | Build de produção do app web |
+
+## Rodando com Docker
+
+```sh
+docker build -f docker/Dockerfile -t planpoker .
+docker run --rm -p 3000:3000 planpoker
+```
+
+Depois abra `http://localhost:3000`. Um único container serve o app web, o Socket.IO e o `GET /health` na mesma porta, definida pela variável de ambiente `PORT`.
+
+> **As salas ficam na memória.** Reiniciar o servidor apaga todas as salas ativas. Salas que ficam vazias por 2 horas são removidas.
+
+## Como funciona
+
+```text
+apps/
+  web/                React, Vite, Tailwind, Zustand
+  server/
+    src/rooms/        regras puras da sala e o RoomStore
+    src/socket/       handlers do Socket.IO
+packages/
+  shared/             tipos, eventos e schemas Zod
+docker/
+```
+
+- O servidor é a fonte da verdade. Cada cliente recebe a sua própria `RoomView` filtrada: sem tokens e sem os valores dos votos antes de revelar.
+- `rooms/` não importa Fastify nem Socket.IO. Os handlers apenas validam, chamam a regra, salvam e emitem o novo estado.
+- `web` e `server` importam de `shared`, nunca um do outro.
+- O estado das salas fica atrás da interface `RoomStore`, então um armazenamento persistente pode substituir o de memória no futuro.
+
+Regras da sala:
+
+- Somente o facilitador revela e inicia uma nova rodada; o servidor valida isso.
+- Se o facilitador ficar desconectado por 60 segundos, o participante conectado há mais tempo assume.
+- Média e mediana consideram apenas votos numéricos. Consenso significa que todos os votos são iguais, ignorando ☕.
+- Nomes repetidos recebem um número no final. Uma sala comporta até 30 participantes conectados (quem se desconecta não ocupa vaga e a recupera com o token), e os nomes têm até 30 caracteres.
+
+## Documentos do projeto
+
+- [`docs/PRD.md`](docs/PRD.md): escopo, stack, regras e fases.
+- [`DESIGN.md`](DESIGN.md): o sistema de design.
+- [`PRODUCT.md`](PRODUCT.md): contexto de produto para o design.
+
+## Licença
+
+[MIT](LICENSE) © 2026 José Roberto

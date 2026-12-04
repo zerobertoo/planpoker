@@ -1,0 +1,90 @@
+# PlanPoker
+
+Open source planning poker for development teams. Create a room, share the link and estimate together in real time. No account, no database, no install: a link and a name are enough.
+
+[Leia em português](README.pt-br.md)
+
+## Features
+
+- Create a room with your name and a deck (Fibonacci or T-shirt). The creator is the facilitator.
+- Join through the link with just a name.
+- See who is in the room, who is connected and who has already voted.
+- Vote and change your vote while the round is open.
+- The facilitator reveals the cards and starts a new round.
+- After the reveal: vote distribution, average, median and a consensus indication. The T-shirt deck shows the distribution only.
+- Reloading the page or reconnecting keeps your identity and your vote.
+- Copy the room link with one click.
+- Light and dark themes, keyboard friendly, `prefers-reduced-motion` respected.
+
+Votes stay hidden for real: before the reveal the server never sends the value of a vote to any other client, and an integration test with two Socket.IO clients proves it.
+
+## Requirements
+
+- Node.js 26 (see `.nvmrc`)
+- pnpm 12 (`packageManager` in `package.json`)
+
+## Running locally
+
+```sh
+pnpm install
+pnpm dev
+```
+
+`pnpm dev` starts the server on port 3000 and the web app on `http://localhost:5173`, which proxies Socket.IO to the server. Open the web address in two browsers to try a full round.
+
+## Scripts
+
+| Command | What it does |
+| --- | --- |
+| `pnpm dev` | Server and web app with live reload |
+| `pnpm lint` | Biome checks |
+| `pnpm format` | Biome formatting |
+| `pnpm typecheck` | TypeScript in every package |
+| `pnpm test` | Vitest, including the two-client integration test |
+| `pnpm build` | Production build of the web app |
+
+## Running with Docker
+
+```sh
+docker build -f docker/Dockerfile -t planpoker .
+docker run --rm -p 3000:3000 planpoker
+```
+
+Then open `http://localhost:3000`. A single container serves the web app, Socket.IO and `GET /health` on the same port. The port is set by the `PORT` environment variable.
+
+> **Rooms live in memory.** Restarting the server erases every active room. Rooms that stay empty for 2 hours are removed.
+
+## How it works
+
+```text
+apps/
+  web/                React, Vite, Tailwind, Zustand
+  server/
+    src/rooms/        pure room rules and the RoomStore
+    src/socket/       Socket.IO handlers
+packages/
+  shared/             types, events and Zod schemas
+docker/
+```
+
+- The server is the source of truth. Each client receives its own filtered `RoomView`: no tokens, and no vote values before the reveal.
+- `rooms/` imports neither Fastify nor Socket.IO. Handlers only validate, call a rule, save and emit the new state.
+- `web` and `server` import from `shared`, never from each other.
+- Room state sits behind the `RoomStore` interface, so a persistent store can replace the in-memory one later.
+
+Room rules:
+
+- Only the facilitator reveals and starts a new round; the server enforces it.
+- If the facilitator stays disconnected for 60 seconds, the longest-connected participant takes over.
+- Average and median consider numeric votes only. Consensus means every vote is equal, ignoring ☕.
+- Repeated names get a number suffix. A room holds up to 30 connected participants (people who disconnected do not take a seat, and get theirs back with their token), and names have up to 30 characters.
+
+## Project documents
+
+- [`docs/PRD.md`](docs/PRD.md): scope, stack, rules and phases (in Portuguese).
+- [`DESIGN.md`](DESIGN.md): the design system.
+- [`PRODUCT.md`](PRODUCT.md): product context for design.
+
+## License
+
+[MIT](LICENSE) © 2026 José Roberto
