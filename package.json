@@ -19,6 +19,7 @@
     "build": "pnpm -r --if-present build",
     "typecheck": "pnpm -r --if-present typecheck",
     "test": "vitest run --passWithNoTests",
+    "test:e2e": "node scripts/run-e2e.mjs",
     "lint": "biome check .",
     "format": "biome format --write ."
   },

@@ -20,7 +20,11 @@ pnpm lint
 pnpm typecheck
 pnpm test
 pnpm build
+pnpm exec playwright install chromium
+pnpm test:e2e
 ```
+
+The browser test needs the app built first. It starts the server on a free port and drives two real browsers, so it also covers the Socket.IO flow that unit tests cannot.
 
 ## Guidelines
 

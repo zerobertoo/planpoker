@@ -30,7 +30,7 @@ A stack está fechada: monorepo em TypeScript, SPA em React e um backend Fastify
 | Estado das salas | Memória, atrás da interface `RoomStore` | 1 |
 | Qualidade e testes | Biome, Vitest, GitHub Actions | 1 |
 | Deploy | Um container Docker no Dokploy | 1 |
-| Testes de ponta a ponta | Playwright | 2 |
+| Testes de ponta a ponta | Playwright | 1 (um fluxo com dois navegadores; a fila de tarefas e demais fluxos entram na 2) |
 | Banco | SQLite, Drizzle, `better-sqlite3`, backup com Litestream | 3 |
 | Integração | API do GitHub Issues | 4 |
 
