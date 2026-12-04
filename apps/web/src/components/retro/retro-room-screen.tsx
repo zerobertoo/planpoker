@@ -22,7 +22,6 @@ import { RetroColumnEditor } from './retro-column-editor.tsx'
 import { type ExportState, RetroExportButton } from './retro-export-button.tsx'
 import { RetroPresenceBar } from './retro-presence-bar.tsx'
 import { RetroRoomMenu } from './retro-room-menu.tsx'
-import { RetroSongCard } from './retro-song-card.tsx'
 import { RetroThrowLayer } from './retro-throw-layer.tsx'
 import { RetroThrowTray } from './retro-throw-tray.tsx'
 import { RetroViewToggle } from './retro-view-toggle.tsx'
@@ -59,8 +58,6 @@ export function RetroRoomScreen({ view }: { view: RetroRoomView }) {
   const removeParticipant = useRoomStore((state) => state.removeParticipant)
   const setLocked = useRoomStore((state) => state.setLocked)
   const regenerateAvatar = useRoomStore((state) => state.regenerateAvatar)
-  const setRetroSong = useRoomStore((state) => state.setRetroSong)
-  const setRetroSongPlayback = useRoomStore((state) => state.setRetroSongPlayback)
   const moveRetroCard = useRoomStore((state) => state.moveRetroCard)
   const groupRetroCard = useRoomStore((state) => state.groupRetroCard)
   const renameRetroGroup = useRoomStore((state) => state.renameRetroGroup)
@@ -301,12 +298,14 @@ export function RetroRoomScreen({ view }: { view: RetroRoomView }) {
           />
         )}
 
+        {/* Song module switched off while its player is being fixed; the server side stays as is.
         <RetroSongCard
           song={view.song}
           isFacilitator={view.viewerId === view.facilitatorId}
           onSet={(song) => void setRetroSong(song)}
           onPlayback={(playing, positionMs) => void setRetroSongPlayback(playing, positionMs)}
         />
+        */}
       </main>
       <PageFooter backToHome />
       <RetroThrowLayer events={thrownEvents} playback={playback} onDone={dismissThrow} />

@@ -368,7 +368,7 @@ export function RetroCanvas({
             className="absolute top-0 bottom-0 not-first:border-l not-first:border-dashed not-first:border-table-ring"
             style={{ left: index * unit, width: unit }}
           >
-            <h2 className="px-4 pt-4 font-serif text-xl leading-tight">{column.title}</h2>
+            <h2 className="px-7 pt-7 font-serif text-xl leading-tight">{column.title}</h2>
           </div>
         ))}
         {groups.map((group) => (
