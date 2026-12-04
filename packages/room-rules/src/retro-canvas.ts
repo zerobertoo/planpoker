@@ -1,6 +1,10 @@
 import {
   CANVAS_CARD_HEIGHT,
   CANVAS_CARD_WIDTH,
+  CANVAS_LANE_HEADER_HEIGHT,
+  CANVAS_LANE_PADDING,
+  CANVAS_NOTE_GAP,
+  CANVAS_NOTES_PER_ROW,
   type CanvasPoint,
   clampToCanvas,
   MAX_CANVAS_HEIGHT,
@@ -28,9 +32,6 @@ export function dropUndersizedGroups<
   }
 }
 
-const SPAWN_TOP = 0.1
-const SPAWN_GAP = 0.05
-
 function overlaps(first: CanvasPoint, second: CanvasPoint): boolean {
   return (
     Math.abs(first.x - second.x) < CANVAS_CARD_WIDTH &&
@@ -39,17 +40,20 @@ function overlaps(first: CanvasPoint, second: CanvasPoint): boolean {
 }
 
 /**
- * Where a new card appears: the first free place from the top of its lane. It only looks at the lane
- * and at what is already placed, never at who wrote the card or when.
+ * Where a new card appears: the first free cell of the lane's grid, row by row from the top left.
+ * It only looks at the lane and at what is already placed, never at who wrote the card or when.
  */
 export function spawnSlot(placed: CanvasPoint[], laneIndex: number): CanvasPoint {
-  const x = laneIndex + (1 - CANVAS_CARD_WIDTH) / 2
   const lastY = MAX_CANVAS_HEIGHT - CANVAS_CARD_HEIGHT
-  for (let y = SPAWN_TOP; y <= lastY; y += CANVAS_CARD_HEIGHT + SPAWN_GAP) {
-    const candidate = { x, y }
-    if (!placed.some((card) => overlaps(card, candidate))) return candidate
+  const stepX = CANVAS_CARD_WIDTH + CANVAS_NOTE_GAP
+  const stepY = CANVAS_CARD_HEIGHT + CANVAS_NOTE_GAP
+  for (let y = CANVAS_LANE_HEADER_HEIGHT; y <= lastY; y += stepY) {
+    for (let column = 0; column < CANVAS_NOTES_PER_ROW; column += 1) {
+      const candidate = { x: laneIndex + CANVAS_LANE_PADDING + column * stepX, y }
+      if (!placed.some((card) => overlaps(card, candidate))) return candidate
+    }
   }
-  return { x, y: lastY }
+  return { x: laneIndex + CANVAS_LANE_PADDING, y: lastY }
 }
 
 /**

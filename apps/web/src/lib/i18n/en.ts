@@ -70,6 +70,7 @@ export const en = {
     nameOnCard: 'Name on this card',
     byAuthor: (name: string) => `by ${name}`,
     noAuthor: 'Anonymous',
+    openNote: (text: string) => `Open the note “${text}”`,
     mine: 'yours',
     edit: 'Edit',
     editFor: (text: string) => `Edit the card “${text}”`,

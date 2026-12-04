@@ -51,6 +51,11 @@
   --avatar-olive: #ced299;
   --avatar-blue: #b4d4e7;
   --avatar-rose: #f5cbcd;
+  --note-ink: #24352a;
+  --note-green: #cfe4b4;
+  --note-yellow: #f3e3a0;
+  --note-pink: #f5cbd6;
+  --note-blue: #bcd9ec;
   --shadow-card: 0 18px 38px -12px rgb(26 43 32 / 0.2), 0 3px 5px rgb(26 43 32 / 0.06);
   --shadow-small-card: 0 4px 12px rgb(26 43 32 / 0.08);
   --shadow-table: inset 0 0 0 1px var(--table-ring), 0 12px 35px -25px rgb(30 55 38 / 0.3);
@@ -99,6 +104,11 @@
   --color-olive: var(--olive);
   --color-olive-foreground: var(--olive-foreground);
   --color-danger: var(--danger);
+  --color-note-ink: var(--note-ink);
+  --color-note-green: var(--note-green);
+  --color-note-yellow: var(--note-yellow);
+  --color-note-pink: var(--note-pink);
+  --color-note-blue: var(--note-blue);
   --radius-sm: 4px;
   --radius-md: 8px;
   --shadow-card: var(--shadow-card);

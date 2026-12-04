@@ -73,6 +73,7 @@ export const ptBR: Copy = {
     nameOnCard: 'Nome neste cartão',
     byAuthor: (name: string) => `por ${name}`,
     noAuthor: 'Anônimo',
+    openNote: (text: string) => `Abrir a nota “${text}”`,
     mine: 'seu',
     edit: 'Editar',
     editFor: (text: string) => `Editar o cartão “${text}”`,

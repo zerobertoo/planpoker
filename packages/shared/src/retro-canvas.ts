@@ -1,5 +1,6 @@
-export const CANVAS_CARD_WIDTH = 0.8
-export const CANVAS_CARD_HEIGHT = 0.4
+// A card on the canvas is a small square sticky note; a lane holds a grid of them, as on a whiteboard.
+export const CANVAS_CARD_WIDTH = 0.22
+export const CANVAS_CARD_HEIGHT = 0.22
 export const MAX_CANVAS_HEIGHT = 8
 
 export interface CanvasPoint {
@@ -7,24 +8,39 @@ export interface CanvasPoint {
   y: number
 }
 
-const GROUP_PADDING = 0.04
-const GROUP_HEADER_HEIGHT = 0.14
-const GROUP_FAN_STEP = 0.04
-const GROUP_FAN_SLOTS = 2
+export const CANVAS_LANE_PADDING = 0.03
+export const CANVAS_NOTE_GAP = 0.02
+export const CANVAS_NOTES_PER_ROW = 4
+export const CANVAS_LANE_HEADER_HEIGHT = 0.2
+
+const GROUP_PADDING = 0.03
+const GROUP_HEADER_HEIGHT = 0.12
+const GROUP_COLUMNS = 2
+const GROUP_ROWS = 3
+const GROUP_SLOTS = GROUP_COLUMNS * GROUP_ROWS
 
 // The footprint does not depend on how many cards are inside, so a group never grows over its neighbours.
-// It is no wider than a lane, so a group dropped in one column never spills into the next.
+// It is narrower than a lane, so a group dropped in one column never spills into the next.
 export const CANVAS_GROUP_WIDTH =
-  CANVAS_CARD_WIDTH + GROUP_PADDING * 2 + GROUP_FAN_STEP * GROUP_FAN_SLOTS
+  GROUP_PADDING * 2 + GROUP_COLUMNS * CANVAS_CARD_WIDTH + (GROUP_COLUMNS - 1) * CANVAS_NOTE_GAP
 export const CANVAS_GROUP_HEIGHT =
-  GROUP_HEADER_HEIGHT + CANVAS_CARD_HEIGHT + GROUP_PADDING + GROUP_FAN_STEP * GROUP_FAN_SLOTS
+  GROUP_HEADER_HEIGHT +
+  GROUP_PADDING +
+  GROUP_ROWS * CANVAS_CARD_HEIGHT +
+  (GROUP_ROWS - 1) * CANVAS_NOTE_GAP
 
-/** Where the card at `index` sits inside a group whose top left corner is `origin`: a fan, later cards on top. */
+/**
+ * Where the card at `index` sits inside a group whose top left corner is `origin`: a grid that
+ * fills row by row, so every card in the group stays readable.
+ */
 export function layoutGroup(origin: CanvasPoint, index: number): CanvasPoint {
-  const slot = index % (GROUP_FAN_SLOTS + 1)
+  const slot = index % GROUP_SLOTS
   return {
-    x: origin.x + GROUP_PADDING + slot * GROUP_FAN_STEP,
-    y: origin.y + GROUP_HEADER_HEIGHT + slot * GROUP_FAN_STEP,
+    x: origin.x + GROUP_PADDING + (slot % GROUP_COLUMNS) * (CANVAS_CARD_WIDTH + CANVAS_NOTE_GAP),
+    y:
+      origin.y +
+      GROUP_HEADER_HEIGHT +
+      Math.floor(slot / GROUP_COLUMNS) * (CANVAS_CARD_HEIGHT + CANVAS_NOTE_GAP),
   }
 }
 
@@ -36,9 +52,11 @@ export function clampCursorToCanvas(point: CanvasPoint, laneCount: number): Canv
   }
 }
 
+/** A group stays inside the lane where most of it sits, so it never covers the neighbouring column. */
 export function clampGroupToCanvas(point: CanvasPoint, laneCount: number): CanvasPoint {
+  const lane = Math.min(Math.max(Math.floor(point.x + CANVAS_GROUP_WIDTH / 2), 0), laneCount - 1)
   return {
-    x: Math.min(Math.max(point.x, 0), laneCount - CANVAS_GROUP_WIDTH),
+    x: Math.min(Math.max(point.x, lane), lane + 1 - CANVAS_GROUP_WIDTH),
     y: Math.min(Math.max(point.y, 0), MAX_CANVAS_HEIGHT - CANVAS_GROUP_HEIGHT),
   }
 }

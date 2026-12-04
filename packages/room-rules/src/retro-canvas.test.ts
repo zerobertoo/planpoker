@@ -23,17 +23,22 @@ describe('clampToCanvas', () => {
 })
 
 describe('spawnSlot', () => {
-  it('starts at the top of the lane, centred in it', () => {
+  it('starts at the top left of the lane, below its title', () => {
     const slot = spawnSlot([], 1)
-    expect(slot.x).toBeCloseTo(1 + (1 - CANVAS_CARD_WIDTH) / 2)
-    expect(slot.y).toBeGreaterThanOrEqual(0)
-    expect(slot.y).toBeLessThan(0.2)
+    expect(slot.x).toBeGreaterThanOrEqual(1)
+    expect(slot.x).toBeLessThan(1.1)
+    expect(slot.y).toBeGreaterThanOrEqual(0.1)
+    expect(slot.y).toBeLessThan(0.3)
   })
 
-  it('never lands on a card that is already there', () => {
+  it('fills a row of the lane before starting the next one', () => {
     const first = spawnSlot([], 0)
     const second = spawnSlot([first], 0)
-    expect(second.y).toBeGreaterThanOrEqual(first.y + CANVAS_CARD_HEIGHT)
+    expect(second.y).toBe(first.y)
+    expect(second.x).toBeGreaterThanOrEqual(first.x + CANVAS_CARD_WIDTH)
+    const row = [first, second, spawnSlot([first, second], 0)]
+    const fourth = spawnSlot([...row, spawnSlot(row, 0)], 0)
+    expect(fourth.y).toBeGreaterThanOrEqual(first.y + CANVAS_CARD_HEIGHT)
   })
 
   it('reuses a hole left by a card that was moved away', () => {
