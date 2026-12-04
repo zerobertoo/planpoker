@@ -48,7 +48,7 @@ packages/
   room-rules/         pure rules, RoomStore and TeamStore
   shared/             types, events and Zod schemas
 docker/
-docker-compose.yml
+compose.yaml
 pnpm-workspace.yaml
 ```
 
@@ -203,7 +203,7 @@ Quality:
 2. Integration tests with two Socket.IO clients proving that hidden votes and anonymous authors do not leak.
 3. CI with lint, type check, tests and build; a Playwright flow with two browsers.
 
-Deploy: a multi-stage build; Fastify serves the frontend, Socket.IO, the team API and `GET /health` on the same port, set by `PORT`. Restarting the server erases active rooms, and the README says so. Teams survive restarts only with a volume on `/data`; `docker-compose.yml` mounts one.
+Deploy: a multi-stage build; Fastify serves the frontend, Socket.IO, the team API and `GET /health` on the same port, set by `PORT`. Restarting the server erases active rooms, and the README says so. Teams survive restarts only with a volume on `/data`; `compose.yaml` mounts one.
 
 ## Phases and acceptance criteria
 

@@ -24,7 +24,7 @@ SprintKit ships as one container: Fastify serves the web app, Socket.IO and `GET
 
 ## Docker Compose
 
-`docker-compose.yml` at the repository root builds the image and mounts a named volume on `/data`, so teams and the song rotation survive restarts and new deploys:
+`compose.yaml` at the repository root builds the image and mounts a named volume on `/data`, so teams and the song rotation survive restarts and new deploys:
 
 ```sh
 docker compose up -d --build
