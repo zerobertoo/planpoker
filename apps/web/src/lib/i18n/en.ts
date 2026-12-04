@@ -87,6 +87,7 @@ export const en = {
     wantToTalk: (count: number) => (count === 1 ? '1 wants to talk' : `${count} want to talk`),
     cardsCount: (count: number) => `${count} ${count === 1 ? 'card' : 'cards'}`,
     people: 'People in the room',
+    roomMenu: { title: 'Room' },
     presence: {
       label: 'People in the room',
       open: (count: number) => `Show the ${count === 1 ? 'person' : `${count} people`} in the room`,
@@ -124,7 +125,6 @@ export const en = {
     unmuteThrows: 'Unmute throws',
     throwsOn: 'Throws on',
     throwsOff: 'Throws off',
-    throwsOffNotice: 'The facilitator turned throws off.',
     throwTooFast: 'Easy there, wait a moment.',
     throwFailed: 'The throw did not go through. Try again.',
     throwAnnouncement: (authorName: string, objectName: string) =>
@@ -208,7 +208,7 @@ export const en = {
     save: 'Save song',
   },
   export: {
-    button: 'Export as Markdown',
+    button: 'Copy as Markdown',
     done: 'Markdown copied',
     failed: 'Could not copy',
     heading: 'Retrospective',

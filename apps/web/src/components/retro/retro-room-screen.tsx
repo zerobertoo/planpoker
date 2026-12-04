@@ -1,5 +1,5 @@
 import type { RetroRoomView } from '@sprintkit/shared'
-import { ArrowRight, Columns3, FileText, Lock, LockOpen, Undo2 } from 'lucide-react'
+import { ArrowRight, Lock, Undo2 } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
 import { useCopy } from '../../hooks/use-copy.ts'
 import { useRetroThrows } from '../../hooks/use-retro-throws.ts'
@@ -11,7 +11,9 @@ import { TimerDisplay, TimerPicker } from '../poker/timer-controls.tsx'
 import { Button } from '../ui/button.tsx'
 import { RetroColumnView } from './retro-column.tsx'
 import { RetroColumnEditor } from './retro-column-editor.tsx'
+import { type ExportState, RetroExportButton } from './retro-export-button.tsx'
 import { RetroPresenceBar } from './retro-presence-bar.tsx'
+import { RetroRoomMenu } from './retro-room-menu.tsx'
 import { RetroSongCard } from './retro-song-card.tsx'
 import { RetroThrowLayer } from './retro-throw-layer.tsx'
 import { RetroThrowTray } from './retro-throw-tray.tsx'
@@ -55,7 +57,8 @@ export function RetroRoomScreen({ view }: { view: RetroRoomView }) {
   const { events: thrownEvents, dismiss: dismissThrow } = useRetroThrows()
   const { muted, playback, toggleMuted } = useThrowPlayback()
   const [copyState, setCopyState] = useState<CopyState>('idle')
-  const [exportState, setExportState] = useState<'idle' | 'done' | 'failed'>('idle')
+  const [exportState, setExportState] = useState<ExportState>('idle')
+  const resetExportState = useCallback(() => setExportState('idle'), [])
   const [editingColumns, setEditingColumns] = useState(false)
 
   const isFacilitator = view.viewerId === view.facilitatorId
@@ -96,7 +99,17 @@ export function RetroRoomScreen({ view }: { view: RetroRoomView }) {
 
   return (
     <div className="flex min-h-svh flex-col">
-      <PageHeader copyState={copyState} onCopyLink={() => void copyRoomLink()} />
+      <PageHeader
+        copyState={copyState}
+        onCopyLink={() => void copyRoomLink()}
+        actions={
+          <RetroExportButton
+            state={exportState}
+            onExport={() => void exportMarkdown()}
+            onReset={resetExportState}
+          />
+        }
+      />
       <main className="page-width flex-1">
         {!online && (
           <p
@@ -130,11 +143,6 @@ export function RetroRoomScreen({ view }: { view: RetroRoomView }) {
         <div className="mt-4 flex flex-wrap items-center gap-3">
           {isFacilitator && (
             <>
-              <TimerPicker
-                running={view.timer !== null}
-                onStart={(seconds) => void startTimer(seconds)}
-                onStop={() => void stopTimer()}
-              />
               {view.stage === 'writing' ? (
                 <Button variant="primary" onClick={() => void setRetroStage('discussing')}>
                   {copy.retro.startDiscussion}
@@ -146,18 +154,20 @@ export function RetroRoomScreen({ view }: { view: RetroRoomView }) {
                   {copy.retro.backToWriting}
                 </Button>
               )}
-              <Button
-                variant="ghost"
-                aria-pressed={view.locked}
-                onClick={() => void setLocked(!view.locked)}
-              >
-                {view.locked ? (
-                  <LockOpen className="size-4" aria-hidden="true" />
-                ) : (
-                  <Lock className="size-4" aria-hidden="true" />
-                )}
-                {view.locked ? copy.lock.unlock : copy.lock.lock}
-              </Button>
+              <TimerPicker
+                running={view.timer !== null}
+                onStart={(seconds) => void startTimer(seconds)}
+                onStop={() => void stopTimer()}
+              />
+              <RetroRoomMenu
+                locked={view.locked}
+                throwsEnabled={view.throwsEnabled}
+                canEditColumns={view.stage === 'writing'}
+                editingColumns={editingColumns}
+                onToggleLocked={() => void setLocked(!view.locked)}
+                onToggleThrows={() => void setRetroThrowsEnabled(!view.throwsEnabled)}
+                onToggleEditingColumns={() => setEditingColumns(!editingColumns)}
+              />
             </>
           )}
           {!isFacilitator && view.locked && (
@@ -179,33 +189,21 @@ export function RetroRoomScreen({ view }: { view: RetroRoomView }) {
 
         <RetroThrowTray
           throwsEnabled={view.throwsEnabled}
-          isFacilitator={isFacilitator}
           muted={muted}
           onToggleMuted={toggleMuted}
-          onToggleThrows={(enabled) => void setRetroThrowsEnabled(enabled)}
           onThrow={throwRetroObject}
         />
 
-        {isFacilitator && view.stage === 'writing' && (
+        {isFacilitator && view.stage === 'writing' && editingColumns && (
           <div className="mt-4">
-            <Button
-              variant="outline"
-              aria-expanded={editingColumns}
-              onClick={() => setEditingColumns(!editingColumns)}
-            >
-              <Columns3 className="size-4" aria-hidden="true" />
-              {editingColumns ? copy.retro.doneEditingColumns : copy.retro.editColumns}
-            </Button>
-            {editingColumns && (
-              <RetroColumnEditor
-                columns={view.columns}
-                cardCountByColumn={cardCountByColumn}
-                onAdd={(title) => void addRetroColumn(title)}
-                onRename={(columnId, title) => void renameRetroColumn(columnId, title)}
-                onMove={(columnId, toIndex) => void moveRetroColumn(columnId, toIndex)}
-                onRemove={(columnId) => void removeRetroColumn(columnId)}
-              />
-            )}
+            <RetroColumnEditor
+              columns={view.columns}
+              cardCountByColumn={cardCountByColumn}
+              onAdd={(title) => void addRetroColumn(title)}
+              onRename={(columnId, title) => void renameRetroColumn(columnId, title)}
+              onMove={(columnId, toIndex) => void moveRetroColumn(columnId, toIndex)}
+              onRemove={(columnId) => void removeRetroColumn(columnId)}
+            />
           </div>
         )}
 
@@ -237,20 +235,6 @@ export function RetroRoomScreen({ view }: { view: RetroRoomView }) {
         </div>
 
         <RetroSongCard song={view.song} onSet={(song) => void setRetroSong(song)} />
-
-        <div className="flex items-center gap-3 border-t border-border py-6">
-          <Button variant="outline" onClick={() => void exportMarkdown()}>
-            <FileText className="size-4" aria-hidden="true" />
-            {copy.export.button}
-          </Button>
-          <span className="text-[0.8125rem] text-muted-foreground" aria-live="polite">
-            {exportState === 'done'
-              ? copy.export.done
-              : exportState === 'failed'
-                ? copy.export.failed
-                : ''}
-          </span>
-        </div>
       </main>
       <PageFooter backToHome />
       <RetroThrowLayer events={thrownEvents} playback={playback} onDone={dismissThrow} />

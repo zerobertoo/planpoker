@@ -90,6 +90,7 @@ export const ptBR: Copy = {
     wantToTalk: (count: number) => (count === 1 ? '1 quer falar' : `${count} querem falar`),
     cardsCount: (count: number) => `${count} ${count === 1 ? 'cartão' : 'cartões'}`,
     people: 'Pessoas na sala',
+    roomMenu: { title: 'Sala' },
     presence: {
       label: 'Pessoas na sala',
       open: (count: number) =>
@@ -128,7 +129,6 @@ export const ptBR: Copy = {
     unmuteThrows: 'Reativar arremessos',
     throwsOn: 'Arremessos ligados',
     throwsOff: 'Arremessos desligados',
-    throwsOffNotice: 'A pessoa facilitadora desligou os arremessos.',
     throwTooFast: 'Calma, espere um instante.',
     throwFailed: 'O arremesso não passou. Tente de novo.',
     throwAnnouncement: (authorName: string, objectName: string) =>
@@ -212,7 +212,7 @@ export const ptBR: Copy = {
     save: 'Salvar música',
   },
   export: {
-    button: 'Exportar em Markdown',
+    button: 'Copiar em Markdown',
     done: 'Markdown copiado',
     failed: 'Não foi possível copiar',
     heading: 'Retrospectiva',

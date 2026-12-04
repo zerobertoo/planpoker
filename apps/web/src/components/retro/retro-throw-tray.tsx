@@ -7,8 +7,9 @@ import {
   type RetroThrowPoint,
 } from '@sprintkit/shared'
 import { VolumeX } from 'lucide-react'
-import { useEffect, useId, useRef, useState } from 'react'
+import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import { useCopy } from '../../hooks/use-copy.ts'
+import { useDismissOnOutside } from '../../hooks/use-dismiss-on-outside.ts'
 import { moveAim, resolveThrowPath } from '../../lib/retro-throw-aim.ts'
 import { throwCooldownRemainingMs } from '../../lib/retro-throw-cooldown.ts'
 import { type ThrowFailureNotice, throwFailureNotice } from '../../lib/retro-throw-feedback.ts'
@@ -18,10 +19,8 @@ import { ThrowIcon } from './throw-icons.tsx'
 
 interface RetroThrowTrayProps {
   throwsEnabled: boolean
-  isFacilitator: boolean
   muted: boolean
   onToggleMuted: () => void
-  onToggleThrows: (enabled: boolean) => void
   onThrow: (input: RetroThrowPayload) => Promise<ErrorCode | 'NETWORK' | null>
 }
 
@@ -38,10 +37,8 @@ const SWITCH_CLASSES =
 
 export function RetroThrowTray({
   throwsEnabled,
-  isFacilitator,
   muted,
   onToggleMuted,
-  onToggleThrows,
   onThrow,
 }: RetroThrowTrayProps) {
   const copy = useCopy()
@@ -92,21 +89,8 @@ export function RetroThrowTray({
     if (cooldownMs === 0) setNotice(null)
   }, [cooldownMs])
 
-  useEffect(() => {
-    if (!open) return
-    function onPointerDown(event: PointerEvent) {
-      if (rootRef.current && !rootRef.current.contains(event.target as Node)) setOpen(false)
-    }
-    function onKeyDown(event: KeyboardEvent) {
-      if (event.key === 'Escape') setOpen(false)
-    }
-    window.addEventListener('pointerdown', onPointerDown)
-    window.addEventListener('keydown', onKeyDown)
-    return () => {
-      window.removeEventListener('pointerdown', onPointerDown)
-      window.removeEventListener('keydown', onKeyDown)
-    }
-  }, [open])
+  const close = useCallback(() => setOpen(false), [])
+  useDismissOnOutside(open, close, rootRef)
 
   function startCooldown() {
     const moment = Date.now()
@@ -152,13 +136,11 @@ export function RetroThrowTray({
     return () => window.removeEventListener('keydown', onKeyDown, true)
   })
 
-  const statusText = !throwsEnabled
-    ? copy.retro.throwsOffNotice
-    : notice === 'tooFast'
-      ? copy.retro.throwTooFast
-      : notice
-        ? copy.retro.throwFailed
-        : null
+  const statusText =
+    notice === 'tooFast' ? copy.retro.throwTooFast : notice ? copy.retro.throwFailed : null
+
+  // With throws off the button goes away instead of sitting there disabled.
+  if (!throwsEnabled) return null
 
   return (
     <>
@@ -229,24 +211,6 @@ export function RetroThrowTray({
                   current={muted ? copy.retro.unmuteThrows : copy.retro.muteThrows}
                 />
               </button>
-              {isFacilitator && (
-                <button
-                  type="button"
-                  role="switch"
-                  aria-checked={throwsEnabled}
-                  onClick={() => onToggleThrows(!throwsEnabled)}
-                  className={`${SWITCH_CLASSES} border-border-strong bg-surface hover:bg-accent`}
-                >
-                  <span
-                    className={`size-2.5 shrink-0 rounded-full ${throwsEnabled ? 'bg-primary' : 'border border-border-strong'}`}
-                    aria-hidden="true"
-                  />
-                  <StableLabel
-                    labels={[copy.retro.throwsOn, copy.retro.throwsOff]}
-                    current={throwsEnabled ? copy.retro.throwsOn : copy.retro.throwsOff}
-                  />
-                </button>
-              )}
             </div>
             {statusText && (
               <p role="status" className="mt-3 text-[0.8125rem] text-muted-foreground">
@@ -277,7 +241,7 @@ export function RetroThrowTray({
           }}
           className={`relative inline-flex size-12 cursor-pointer items-center justify-center rounded-full border bg-surface shadow-small-card hover:bg-accent ${
             open || armed ? 'border-primary' : 'border-border-strong'
-          } ${throwsEnabled && cooldownMs === 0 ? '' : 'opacity-60'}`}
+          } ${canThrow ? '' : 'opacity-60'}`}
         >
           <ThrowIcon kind="paper-plane" className="size-6" />
           {muted && (

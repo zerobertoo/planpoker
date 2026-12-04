@@ -1,4 +1,5 @@
 import { ArrowLeft, Check, Copy, Moon, Sun } from 'lucide-react'
+import type { ReactNode } from 'react'
 import { Link } from 'react-router'
 import { useCopy } from '../../hooks/use-copy.ts'
 import { useThemeStore } from '../../stores/theme-store.ts'
@@ -34,9 +35,10 @@ interface PageHeaderProps {
   round?: number
   copyState?: 'idle' | 'copied' | 'failed'
   onCopyLink?: () => void
+  actions?: ReactNode
 }
 
-export function PageHeader({ round, copyState = 'idle', onCopyLink }: PageHeaderProps) {
+export function PageHeader({ round, copyState = 'idle', onCopyLink, actions }: PageHeaderProps) {
   const copy = useCopy()
   const copyLabel =
     copyState === 'copied'
@@ -64,6 +66,7 @@ export function PageHeader({ round, copyState = 'idle', onCopyLink }: PageHeader
           )}
         </div>
         <div className="flex flex-wrap items-center gap-2">
+          {actions}
           {onCopyLink && (
             <Button
               variant="outline"
