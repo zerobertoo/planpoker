@@ -1,7 +1,12 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import fastifyStatic from '@fastify/static'
-import { InMemoryRoomStore, type RoomStore } from '@sprintkit/room-rules'
+import {
+  InMemoryRoomStore,
+  InMemoryTeamStore,
+  type RoomStore,
+  type TeamStore,
+} from '@sprintkit/room-rules'
 import Fastify, { type FastifyReply } from 'fastify'
 import { Server } from 'socket.io'
 import {
@@ -16,9 +21,12 @@ import {
   type SocketDependencies,
   TimerScheduler,
 } from './socket/index.ts'
+import { registerTeamRoutes } from './team-routes.ts'
 
 export interface AppOptions {
   store?: RoomStore
+  // Teams and their song rotation; in memory unless the server is given a database.
+  teamStore?: TeamStore
   now?: () => number
   // Zero disables the timer; tests call runMaintenance directly.
   maintenanceIntervalMs?: number
@@ -45,7 +53,8 @@ const MAX_SOCKET_PAYLOAD_BYTES = 4_096
 const DEFAULT_MAINTENANCE_INTERVAL_MS = 5_000
 const HASHED_ASSETS_DIRECTORY = '/assets/'
 const PUBLIC_URL_PLACEHOLDER = '__PUBLIC_URL__'
-const ROOM_PATH_PREFIX = '/r/'
+// Room and team links are secrets: they must never show up in search results.
+const PRIVATE_PATH_PREFIXES = ['/r/', '/t/', '/a/']
 
 // Without a public URL the tags fall back to root-relative paths, which still work for the page itself.
 function normalizePublicUrl(publicUrl: string | undefined): string {
@@ -87,6 +96,18 @@ export function buildApp(options: AppOptions = {}) {
     },
   }
   registerSocketHandlers(dependencies)
+
+  const teamStore = options.teamStore ?? new InMemoryTeamStore()
+  registerTeamRoutes(app, {
+    store: teamStore,
+    now,
+    createLimiter: new RateLimiter(
+      options.createRoomsPerMinute ?? DEFAULT_CREATE_ROOMS_PER_MINUTE,
+      60_000,
+      now,
+    ),
+    accessCode: options.accessCode || undefined,
+  })
 
   // 'unsafe-inline' for styles only: Tailwind output is a file, but motion sets inline style attributes.
   const contentSecurityPolicy = [
@@ -132,7 +153,8 @@ export function buildApp(options: AppOptions = {}) {
     const sendAppShell = (path: string, reply: FastifyReply) => {
       reply.type('text/html; charset=utf-8').header('cache-control', 'no-cache')
       // Rooms are private by link: they must never show up in search results.
-      if (path.startsWith(ROOM_PATH_PREFIX)) reply.header('x-robots-tag', 'noindex, nofollow')
+      if (PRIVATE_PATH_PREFIXES.some((prefix) => path.startsWith(prefix)))
+        reply.header('x-robots-tag', 'noindex, nofollow')
       return reply.send(indexHtml)
     }
     // fastify-static would answer 403 for the bare directory, so the root is served here.
@@ -141,7 +163,12 @@ export function buildApp(options: AppOptions = {}) {
     app.setNotFoundHandler((request, reply) => {
       const path = request.url.split('?')[0] ?? ''
       const looksLikeFile = /\.[a-z0-9]+$/i.test(path)
-      if (request.method !== 'GET' || looksLikeFile || path.startsWith('/socket.io')) {
+      if (
+        request.method !== 'GET' ||
+        looksLikeFile ||
+        path.startsWith('/socket.io') ||
+        path.startsWith('/api/')
+      ) {
         return reply.code(404).send({ error: 'Not Found' })
       }
       return sendAppShell(path, reply)
@@ -163,6 +190,7 @@ export function buildApp(options: AppOptions = {}) {
     clearInterval(timer)
     dependencies.timers.cancelAll()
     await io.close()
+    teamStore.close()
   })
 
   return { app, io, runMaintenance: () => runMaintenance(dependencies) }

@@ -54,6 +54,10 @@ COPY --chown=node:node apps/server/src ./apps/server/src
 COPY --chown=node:node tsconfig.base.json package.json ./
 COPY --from=build --chown=node:node /app/apps/web/dist ./apps/web/dist
 WORKDIR /app/apps/server
+# Teams and the song rotation live here; mount a volume on /data to keep them across deploys.
+RUN mkdir /data && chown node:node /data
+ENV DATABASE_PATH=/data/sprintkit.db
+VOLUME /data
 USER node
 EXPOSE 3000
 HEALTHCHECK --interval=30s --timeout=3s --start-period=5s --retries=3 \

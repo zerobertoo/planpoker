@@ -9,7 +9,7 @@ import {
 import { ArrowRight, Sparkles } from 'lucide-react'
 import { motion, useReducedMotion } from 'motion/react'
 import { type FormEvent, useState } from 'react'
-import { useNavigate } from 'react-router'
+import { Link, useNavigate } from 'react-router'
 import { DeckPicker } from '../components/poker/deck-picker.tsx'
 import { HomeArt } from '../components/poker/home-art.tsx'
 import { ModePicker } from '../components/poker/mode-picker.tsx'
@@ -161,6 +161,9 @@ export function HomeRoute() {
                   : copy.home.create}
               <ArrowRight className="size-4" aria-hidden="true" />
             </Button>
+            <Link to="/team" className="text-[0.8125rem] underline">
+              {copy.team.createTitle}
+            </Link>
             <p className="flex items-center gap-2 text-[0.8125rem] text-muted-foreground">
               <Sparkles className="size-3.5 shrink-0" aria-hidden="true" />
               {kind === 'retro' ? copy.modes.retroNote : copy.home.note}
