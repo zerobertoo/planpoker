@@ -100,6 +100,8 @@ export interface RetroCardView {
   // Canvas position in lane units; a lane is one column wide.
   x: number
   y: number
+  width: number
+  height: number
   groupId: string | null
 }
 

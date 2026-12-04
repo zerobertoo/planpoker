@@ -189,6 +189,12 @@ export const moveRetroCardPayloadSchema = z.strictObject({
   y: z.number().finite(),
 })
 
+export const resizeRetroCardPayloadSchema = z.strictObject({
+  cardId: retroCardIdSchema,
+  width: z.number().finite(),
+  height: z.number().finite(),
+})
+
 export const groupRetroCardPayloadSchema = z.strictObject({
   cardId: retroCardIdSchema,
   target: z.discriminatedUnion('kind', [
@@ -262,6 +268,7 @@ export type AddRetroActionItemPayload = z.infer<typeof addRetroActionItemPayload
 export type UpdateRetroActionItemPayload = z.infer<typeof updateRetroActionItemPayloadSchema>
 export type DeleteRetroActionItemPayload = z.infer<typeof deleteRetroActionItemPayloadSchema>
 export type MoveRetroCardPayload = z.infer<typeof moveRetroCardPayloadSchema>
+export type ResizeRetroCardPayload = z.infer<typeof resizeRetroCardPayloadSchema>
 export type GroupRetroCardPayload = z.infer<typeof groupRetroCardPayloadSchema>
 export type RenameRetroGroupPayload = z.infer<typeof renameRetroGroupPayloadSchema>
 export type MoveRetroGroupPayload = z.infer<typeof moveRetroGroupPayloadSchema>

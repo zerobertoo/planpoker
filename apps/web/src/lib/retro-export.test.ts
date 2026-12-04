@@ -39,6 +39,8 @@ function viewWith(authorName: string | null): RetroRoomView {
         stickers: [],
         x: 0,
         y: 0,
+        width: 0.22,
+        height: 0.22,
         groupId: null,
       },
     ],

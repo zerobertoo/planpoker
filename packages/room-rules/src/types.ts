@@ -63,6 +63,8 @@ export interface RetroCard {
   createdAt: number
   x: number
   y: number
+  width: number
+  height: number
   groupId: string | null
   // Server only: enforces one sticker per kind per person. Stickers are always anonymous, so no name is kept.
   stickers: { kind: RetroStickerKind; authorId: string }[]

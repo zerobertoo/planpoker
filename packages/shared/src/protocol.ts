@@ -23,6 +23,7 @@ import type {
   RemoveRetroColumnPayload,
   RenameRetroColumnPayload,
   RenameRetroGroupPayload,
+  ResizeRetroCardPayload,
   RetroCursorPayload,
   RetroDragEndPayload,
   RetroDragPayload,
@@ -99,6 +100,7 @@ export interface ClientToServerEvents {
   'retro:column:remove': (payload: RemoveRetroColumnPayload, ack: (result: Ack) => void) => void
   'retro:stage:set': (payload: SetRetroStagePayload, ack: (result: Ack) => void) => void
   'retro:card:move': (payload: MoveRetroCardPayload, ack: (result: Ack) => void) => void
+  'retro:card:resize': (payload: ResizeRetroCardPayload, ack: (result: Ack) => void) => void
   'retro:card:group': (payload: GroupRetroCardPayload, ack: (result: Ack) => void) => void
   'retro:group:rename': (payload: RenameRetroGroupPayload, ack: (result: Ack) => void) => void
   'retro:group:move': (payload: MoveRetroGroupPayload, ack: (result: Ack) => void) => void

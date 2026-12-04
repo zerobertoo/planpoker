@@ -8,6 +8,21 @@ export interface CanvasPoint {
   y: number
 }
 
+export interface CanvasSize {
+  width: number
+  height: number
+}
+
+export const MIN_CANVAS_CARD_SIZE = 0.14
+export const MAX_CANVAS_CARD_SIZE = 0.9
+
+/** A note can be resized, but never into a speck or into something wider than a lane. */
+export function clampCardSize(size: CanvasSize): CanvasSize {
+  const clamp = (value: number) =>
+    Math.min(Math.max(value, MIN_CANVAS_CARD_SIZE), MAX_CANVAS_CARD_SIZE)
+  return { width: clamp(size.width), height: clamp(size.height) }
+}
+
 export const CANVAS_LANE_PADDING = 0.03
 export const CANVAS_NOTE_GAP = 0.02
 export const CANVAS_NOTES_PER_ROW = 4
