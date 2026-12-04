@@ -4,8 +4,10 @@ services:
       context: .
       dockerfile: docker/Dockerfile
     restart: unless-stopped
-    ports:
-      - "3000:3000"
+    # No published port on purpose: behind a proxy such as Traefik (Dokploy) the host port 3000
+    # is often taken. compose.override.yaml publishes it for local runs.
+    expose:
+      - "3000"
     environment:
       PORT: "3000"
       # Teams and the song rotation are stored here; rooms stay in memory.
