@@ -4,6 +4,7 @@ import {
   MAX_CARD_LENGTH,
   MAX_CUSTOM_CARDS,
   MAX_NAME_LENGTH,
+  MAX_RETRO_ACTION_TEXT_LENGTH,
   MAX_RETRO_CARD_LENGTH,
   MAX_RETRO_COLUMN_TITLE_LENGTH,
   MAX_RETRO_COLUMNS,
@@ -230,11 +231,32 @@ export const retroDragPayloadSchema = z.strictObject({
 
 export const retroDragEndPayloadSchema = z.strictObject({ item: retroLiveItemSchema })
 
+const retroActionTextSchema = z.string().max(MAX_RETRO_ACTION_TEXT_LENGTH + 20)
+
+export const addRetroActionItemPayloadSchema = z.strictObject({
+  problem: retroActionTextSchema,
+  action: retroActionTextSchema,
+  ownerId: z.string().min(1).max(64).nullable(),
+})
+
+export const updateRetroActionItemPayloadSchema = z.strictObject({
+  id: retroCardIdSchema,
+  problem: retroActionTextSchema.optional(),
+  action: retroActionTextSchema.optional(),
+  ownerId: z.string().min(1).max(64).nullable().optional(),
+  done: z.boolean().optional(),
+})
+
+export const deleteRetroActionItemPayloadSchema = z.strictObject({ id: retroCardIdSchema })
+
 export const setRetroSongPlaybackPayloadSchema = z.object({
   playing: z.boolean(),
   positionMs: z.number().finite().min(0).max(MAX_SONG_POSITION_MS),
 })
 
+export type AddRetroActionItemPayload = z.infer<typeof addRetroActionItemPayloadSchema>
+export type UpdateRetroActionItemPayload = z.infer<typeof updateRetroActionItemPayloadSchema>
+export type DeleteRetroActionItemPayload = z.infer<typeof deleteRetroActionItemPayloadSchema>
 export type MoveRetroCardPayload = z.infer<typeof moveRetroCardPayloadSchema>
 export type GroupRetroCardPayload = z.infer<typeof groupRetroCardPayloadSchema>
 export type RenameRetroGroupPayload = z.infer<typeof renameRetroGroupPayloadSchema>

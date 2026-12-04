@@ -120,6 +120,16 @@ export interface RetroDraftView {
   mine: boolean
 }
 
+// The owner is a participant id, which is already public in the participant list, and null when nobody owns it yet.
+export interface RetroActionItemView {
+  id: string
+  problem: string
+  action: string
+  ownerId: string | null
+  done: boolean
+  mine: boolean
+}
+
 export interface RetroRoomView extends RoomViewCommon {
   kind: 'retro'
   participants: BaseParticipantView[]
@@ -127,6 +137,7 @@ export interface RetroRoomView extends RoomViewCommon {
   columns: RetroColumnDef[]
   cards: RetroCardView[]
   groups: RetroGroupView[]
+  actionItems: RetroActionItemView[]
   drafts: RetroDraftView[]
   throwsEnabled: boolean
   arrangeMode: RetroArrangeMode

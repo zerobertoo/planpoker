@@ -1,5 +1,6 @@
 import type {
   Ack,
+  AddRetroActionItemPayload,
   Deck,
   ErrorCode,
   GroupRetroCardPayload,
@@ -10,6 +11,7 @@ import type {
   RoomView,
   Session,
   SetRetroSongPayload,
+  UpdateRetroActionItemPayload,
 } from '@sprintkit/shared'
 import { create } from 'zustand'
 import { clearSession, loadSession, saveSession } from '../lib/session-storage.ts'
@@ -66,6 +68,9 @@ interface RoomStore {
   setRetroSongPlayback: (playing: boolean, positionMs: number) => Promise<void>
   moveRetroCard: (cardId: string, x: number, y: number) => Promise<void>
   groupRetroCard: (cardId: string, target: GroupRetroCardPayload['target']) => Promise<void>
+  addRetroActionItem: (item: AddRetroActionItemPayload) => Promise<void>
+  updateRetroActionItem: (item: UpdateRetroActionItemPayload) => Promise<void>
+  deleteRetroActionItem: (id: string) => Promise<void>
   renameRetroGroup: (groupId: string, title: string) => Promise<void>
   moveRetroGroup: (groupId: string, x: number, y: number) => Promise<void>
   dissolveRetroGroup: (groupId: string) => Promise<void>
@@ -245,6 +250,9 @@ export const useRoomStore = create<RoomStore>((set, get) => {
       act(() => socket.emitWithAck('retro:card:move', { cardId, x, y })),
     groupRetroCard: (cardId, target) =>
       act(() => socket.emitWithAck('retro:card:group', { cardId, target })),
+    addRetroActionItem: (item) => act(() => socket.emitWithAck('retro:action:add', item)),
+    updateRetroActionItem: (item) => act(() => socket.emitWithAck('retro:action:update', item)),
+    deleteRetroActionItem: (id) => act(() => socket.emitWithAck('retro:action:delete', { id })),
     renameRetroGroup: (groupId, title) =>
       act(() => socket.emitWithAck('retro:group:rename', { groupId, title })),
     moveRetroGroup: (groupId, x, y) =>

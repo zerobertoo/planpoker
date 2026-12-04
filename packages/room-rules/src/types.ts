@@ -75,6 +75,16 @@ export interface RetroGroup {
   y: number
 }
 
+export interface RetroActionItem {
+  id: string
+  problem: string
+  action: string
+  ownerId: string | null
+  done: boolean
+  // Server only: lets the creator delete their own item.
+  creatorId: string
+}
+
 // What a participant is typing before sending it. Never persisted and never a card, so it has no author fields.
 export interface RetroDraft {
   id: string
@@ -89,6 +99,7 @@ export interface RetroRoom extends RoomCore {
   columns: RetroColumnDef[]
   cards: RetroCard[]
   groups: RetroGroup[]
+  actionItems: RetroActionItem[]
   // Participant id to their single draft in progress.
   drafts: Record<string, RetroDraft>
   throwsEnabled: boolean

@@ -16,6 +16,7 @@ import { useRoomStore } from '../../stores/room-store.ts'
 import { PageFooter, PageHeader } from '../poker/page-chrome.tsx'
 import { TimerDisplay, TimerPicker } from '../poker/timer-controls.tsx'
 import { Button } from '../ui/button.tsx'
+import { RetroActionItems } from './retro-action-items.tsx'
 import { RetroCanvas } from './retro-canvas.tsx'
 import { RetroColumnView } from './retro-column.tsx'
 import { RetroColumnEditor } from './retro-column-editor.tsx'
@@ -58,6 +59,9 @@ export function RetroRoomScreen({ view }: { view: RetroRoomView }) {
   const removeParticipant = useRoomStore((state) => state.removeParticipant)
   const setLocked = useRoomStore((state) => state.setLocked)
   const regenerateAvatar = useRoomStore((state) => state.regenerateAvatar)
+  const addRetroActionItem = useRoomStore((state) => state.addRetroActionItem)
+  const updateRetroActionItem = useRoomStore((state) => state.updateRetroActionItem)
+  const deleteRetroActionItem = useRoomStore((state) => state.deleteRetroActionItem)
   const moveRetroCard = useRoomStore((state) => state.moveRetroCard)
   const groupRetroCard = useRoomStore((state) => state.groupRetroCard)
   const renameRetroGroup = useRoomStore((state) => state.renameRetroGroup)
@@ -117,6 +121,8 @@ export function RetroRoomScreen({ view }: { view: RetroRoomView }) {
       song: copy.export.songHeading,
       topics: copy.export.topicsHeading,
       untitledTopic: copy.retro.canvas.group.untitled,
+      actions: copy.retro.actions.heading,
+      noOwner: copy.retro.actions.noOwner,
     })
     try {
       await navigator.clipboard.writeText(markdown)
@@ -297,6 +303,15 @@ export function RetroRoomScreen({ view }: { view: RetroRoomView }) {
             onSetSticker={(cardId, kind, on) => void setRetroSticker(cardId, kind, on)}
           />
         )}
+
+        <RetroActionItems
+          items={view.actionItems}
+          participants={view.participants}
+          canModerate={isFacilitator}
+          onAdd={(item) => void addRetroActionItem(item)}
+          onUpdate={(item) => void updateRetroActionItem(item)}
+          onDelete={(id) => void deleteRetroActionItem(id)}
+        />
 
         {/* Song module switched off while its player is being fixed; the server side stays as is.
         <RetroSongCard
