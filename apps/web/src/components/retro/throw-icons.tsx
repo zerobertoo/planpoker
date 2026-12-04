@@ -1,6 +1,5 @@
 import { Confetti, PaperPlaneTilt } from '@phosphor-icons/react'
 import type { RetroThrowKind } from '@sprintkit/shared'
-import { useId } from 'react'
 
 interface ThrowIconProps {
   kind: RetroThrowKind
@@ -11,10 +10,9 @@ interface ArtworkProps {
   className: string
 }
 
-// Phosphor has no crumpled paper, so this one is drawn here; the creases are cut out with a
-// mask so the whole ball stays a single color.
+// Phosphor has no crumpled paper, so this one is drawn here. The facets share one color and
+// differ only in opacity, which is what makes the ball read as folded paper instead of a blob.
 function PaperBall({ className }: ArtworkProps) {
-  const maskId = useId()
   return (
     <svg
       viewBox="0 0 24 24"
@@ -23,22 +21,16 @@ function PaperBall({ className }: ArtworkProps) {
       aria-hidden="true"
       focusable="false"
     >
-      <mask id={maskId}>
-        <rect width="24" height="24" fill="white" />
-        <path
-          d="M8 8l3 2-1 3 3 1M14 7l-1 3 3 1-1 3"
-          fill="none"
-          stroke="black"
-          strokeWidth="1.4"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-      </mask>
       <path
-        d="M12 3.5c3 0 5.3 1.4 6.4 3.6 1.3 2.4.8 5.6-.4 7.8-1.2 2.3-3.4 5.1-6 5.1s-5.2-1.4-6.3-3.8c-1.2-2.5-.8-5.3.5-7.6C7.4 5 9.3 3.5 12 3.5Z"
+        d="M12 3.2 7 5.2 4.2 10.4 6 16.4 11 20.6l3.4-.6L19.4 15l.6-5.2L16.4 5Z"
         fill="currentColor"
-        mask={`url(#${maskId})`}
+        opacity="0.35"
       />
+      <path d="M12 3.2 7 5.2l1.6 5.4 4.2.8 3.6-6.4Z" fill="currentColor" opacity="0.9" />
+      <path d="M7 5.2 4.2 10.4 6 16.4l2.6-5.8Z" fill="currentColor" opacity="0.6" />
+      <path d="m8.6 10.6-2.6 5.8L11 20.6l1.8-9.2Z" fill="currentColor" opacity="0.75" />
+      <path d="m12.8 11.4-1.8 9.2 3.4-.6 5-5-3-4.6Z" fill="currentColor" opacity="0.5" />
+      <path d="m16.4 5-3.6 6.4 4 .1 3.2-1.7Z" fill="currentColor" opacity="0.7" />
     </svg>
   )
 }
