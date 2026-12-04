@@ -4,6 +4,8 @@ Open source planning poker for development teams. Create a room, share the link 
 
 [Leia em português](README.pt-br.md)
 
+![Two browsers playing a full round: join, vote, reveal and results](docs/demo.gif)
+
 ## Features
 
 - Create a room with your name and a deck (Fibonacci or T-shirt). The creator is the facilitator.
@@ -42,6 +44,13 @@ pnpm dev
 | `pnpm typecheck` | TypeScript in every package |
 | `pnpm test` | Vitest, including the two-client integration test |
 | `pnpm build` | Production build of the web app |
+
+The demo above is recorded by a script. To regenerate it (needs `ffmpeg` and the Playwright browsers, `pnpm exec playwright install chromium`):
+
+```sh
+pnpm build
+node scripts/record-demo.mjs
+```
 
 ## Running with Docker
 

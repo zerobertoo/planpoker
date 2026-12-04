@@ -4,6 +4,8 @@ Planning poker open source para times de desenvolvimento. Crie uma sala, compart
 
 [Read in English](README.md)
 
+![Dois navegadores jogando uma rodada completa: entrar, votar, revelar e ver o resultado](docs/demo.gif)
+
 ## Funcionalidades
 
 - Criar uma sala informando o seu nome e o baralho (Fibonacci ou T-shirt). Quem cria é o facilitador.
@@ -42,6 +44,13 @@ O `pnpm dev` sobe o servidor na porta 3000 e o app web em `http://localhost:5173
 | `pnpm typecheck` | TypeScript em todos os pacotes |
 | `pnpm test` | Vitest, incluindo o teste de integração com dois clientes |
 | `pnpm build` | Build de produção do app web |
+
+A demo acima é gravada por um script. Para regerá-la (precisa do `ffmpeg` e dos navegadores do Playwright, `pnpm exec playwright install chromium`):
+
+```sh
+pnpm build
+node scripts/record-demo.mjs
+```
 
 ## Rodando com Docker
 
