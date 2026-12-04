@@ -1,8 +1,9 @@
 import type { BaseParticipantView } from '@sprintkit/shared'
 import { Crown, Shuffle, UserX, WifiOff } from 'lucide-react'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
-import { useEffect, useId, useRef, useState } from 'react'
+import { useCallback, useId, useRef, useState } from 'react'
 import { useCopy } from '../../hooks/use-copy.ts'
+import { useDismissOnOutside } from '../../hooks/use-dismiss-on-outside.ts'
 import { usePresenceAnnouncement } from '../../hooks/use-presence-announcement.ts'
 import { Avatar } from '../ui/avatar.tsx'
 import { Button } from '../ui/button.tsx'
@@ -40,21 +41,8 @@ export function RetroPresenceBar({
   const shown = ordered.slice(0, VISIBLE_AVATARS)
   const hiddenCount = ordered.length - shown.length
 
-  useEffect(() => {
-    if (!open) return
-    function onPointerDown(event: PointerEvent) {
-      if (rootRef.current && !rootRef.current.contains(event.target as Node)) setOpen(false)
-    }
-    function onKeyDown(event: KeyboardEvent) {
-      if (event.key === 'Escape') setOpen(false)
-    }
-    window.addEventListener('pointerdown', onPointerDown)
-    window.addEventListener('keydown', onKeyDown)
-    return () => {
-      window.removeEventListener('pointerdown', onPointerDown)
-      window.removeEventListener('keydown', onKeyDown)
-    }
-  }, [open])
+  const close = useCallback(() => setOpen(false), [])
+  useDismissOnOutside(open, close, rootRef)
 
   return (
     <div ref={rootRef} className="relative flex min-w-0 items-center gap-3">

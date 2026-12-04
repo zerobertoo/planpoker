@@ -239,8 +239,8 @@ Hybrid: the page is flat (tonal, with a thin `border`) and only the card gets a 
 
 ### Shadow Vocabulary
 - **Card** (`box-shadow: 0 18px 38px -12px oklch(0.27 0.03 155 / 0.2), 0 3px 5px oklch(0.27 0.03 155 / 0.06)`; dark `0 18px 38px -12px oklch(0.08 0.02 155 / 0.5)`): large home cards.
-- **Small card** (`box-shadow: 0 4px 12px oklch(0.27 0.03 155 / 0.08)`): deck cards, votes at seats and the primary button.
-- **Table** (`box-shadow: inset 0 0 0 1px {table-ring}, 0 12px 35px -25px oklch(0.3 0.06 155 / 0.3)`): the felt, only to seat the participants.
+- **Small card** (`box-shadow: 0 4px 12px oklch(0.27 0.03 155 / 0.08)`): deck cards, votes at seats, retrospective cards, the primary button, and the small popovers and floating button that sit above the page (timer, presence list, room menu, throws).
+- **Table** (`box-shadow: inset 0 0 0 1px {table-ring}, 0 12px 35px -25px oklch(0.3 0.06 155 / 0.3)`): the felt, which seats the participants in poker and holds the columns of the retrospective.
 
 ### Named Rules
 **The Flat By Default Rule.** Panels, header, fields and results are flat. If it is not a card or the table, it has no shadow.
@@ -300,11 +300,13 @@ Rich, event-driven motion; every animation has a role and ends. Everything honor
 | Consensus | The table ring turns `primary` and a single confetti burst fires with the theme colors. |
 | Divergence | The extreme cards shake once (450ms). |
 | Reset | Cards leave spinning and falling (550ms) and the deck does a short wave. |
-| Presence | Connection status changes with a fade; the phase dot pulses over 2s while voting. |
+| Presence | Connection status changes with a fade; the phase dot pulses over 2s while voting. In the retrospective, an avatar scales and fades in or out (200ms) when someone joins or leaves, with a short text notice for 3s. |
 | Home | Cards float in 4.5 to 6.5s cycles and the art follows the pointer (soft spring parallax); off on touch and with reduced motion. |
 
 ### Named Rules
 **The Motion With A Reason Rule.** Every animation answers an event from the user or the team (vote, reveal, consensus, reset, join). No continuous motion inside the room apart from the phase dot. Infinite floating is for the home screen only.
+
+**The Still Floating Button Rule.** The one deliberate exception to "nothing floats" is the round button for throws in the retrospective, fixed to the bottom-right corner. It floats only in position: it never pulses, bobs or animates at rest, and it disappears when the facilitator turns throws off. Anything else that is fixed over the page needs the same justification.
 
 **The Countdown That Does Not Delay Rule.** The 3-2-1 countdown lasts about 2.4s and never blocks the facilitator from starting a new round afterward.
 
@@ -324,4 +326,4 @@ Rich, event-driven motion; every animation has a role and ends. Everything honor
 - **Don't** put shadows on panels, header or fields; shadow belongs to the card.
 - **Don't** repeat the reference's scattered values (radii of 3, 4, 5, 6 and 8px, several button sizes, mixed `ring-1` and `outline` focus, 1.37:1 control borders).
 - **Don't** write long playful copy; the voice is direct, with personality only on consensus and divergence.
-- **Don't** make anything float or pulse continuously inside the room.
+- **Don't** make anything float or pulse continuously inside the room (the still throws button is the only fixed element; see The Still Floating Button Rule).
