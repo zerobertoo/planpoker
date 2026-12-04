@@ -16,6 +16,7 @@ WORKDIR /app
 FROM base AS dependencies
 COPY pnpm-workspace.yaml package.json pnpm-lock.yaml ./
 COPY packages/shared/package.json packages/shared/
+COPY packages/room-rules/package.json packages/room-rules/
 COPY apps/server/package.json apps/server/
 COPY apps/web/package.json apps/web/
 RUN --mount=type=cache,id=pnpm,target=/pnpm/store pnpm install --frozen-lockfile
@@ -30,6 +31,7 @@ RUN pnpm --filter @planpoker/web build
 FROM base AS production-dependencies
 COPY pnpm-workspace.yaml package.json pnpm-lock.yaml ./
 COPY packages/shared/package.json packages/shared/
+COPY packages/room-rules/package.json packages/room-rules/
 COPY apps/server/package.json apps/server/
 RUN --mount=type=cache,id=pnpm,target=/pnpm/store \
     pnpm install --frozen-lockfile --prod --filter @planpoker/server...
@@ -43,6 +45,9 @@ COPY --from=production-dependencies --chown=node:node /app/node_modules ./node_m
 COPY --from=production-dependencies --chown=node:node /app/packages/shared/node_modules ./packages/shared/node_modules
 COPY --chown=node:node packages/shared/package.json ./packages/shared/
 COPY --chown=node:node packages/shared/src ./packages/shared/src
+COPY --from=production-dependencies --chown=node:node /app/packages/room-rules/node_modules ./packages/room-rules/node_modules
+COPY --chown=node:node packages/room-rules/package.json ./packages/room-rules/
+COPY --chown=node:node packages/room-rules/src ./packages/room-rules/src
 COPY --from=production-dependencies --chown=node:node /app/apps/server/node_modules ./apps/server/node_modules
 COPY --chown=node:node apps/server/package.json ./apps/server/
 COPY --chown=node:node apps/server/src ./apps/server/src

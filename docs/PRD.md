@@ -38,10 +38,10 @@ A stack está fechada: monorepo em TypeScript, SPA em React e um backend Fastify
 apps/
   web/                React e Vite
   server/
-    src/rooms/        regras puras e RoomStore
     src/socket/       handlers do Socket.IO
     src/db/           somente a partir da fase 3
 packages/
+  room-rules/         regras puras e RoomStore
   shared/             tipos, eventos e schemas Zod
 docker/
 pnpm-workspace.yaml
@@ -49,8 +49,8 @@ pnpm-workspace.yaml
 
 Regras de dependência:
 
-1. `rooms/` não importa Fastify nem Socket.IO.
-2. `web` e `server` importam de `shared`, nunca um do outro.
+1. `room-rules` não importa Fastify nem Socket.IO e depende só de `shared`. Ficam num pacote para que as mesmas regras rodem no navegador (demo no GitHub Pages).
+2. `web` e `server` importam de `shared`, nunca um do outro. Só o `server` (e, na demo, o `web` em modo demo) importa `room-rules`.
 3. Handlers apenas validam, chamam a regra, salvam e emitem o novo estado.
 
 ## Fase 1: requisitos e regras

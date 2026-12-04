@@ -1,9 +1,9 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import fastifyStatic from '@fastify/static'
+import { InMemoryRoomStore, type RoomStore } from '@planpoker/room-rules'
 import Fastify, { type FastifyReply } from 'fastify'
 import { Server } from 'socket.io'
-import { InMemoryRoomStore, type RoomStore } from './rooms/index.ts'
 import {
   KeyedMutex,
   newParticipantId,
