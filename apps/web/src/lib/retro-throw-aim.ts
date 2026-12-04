@@ -28,7 +28,12 @@ export function resolveThrowPath(
   return isValidRetroThrowPath(from, dragEnd) ? { from, to: dragEnd } : null
 }
 
+// The plane enters from a side edge, higher up than where it is aimed, so a tap never gives a flat horizontal line.
+const PLANE_ENTRY_RISE = 0.25
+
 function defaultOrigin(kind: RetroThrowKind, aim: RetroThrowPoint): RetroThrowPoint {
-  if (kind === 'paper-plane') return { x: aim.x < 0.1 ? 1 : 0, y: aim.y }
+  if (kind === 'paper-plane') {
+    return { x: aim.x < 0.1 ? 1 : 0, y: Math.max(0, aim.y - PLANE_ENTRY_RISE) }
+  }
   return { x: 0.5, y: 1 }
 }

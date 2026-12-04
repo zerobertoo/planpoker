@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { useCopy } from '../../hooks/use-copy.ts'
 import type { ThrowPlayback } from '../../lib/retro-motion-preference.ts'
 import { idsToReleaseWhenSilenced } from '../../lib/retro-throw-feedback.ts'
-import { planeExitPoint } from '../../lib/retro-throw-geometry.ts'
+import { lobFlight, planeGlide } from '../../lib/retro-throw-flight.ts'
 import { admitThrow, releaseThrow } from '../../lib/retro-throw-queue.ts'
 import { ThrowIcon } from './throw-icons.tsx'
 
@@ -17,9 +17,9 @@ interface RetroThrowLayerProps {
 const CONFETTI_TOKENS = ['--primary', '--olive', '--avatar-mint', '--avatar-peach', '--danger']
 const SPLAT_TOKENS = ['--danger']
 const TRAVEL_SECONDS: Record<RetroThrowKind, number> = {
-  'paper-plane': 1.8,
-  'paper-ball': 0.8,
-  tomato: 0.7,
+  'paper-plane': 2.2,
+  'paper-ball': 0.9,
+  tomato: 0.8,
   confetti: 0.7,
 }
 
@@ -42,14 +42,6 @@ function burst(kind: RetroThrowKind, x: number, y: number): void {
       disableForReducedMotion: true,
     })
   })
-}
-
-function pixelAngle(from: { x: number; y: number }, to: { x: number; y: number }): number {
-  const radians = Math.atan2(
-    (to.y - from.y) * window.innerHeight,
-    (to.x - from.x) * window.innerWidth,
-  )
-  return (radians * 180) / Math.PI
 }
 
 function ThrowSprite({
@@ -96,9 +88,38 @@ function ThrowSprite({
     )
   }
 
-  const isPlane = kind === 'paper-plane'
-  const end = isPlane ? planeExitPoint(from, to) : to
-  const heading = pixelAngle(from, end)
+  const screen = { width: window.innerWidth, height: window.innerHeight }
+  const toPercent = (values: number[]) => values.map((value) => `${value * 100}%`)
+
+  if (kind === 'paper-plane') {
+    const glide = planeGlide(from, to, screen)
+    return (
+      <motion.div
+        className="absolute"
+        style={{ x: '-50%', y: '-50%' }}
+        initial={{ left: `${from.x * 100}%`, top: `${from.y * 100}%`, rotate: 0, scale: 0.8 }}
+        animate={{
+          left: toPercent(glide.x),
+          top: toPercent(glide.y),
+          rotate: glide.rotate,
+          scale: [0.8, 1.1, 1, 0.9],
+        }}
+        transition={{
+          duration: TRAVEL_SECONDS[kind],
+          ease: 'easeIn',
+          times: glide.times,
+          scale: { duration: TRAVEL_SECONDS[kind], times: [0, 0.2, 0.6, 1] },
+        }}
+        onAnimationComplete={finish}
+      >
+        {sprite}
+      </motion.div>
+    )
+  }
+
+  const lob = lobFlight(from, to)
+  const spinDegrees = kind === 'paper-ball' ? 720 : kind === 'tomato' ? 540 : 0
+  const splats = kind === 'tomato'
   return (
     <motion.div
       className="absolute"
@@ -106,20 +127,30 @@ function ThrowSprite({
       initial={{
         left: `${from.x * 100}%`,
         top: `${from.y * 100}%`,
-        rotate: isPlane ? heading + 45 : 0,
+        rotate: 0,
         scale: 0.6,
-        opacity: 1,
+        scaleY: 1,
       }}
       animate={{
-        left: `${end.x * 100}%`,
-        top: `${end.y * 100}%`,
-        rotate: isPlane ? heading + 45 : 360,
-        scale: isPlane ? 1 : [0.6, 1.3, 1],
-        opacity: isPlane ? 1 : [1, 1, 1, 0],
+        left: toPercent(lob.x),
+        top: toPercent(lob.y),
+        rotate: spinDegrees,
+        scale: splats ? [0.6, 1.2, 1.3, 1.9] : [0.6, 1.2, 1.3, 1.1],
+        // A tomato flattens as it hits, instead of just fading out.
+        scaleY: splats ? [1, 1, 1, 0.55] : 1,
+        opacity: [1, 1, 1, 0],
       }}
-      transition={{ duration: TRAVEL_SECONDS[kind], ease: isPlane ? 'linear' : 'easeOut' }}
+      transition={{
+        duration: TRAVEL_SECONDS[kind],
+        ease: 'linear',
+        times: lob.times,
+        rotate: { duration: TRAVEL_SECONDS[kind], ease: 'easeOut' },
+        scale: { duration: TRAVEL_SECONDS[kind], times: [0, 0.3, 0.75, 1] },
+        scaleY: { duration: TRAVEL_SECONDS[kind], times: [0, 0.75, 0.9, 1] },
+        opacity: { duration: TRAVEL_SECONDS[kind], times: [0, 0.8, 0.9, 1] },
+      }}
       onAnimationComplete={() => {
-        if (!isPlane) burst(kind, to.x, to.y)
+        burst(kind, to.x, to.y)
         finish()
       }}
     >

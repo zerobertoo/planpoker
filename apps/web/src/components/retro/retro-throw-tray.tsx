@@ -167,7 +167,7 @@ export function RetroThrowTray({
                     setArmed(kind)
                     setOpen(false)
                   }}
-                  className="inline-flex size-11 cursor-pointer items-center justify-center rounded-md border border-border-strong bg-surface hover:bg-accent disabled:cursor-not-allowed disabled:opacity-60"
+                  className="inline-flex size-11 cursor-pointer items-center justify-center rounded-md border border-border-strong bg-surface transition-transform hover:bg-accent motion-safe:hover:-translate-y-0.5 motion-safe:active:scale-95 disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   <ThrowIcon kind={kind} />
                 </button>

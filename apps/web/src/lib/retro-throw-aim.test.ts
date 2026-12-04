@@ -34,18 +34,18 @@ describe('resolveThrowPath', () => {
     })
   })
 
-  it('makes the plane fly in from the left edge at the aimed height', () => {
-    const point = { x: 0.6, y: 0.4 }
+  it('makes the plane fly in from the left edge, higher than the aim, so it comes in diagonally', () => {
+    const point = { x: 0.6, y: 0.6 }
     expect(resolveThrowPath('paper-plane', point, point)).toEqual({
-      from: { x: 0, y: 0.4 },
+      from: { x: 0, y: 0.35 },
       to: point,
     })
   })
 
   it('makes the plane fly in from the right edge when the aim is at the left border', () => {
-    const point = { x: 0.02, y: 0.4 }
+    const point = { x: 0.02, y: 0.6 }
     expect(resolveThrowPath('paper-plane', point, point)).toEqual({
-      from: { x: 1, y: 0.4 },
+      from: { x: 1, y: 0.35 },
       to: point,
     })
   })
