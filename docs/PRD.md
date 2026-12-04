@@ -1,113 +1,156 @@
-# PRD: Planning Poker open source
+# PRD: SprintKit
 
-Dec 3, 2026 · @José Roberto
+Dec 3, 2026 · José Roberto · amended Dec 4, 2026
 
-## Visão e escopo
+This PRD was written for the planning poker (phase 1) under the name PlanPoker. The project is now SprintKit, a kit for sprint ceremonies, and the sections below were amended to match. `docs/SCRUMKIT.md` holds the reasoning and the closed decisions behind the amendments.
 
-Um planning poker open source para times de desenvolvimento: cria a sala, compartilha o link e estima em tempo real. Começa simples e cresce por fases.
+## Vision and scope
 
-Objetivos:
+An open source toolkit for development teams, starting with planning poker: create a room, share the link and work together in real time. It starts simple and grows in phases.
 
-1. Publicar no GitHub um projeto de portfólio com demo no ar.
-2. Rodar localmente com um único comando.
-3. Permitir evolução sem reescrever as regras da sala.
+Goals:
 
-Fora do escopo da fase 1: login, banco de dados, Redis, fila de tarefas, papel de observador, baralho personalizado e integrações.
+1. Publish a portfolio project on GitHub with a live demo.
+2. Run locally with a single command.
+3. Allow growth without rewriting the room rules.
 
-## Stack e estrutura
+Out of scope for phase 1: login, database, Redis, task queue, observer role, custom deck and integrations. (Since then: the custom deck, the retrospective room, moderation, teams and a small SQLite database were delivered, see "Phases".)
 
-A stack está fechada: monorepo em TypeScript, SPA em React e um backend Fastify que serve tudo em um container.
+## Stack and structure
 
-| Área | Decisão | Fase |
+The stack is closed: a TypeScript monorepo, a React SPA and a Fastify backend that serves everything in one container.
+
+| Area | Decision | Phase |
 | --- | --- | --- |
 | Monorepo | pnpm workspaces | 1 |
-| Linguagem e runtime | TypeScript strict, Node.js LTS | 1 |
-| Frontend | React, Vite, React Router em modo declarativo | 1 |
-| Estilo | Tailwind com tokens próprios | 1 |
-| Estado no cliente | Zustand | 1 |
-| Backend | Fastify e Socket.IO | 1 |
-| Validação | Zod em `packages/shared` | 1 |
-| Estado das salas | Memória, atrás da interface `RoomStore` | 1 |
-| Qualidade e testes | Biome, Vitest, GitHub Actions | 1 |
-| Deploy | Um container Docker no Dokploy | 1 |
-| Testes de ponta a ponta | Playwright | 1 (um fluxo com dois navegadores; a fila de tarefas e demais fluxos entram na 2) |
-| Banco | SQLite, Drizzle, `better-sqlite3`, backup com Litestream | 3 |
-| Integração | API do GitHub Issues | 4 |
+| Language and runtime | Strict TypeScript, Node.js | 1 |
+| Frontend | React, Vite, React Router in declarative mode | 1 |
+| Styling | Tailwind with custom tokens | 1 |
+| Client state | Zustand | 1 |
+| Backend | Fastify and Socket.IO | 1 |
+| Validation | Zod in `packages/shared` | 1 |
+| Room state | Memory, behind the `RoomStore` interface | 1 |
+| Quality and tests | Biome, Vitest, GitHub Actions | 1 |
+| Deploy | One Docker container on Dokploy | 1 |
+| End-to-end tests | Playwright | 1 (one flow with two browsers; other flows come later) |
+| Team storage | SQLite through the `node:sqlite` module built into Node, plain SQL, migrations tracked by `PRAGMA user_version` | 3 (amended) |
+| Integration | GitHub Issues API | 4 |
+
+Amendment: the original plan named Drizzle, `better-sqlite3` and Litestream for the database. The database now holds only teams and the song rotation, so the built-in module with plain SQL replaces them and no dependency was added. Backups are a copy of the file (or `VACUUM INTO`) from the mounted volume. Revisit Drizzle and Litestream if the history of estimates (phase 3) arrives.
 
 ```text
 apps/
-  web/                React e Vite
+  web/                React and Vite
   server/
-    src/socket/       handlers do Socket.IO
-    src/db/           somente a partir da fase 3
+    src/socket/       Socket.IO handlers
+    src/db/           SQLite team store
 packages/
-  room-rules/         regras puras e RoomStore
-  shared/             tipos, eventos e schemas Zod
+  room-rules/         pure rules, RoomStore and TeamStore
+  shared/             types, events and Zod schemas
 docker/
+docker-compose.yml
 pnpm-workspace.yaml
 ```
 
-Regras de dependência:
+Dependency rules:
 
-1. `room-rules` não importa Fastify nem Socket.IO e depende só de `shared`. Ficam num pacote para que as mesmas regras rodem no navegador (demo no GitHub Pages).
-2. `web` e `server` importam de `shared`, nunca um do outro. Só o `server` (e, na demo, o `web` em modo demo) importa `room-rules`.
-3. Handlers apenas validam, chamam a regra, salvam e emitem o novo estado.
+1. `room-rules` imports neither Fastify nor Socket.IO and depends only on `shared`. They are separate packages so the same rules can run in the browser (the demo on GitHub Pages). Only the interface of the team store lives there; the SQLite code stays in `apps/server`.
+2. `web` and `server` import from `shared`, never from each other. Only `server` (and, in the demo, `web` in demo mode) imports `room-rules`.
+3. Handlers only validate, call the rule, save and emit the new state.
+4. `shared` and `room-rules` compile with the DOM lib because they also run in the browser.
 
-## Fase 1: requisitos e regras
+## Phase 1: requirements and rules
 
-A fase 1 entrega o ciclo completo: criar sala, entrar, votar, revelar e iniciar nova rodada.
+Phase 1 delivers the full cycle: create a room, join, vote, reveal and start a new round.
 
-| ID | Requisito |
+| ID | Requirement |
 | --- | --- |
-| R1 | Criar sala informando o próprio nome e o baralho; quem cria é o facilitador |
-| R2 | Entrar pelo link informando apenas o nome |
-| R3 | Ver participantes, status de conexão e quem já votou |
-| R4 | Votar e trocar o voto enquanto a rodada está aberta |
-| R5 | Facilitador revela os votos e inicia nova rodada |
-| R6 | Após revelar, mostrar distribuição, média, mediana e indicação de consenso |
-| R7 | Recarregar a página ou reconectar sem perder identidade nem voto |
-| R8 | Copiar o link da sala com um clique |
+| R1 | Create a room with your own name and a deck; the creator is the facilitator |
+| R2 | Join through the link with just a name |
+| R3 | See participants, connection status and who has already voted |
+| R4 | Vote and change the vote while the round is open |
+| R5 | The facilitator reveals the votes and starts a new round |
+| R6 | After the reveal, show distribution, average, median and a consensus indication |
+| R7 | Reload the page or reconnect without losing identity or vote |
+| R8 | Copy the room link with one click |
 
-Baralhos: Fibonacci (0, 1, 2, 3, 5, 8, 13, 21, ?, ☕) e T-shirt (XS, S, M, L, XL, ?, ☕).
+Decks: Fibonacci (0, 1, 2, 3, 5, 8, 13, 21, ?, ☕) and T-shirt (XS, S, M, L, XL, ?, ☕). Later additions: modified Fibonacci, powers of two and a custom list.
 
-Regras da sala:
+Room rules:
 
-1. O servidor é a fonte da verdade.
-2. Antes de revelar, o valor de um voto nunca é enviado aos outros clientes.
-3. Somente o facilitador revela e reinicia; o servidor valida isso.
-4. Se o facilitador ficar desconectado por 60 segundos, o participante conectado mais antigo assume.
-5. Média e mediana consideram apenas votos numéricos; no T-shirt, mostrar só a distribuição.
-6. Consenso significa que todos os votos, ignorando ☕, são iguais.
-7. Nomes repetidos recebem um número no final.
-8. Salas sem ninguém conectado expiram após 2 horas.
-9. Limites: 30 participantes por sala e nomes com até 30 caracteres.
+1. The server is the source of truth.
+2. Before the reveal, the value of a vote is never sent to other clients.
+3. Only the facilitator reveals and resets; the server validates it.
+4. If the facilitator stays disconnected for 60 seconds, the longest-connected participant takes over.
+5. Average and median use numeric votes only; T-shirt shows the distribution only.
+6. Consensus means all votes, ignoring ☕, are equal.
+7. Repeated names get a number suffix.
+8. Rooms with nobody connected expire after 2 hours.
+9. Limits: 30 participants per room and names up to 30 characters.
 
-## Modelo de dados e eventos
+Rules added with the kit (all rooms):
 
-O servidor guarda o estado completo e envia a cada cliente uma visão filtrada.
+10. The facilitator can lock the room (newcomers are refused, people who already joined keep their place) and remove a participant. Removal bans the participant's token, so rejoining from the same browser is refused.
+11. Anonymous authors follow the same principle as hidden votes: the server stores the author of a retrospective card so the author can edit and delete it, but never sends the author of an anonymous card. An integration test checks every frame a client received.
+
+## Retrospective room
+
+A room has a `kind`: `poker` or `retro`. Both share participants, facilitator, timer, lock, removal and ban.
+
+1. Two columns, "what went well" and "what can improve", with short cards (140 characters). Cards are visible to everyone as they are written. At most 20 cards per person and 300 per room.
+2. Each card can be anonymous, chosen by its author.
+3. Two stages moved by the facilitator: writing and discussing. In the discussion stage each person picks at most one card per column to talk about; several people can pick the same card and everyone sees the count.
+4. A song can be set on the room: a pasted https link from YouTube, YouTube Music or Spotify, shown as a card that opens in a new tab. Nothing is embedded or played in the app.
+5. The result is exported as Markdown, generated in the browser (anonymous cards without author).
+
+## Teams and song rotation
+
+1. A team has two secret links: an invite link (`/t/<secret>`) that only reads the roster and an admin link (`/a/<secret>`) that edits it, draws the next chooser and replaces the invite link. Secrets carry at least 128 bits and only their SHA-256 is stored, so a lost admin link cannot be recovered.
+2. The rotation is a pure function in `room-rules`: nobody repeats inside a cycle, the person who closed the previous cycle cannot open the next one, a manual pick counts for the cycle and the admin can remove a name.
+3. Teams persist in SQLite when `DATABASE_PATH` points to a mounted volume (`/data` in the image). Without it they live in memory. Rooms never persist.
+
+## Data model and events
+
+The server keeps the full state and sends each client a filtered view.
 
 ```ts
-type Deck = 'fibonacci' | 'tshirt'
+type Deck = 'fibonacci' | 'tshirt' | 'modified-fibonacci' | 'powers-of-two' | 'custom'
 type Phase = 'voting' | 'revealed'
 
 interface Participant {
-  id: string            // público
-  token: string         // secreto, usado na reconexão
+  id: string            // public
+  token: string         // secret, used to reconnect
   name: string
   connected: boolean
   joinedAt: number
 }
 
-interface Room {
-  id: string            // aleatório e difícil de adivinhar
+interface RoomCore {
+  id: string            // random and hard to guess
+  locked: boolean
+  bannedTokens: string[]
+  facilitatorId: string
+  participants: Record<string, Participant>
+  emptySince: number | null
+}
+
+interface PokerRoom extends RoomCore {
+  kind: 'poker'
   deck: Deck
   phase: Phase
   round: number
-  facilitatorId: string
-  participants: Record<string, Participant>
-  votes: Record<string, string>   // participantId para carta
-  emptySince: number | null
+  votes: Record<string, string>   // participantId to card
 }
+
+interface RetroRoom extends RoomCore {
+  kind: 'retro'
+  stage: 'writing' | 'discussing'
+  cards: RetroCard[]              // keeps authorId, never sent for anonymous cards
+  song: RetroSong | null
+  picks: Record<string, string[]> // participantId to card ids, one per column
+}
+
+type Room = PokerRoom | RetroRoom
 
 interface RoomStore {
   get(id: string): Promise<Room | null>
@@ -117,67 +160,75 @@ interface RoomStore {
 }
 ```
 
-`RoomView` é a versão enviada ao cliente: sem tokens e, durante a votação, apenas `hasVoted` por participante mais o próprio voto.
+`RoomView` is the version sent to the client: no tokens and, while voting, only `hasVoted` per participant plus the viewer's own vote. In a retrospective, an anonymous card has `authorName: null` and only the viewer receives a `mine` flag on their own cards.
 
-| Evento | Direção | Dados | Resposta ou efeito |
+| Event | Direction | Data | Response or effect |
 | --- | --- | --- | --- |
-| `room:create` | cliente para servidor | `name`, `deck` | `roomId`, `participantId`, `token` |
-| `room:join` | cliente para servidor | `roomId`, `name`, `token` opcional | `participantId`, `token` |
-| `vote:cast` | cliente para servidor | `card` ou `null` | Registra ou remove o voto |
-| `round:reveal` | cliente para servidor | nenhum | Muda a fase para `revealed` |
-| `round:reset` | cliente para servidor | nenhum | Limpa votos e incrementa a rodada |
-| `room:state` | servidor para cliente | `RoomView` | Enviado após qualquer mudança |
+| `room:create` | client to server | `name`, `kind`, `deck` (poker) | `roomId`, `participantId`, `token` |
+| `room:join` | client to server | `roomId`, `name`, optional `token` | `participantId`, `token` |
+| `vote:cast` | client to server | `card` or `null` | Records or removes the vote |
+| `round:reveal` | client to server | none | Moves the phase to `revealed` |
+| `round:reset` | client to server | none | Clears votes and increments the round |
+| `timer:start`, `timer:stop` | client to server | seconds | Starts or stops the shared timer |
+| `facilitator:transfer` | client to server | `participantId` | Hands the room over |
+| `participant:remove` | client to server | `participantId` | Removes and bans a participant |
+| `room:lock` | client to server | `locked` | Locks or unlocks the room |
+| `retro:card:add`, `retro:card:edit`, `retro:card:delete` | client to server | column, text, anonymity or card id | Manages cards |
+| `retro:stage:set` | client to server | `stage` | Moves the retrospective forward |
+| `retro:pick` | client to server | `cardId`, `picked` | Picks a card to talk about |
+| `retro:song:set` | client to server | link, optional title and artist, or `null` | Sets or clears the song |
+| `room:state` | server to client | `RoomView` | Sent after any change |
+| `room:removed` | server to client | none | The participant was removed |
 
-Todo evento do cliente responde por acknowledgement: `{ ok: true, data }` ou `{ ok: false, error }`. Erros: `ROOM_NOT_FOUND`, `ROOM_FULL`, `FORBIDDEN`, `INVALID_PAYLOAD`, `INVALID_PHASE`.
+Every client event answers with an acknowledgement: `{ ok: true, data }` or `{ ok: false, error }`. Errors: `ROOM_NOT_FOUND`, `ROOM_FULL`, `FORBIDDEN`, `INVALID_PAYLOAD`, `INVALID_PHASE`, `RATE_LIMITED`, `UNAUTHORIZED`, `ROOM_LOCKED`, `BANNED`, `WRONG_MODE`.
 
-O token fica no `localStorage`, separado por sala.
+Teams use a small HTTP API under `/api/teams` (create, read by invite or admin secret, roster, draw, choose, rotate the invite link), rate limited like room creation.
 
-## Interface, qualidade e deploy
+The token stays in `localStorage`, separate per room.
 
-São duas telas: a inicial, para criar a sala, e a sala em `/r/:roomId`, que pede o nome a quem chega pelo link.
+## Interface, quality and deploy
 
-A sala mostra os participantes com suas cartas, o baralho no rodapé, as ações do facilitador e o resumo após revelar. Deve funcionar bem no celular e pelo teclado.
+The home page creates a poker room or a retrospective. The room lives at `/r/:roomId` and asks for a name from anyone arriving through the link. Teams live at `/team`, `/t/:secret` and `/a/:secret`. Room and team links are served with `noindex`.
 
-Tokens de tema, com variante escura equivalente:
+The poker room shows participants with their cards, the deck at the bottom, the facilitator actions and the summary after the reveal. The retrospective shows the two columns, the song card, the export button and the people. Everything must work well on phones and with the keyboard, and no native `select` or `datalist` is used.
 
-1. Destaque `#2f6f5e` e fundo claro `#f4f6f2`.
-2. Títulos em serif, corpo em sans serif, números e rótulos em monoespaçada.
+Theme tokens, with an equivalent dark variant:
 
-Qualidade:
+1. Accent `#2f6f5e` and light background `#f4f6f2`.
+2. Serif headings, sans serif body, monospace numbers and labels.
 
-1. Testes unitários para todas as regras em `rooms/`.
-2. Teste de integração com dois clientes Socket.IO provando que votos ocultos não vazam.
-3. CI com lint, checagem de tipos, testes e build.
+Quality:
 
-Deploy: build em múltiplos estágios; o Fastify serve o frontend, o Socket.IO e `GET /health` na mesma porta, configurada por `PORT`. Reiniciar o servidor apaga as salas ativas, e o README deve dizer isso.
+1. Unit tests for every rule in `room-rules`.
+2. Integration tests with two Socket.IO clients proving that hidden votes and anonymous authors do not leak.
+3. CI with lint, type check, tests and build; a Playwright flow with two browsers.
 
-## Fases e critérios de pronto
+Deploy: a multi-stage build; Fastify serves the frontend, Socket.IO, the team API and `GET /health` on the same port, set by `PORT`. Restarting the server erases active rooms, and the README says so. Teams survive restarts only with a volume on `/data`; `docker-compose.yml` mounts one.
 
-Cada fase só começa quando a anterior estiver publicada e com o CI verde.
+## Phases and acceptance criteria
 
-| Fase | Entrega | Pronto quando |
+Each phase only starts when the previous one is published and CI is green.
+
+| Phase | Delivery | Done when |
 | --- | --- | --- |
-| 1 | Ciclo de votação completo | R1 a R8 funcionam entre dois navegadores, `pnpm dev` sobe tudo, a demo está no ar e o README tem instruções e GIF |
-| 2 | Fila de tarefas com importação por texto ou CSV, baralho personalizado, observador, rodada de divergência | Um time estima uma lista inteira sem sair da sala; Playwright cobre o fluxo |
-| 3 | SQLite, histórico de estimativas, calibração e tarefas de referência | O histórico sobrevive a reinícios e a restauração do backup foi testada |
-| 4 | Integração com GitHub Issues; Redis somente se houver várias instâncias | Issues são importadas e recebem a estimativa como label |
+| 1 | Full voting cycle | R1 to R8 work between two browsers, `pnpm dev` brings everything up, the demo is live and the README has instructions and a GIF. Delivered |
+| Kit 1 | Room kind and moderation | Lock and remove work in both modes. Delivered |
+| Kit 2 | Retrospective room, in memory | Two clients write, stay anonymous and pick. Delivered |
+| Kit 3 | Teams, song rotation and SQLite | The rotation survives a restart with a volume. Delivered |
+| Kit 4 | Song card and Markdown export | The link is cleaned and the export hides anonymous authors. Delivered |
+| 2 | Task queue with text or CSV import, observer, divergence round | A team estimates a whole list without leaving the room; Playwright covers the flow. Not started |
+| 3 | History of estimates, calibration and reference tasks | History survives restarts and the restore of a backup was tested. Not started; the SQLite base exists |
+| 4 | GitHub Issues integration; Redis only if there are several instances | Issues are imported and receive the estimate as a label. Not started |
 
-## Instruções para o Claude Code
+The maintainer orders phases 2 to 4 against new retrospective ideas.
 
-Implemente apenas a fase 1, nesta ordem, com um commit ao fim de cada passo:
+## Instructions for Claude Code
 
-1. Estrutura do monorepo, TypeScript, Biome e CI.
-2. Tipos e schemas em `packages/shared`.
-3. Regras puras em `rooms/` com testes, e o `RoomStore` em memória.
-4. Handlers do Socket.IO e teste de integração.
-5. Interface em React.
-6. Dockerfile e README.
+Do not add dependencies or features outside this document without asking first.
 
-Não adicione dependências ou funcionalidades fora deste documento sem perguntar antes.
+## Open
 
-## Em aberto
-
-- [ ] Nome do projeto
-- [ ] Licença (sugestão: MIT)
-- [ ] Idioma da interface e do README (sugestão: inglês, com README também em português)
-- [ ] Confirmar os valores propostos: 60 segundos, 2 horas e 30 participantes
+- [x] Project name: SprintKit
+- [ ] License (suggestion: MIT)
+- [x] Language of the interface and README (English, with a pt-br README)
+- [ ] Confirm the proposed values: 60 seconds, 2 hours and 30 participants

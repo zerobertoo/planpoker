@@ -22,6 +22,18 @@ SprintKit ships as one container: Fastify serves the web app, Socket.IO and `GET
 - **Health check.** `GET /health` answers `{"status":"ok"}`. The image already declares a Docker `HEALTHCHECK` against it.
 - **Auto deploy.** Enable it for the `main` branch if you want each merge to publish. The CI runs on every push, so a red CI is a good reason to hold a deploy.
 
+## Docker Compose
+
+`docker-compose.yml` at the repository root builds the image and mounts a named volume on `/data`, so teams and the song rotation survive restarts and new deploys:
+
+```sh
+docker compose up -d --build
+```
+
+On Dokploy you can use it too (choose **Docker Compose** instead of **Application**), or keep the Dockerfile build and add a volume mounted on `/data` under **Advanced → Volumes**. Without a volume the database is created inside the container and disappears with it.
+
+To back up the teams, copy the file out of the volume while the app is idle, for example `docker compose cp sprintkit:/data/sprintkit.db ./sprintkit-backup.db`.
+
 ## Any other host
 
 ```sh

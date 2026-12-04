@@ -68,6 +68,12 @@ docker build -f docker/Dockerfile -t sprintkit .
 docker run --rm -p 3000:3000 sprintkit
 ```
 
+Ou com Compose, que também mantém os times entre reinícios em um volume nomeado:
+
+```sh
+docker compose up -d --build
+```
+
 Depois abra `http://localhost:3000`. Um único container serve o app web, o Socket.IO e o `GET /health` na mesma porta, definida pela variável de ambiente `PORT`.
 
 > **As salas ficam na memória.** Reiniciar o servidor apaga todas as salas ativas. Salas que ficam vazias por 2 horas são removidas.
