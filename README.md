@@ -17,7 +17,7 @@ Open source toolkit for sprint ceremonies, starting with planning poker. Create 
 - The facilitator reveals the cards and starts a new round.
 - After the reveal: vote distribution, average, median and a consensus indication. The T-shirt deck shows the distribution only.
 - The facilitator can lock the room to newcomers and remove (ban) someone from it, for example a bot or an unknown person.
-- **Retrospective room**: two columns ("what went well", "what can improve") with short cards that everyone sees as they are written. Each card can be anonymous: the server keeps the author only so people can edit their own cards and never sends it. In the discussion stage each person picks one card per column to talk about.
+- **Retrospective room**: the facilitator defines the columns (start from a template such as "what went well / what can improve", Start / Stop / Continue or 4Ls, then rename, add, reorder and remove them) and everyone sees the short cards, and the drafts, as they are typed. Cards are anonymous by default and the author can show or hide their name at any time: the server keeps the author only so people can edit their own cards and never sends it for an anonymous one. In the discussion stage each person picks one card per column to talk about.
 - **Song of the retro**: paste a YouTube, YouTube Music or Spotify link and it shows as a card that opens in a new tab. Nothing is embedded or played in the app.
 - **Song rotation**: create a team (an invite link that only reads and an admin link that edits), and draw who picks the song. Nobody repeats until everyone has chosen. Teams persist in SQLite when `DATABASE_PATH` is on a volume; rooms stay in memory.
 - Export a retrospective as Markdown (anonymous cards without author).

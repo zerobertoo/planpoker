@@ -90,18 +90,19 @@ Room rules:
 
 Rules added with the kit (all rooms):
 
-10. The facilitator can lock the room (newcomers are refused, people who already joined keep their place) and remove a participant. Removal bans the participant's token, so rejoining from the same browser is refused.
+10. The facilitator can lock the room (newcomers are refused, people who already joined keep their place) and remove a participant. Removal bans the participant's token, so rejoining from the same browser is refused. In a retrospective the removed person's named cards, picks and draft go with them; their anonymous cards stay, cut off from any author, so removing someone never reveals who wrote an anonymous card.
 11. Anonymous authors follow the same principle as hidden votes: the server stores the author of a retrospective card so the author can edit and delete it, but never sends the author of an anonymous card. An integration test checks every frame a client received.
 
 ## Retrospective room
 
 A room has a `kind`: `poker` or `retro`. Both share participants, facilitator, timer, lock, removal and ban.
 
-1. Two columns, "what went well" and "what can improve", with short cards (140 characters). Cards are visible to everyone as they are written. At most 20 cards per person and 300 per room.
-2. Each card can be anonymous, chosen by its author.
-3. Two stages moved by the facilitator: writing and discussing. In the discussion stage each person picks at most one card per column to talk about; several people can pick the same card and everyone sees the count.
-4. A song can be set on the room: a pasted https link from YouTube, YouTube Music or Spotify, shown as a card that opens in a new tab. Nothing is embedded or played in the app.
-5. The result is exported as Markdown, generated in the browser (anonymous cards without author).
+1. The facilitator defines the columns: 1 to 6, each with a title of up to 40 characters, which can be renamed, reordered, added and removed while people are writing. Removing a column removes its cards, drafts and picks. A room starts from a template chosen on the home screen (went well / can improve, start / stop / continue, 4Ls, mad / sad / glad). Titles, like card text, are what people typed and are never translated; only the interface is.
+2. Cards are short (140 characters) and visible to everyone. At most 20 cards per person and 300 per room. While someone types, the others see the draft in the column (debounced, only once it has text, one draft per person); it becomes a card when sent and is dropped when the discussion starts.
+3. Anonymous is the default for every card and draft. The author can show or hide their name on a sent card at any time; hiding sets the name back to `null`, so an anonymous card never has a name stored.
+4. Two stages moved by the facilitator: writing and discussing. In the discussion stage each person picks at most one card per column to talk about; several people can pick the same card and everyone sees the count.
+5. A song can be set on the room: a pasted https link from YouTube, YouTube Music or Spotify, shown as a card that opens in a new tab. Nothing is embedded or played in the app.
+6. The result is exported as Markdown, generated in the browser, following each card's current visibility (anonymous cards without author).
 
 ## Teams and song rotation
 
@@ -145,7 +146,9 @@ interface PokerRoom extends RoomCore {
 interface RetroRoom extends RoomCore {
   kind: 'retro'
   stage: 'writing' | 'discussing'
+  columns: { id: string; title: string }[]  // set by the facilitator, 1 to 6
   cards: RetroCard[]              // keeps authorId, never sent for anonymous cards
+  drafts: Record<string, RetroDraft> // participantId to the card being typed; never persisted
   song: RetroSong | null
   picks: Record<string, string[]> // participantId to card ids, one per column
 }
@@ -160,11 +163,11 @@ interface RoomStore {
 }
 ```
 
-`RoomView` is the version sent to the client: no tokens and, while voting, only `hasVoted` per participant plus the viewer's own vote. In a retrospective, an anonymous card has `authorName: null` and only the viewer receives a `mine` flag on their own cards.
+`RoomView` is the version sent to the client: no tokens and, while voting, only `hasVoted` per participant plus the viewer's own vote. In a retrospective, an anonymous card or draft has `authorName: null` and only the viewer receives a `mine` flag on their own cards. A draft's id is not the participant id.
 
 | Event | Direction | Data | Response or effect |
 | --- | --- | --- | --- |
-| `room:create` | client to server | `name`, `kind`, `deck` (poker) | `roomId`, `participantId`, `token` |
+| `room:create` | client to server | `name`, `kind`, `deck` (poker) or `columns` (retro titles) | `roomId`, `participantId`, `token` |
 | `room:join` | client to server | `roomId`, `name`, optional `token` | `participantId`, `token` |
 | `vote:cast` | client to server | `card` or `null` | Records or removes the vote |
 | `round:reveal` | client to server | none | Moves the phase to `revealed` |
@@ -173,7 +176,10 @@ interface RoomStore {
 | `facilitator:transfer` | client to server | `participantId` | Hands the room over |
 | `participant:remove` | client to server | `participantId` | Removes and bans a participant |
 | `room:lock` | client to server | `locked` | Locks or unlocks the room |
-| `retro:card:add`, `retro:card:edit`, `retro:card:delete` | client to server | column, text, anonymity or card id | Manages cards |
+| `retro:card:add`, `retro:card:edit`, `retro:card:delete` | client to server | column id, text, optional anonymity (default anonymous) or card id | Manages cards |
+| `retro:card:visibility` | client to server | `cardId`, `anonymous` | The author shows or hides their name |
+| `retro:draft:update`, `retro:draft:clear` | client to server | column id, text, anonymity | Shows or removes the draft being typed (own rate limit) |
+| `retro:column:add`, `retro:column:rename`, `retro:column:move`, `retro:column:remove` | client to server | title, column id, position | The facilitator edits the columns while writing |
 | `retro:stage:set` | client to server | `stage` | Moves the retrospective forward |
 | `retro:pick` | client to server | `cardId`, `picked` | Picks a card to talk about |
 | `retro:song:set` | client to server | link, optional title and artist, or `null` | Sets or clears the song |
@@ -190,7 +196,7 @@ The token stays in `localStorage`, separate per room.
 
 The home page creates a poker room or a retrospective. The room lives at `/r/:roomId` and asks for a name from anyone arriving through the link. Teams live at `/team`, `/t/:secret` and `/a/:secret`. Room and team links are served with `noindex`.
 
-The poker room shows participants with their cards, the deck at the bottom, the facilitator actions and the summary after the reveal. The retrospective shows the two columns, the song card, the export button and the people. Everything must work well on phones and with the keyboard, and no native `select` or `datalist` is used.
+The poker room shows participants with their cards, the deck at the bottom, the facilitator actions and the summary after the reveal. The retrospective shows the columns the facilitator defined, the song card, the export button and the people. Everything must work well on phones and with the keyboard, and no native `select` or `datalist` is used.
 
 Theme tokens, with an equivalent dark variant:
 
