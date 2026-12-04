@@ -21,8 +21,18 @@ export const en = {
     note: 'You will be the facilitator of this room.',
     artCaption: 'One link. One table.',
   },
-  deckNames: { fibonacci: 'Fibonacci', tshirt: 'T-shirt' },
-  deckSamples: { fibonacci: '1, 2, 3…', tshirt: 'S, M, L…' },
+  deckNames: {
+    fibonacci: 'Fibonacci',
+    tshirt: 'T-shirt',
+    'modified-fibonacci': 'Modified Fibonacci',
+    'powers-of-two': 'Powers of two',
+  },
+  deckSamples: {
+    fibonacci: '1, 2, 3…',
+    tshirt: 'S, M, L…',
+    'modified-fibonacci': '1, 20, 100…',
+    'powers-of-two': '2, 4, 8…',
+  },
   theme: { toLight: 'Switch to light theme', toDark: 'Switch to dark theme' },
   language: { label: 'Language' },
   header: {

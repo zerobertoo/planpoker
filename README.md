@@ -8,7 +8,7 @@ Open source planning poker for development teams. Create a room, share the link 
 
 ## Features
 
-- Create a room with your name and a deck (Fibonacci or T-shirt). The creator is the facilitator.
+- Create a room with your name and a deck (Fibonacci, modified Fibonacci, powers of two or T-shirt). The creator is the facilitator. The form remembers your last name and deck.
 - Join through the link with just a name.
 - See who is in the room, who is connected and who has already voted.
 - Vote and change your vote while the round is open.

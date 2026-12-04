@@ -22,8 +22,18 @@ export const ptBR: Copy = {
     note: 'Você será o facilitador desta sala.',
     artCaption: 'Um link. Uma mesa.',
   },
-  deckNames: { fibonacci: 'Fibonacci', tshirt: 'Camiseta' },
-  deckSamples: { fibonacci: '1, 2, 3…', tshirt: 'P, M, G…' },
+  deckNames: {
+    fibonacci: 'Fibonacci',
+    tshirt: 'Camiseta',
+    'modified-fibonacci': 'Fibonacci modificado',
+    'powers-of-two': 'Potências de 2',
+  },
+  deckSamples: {
+    fibonacci: '1, 2, 3…',
+    tshirt: 'P, M, G…',
+    'modified-fibonacci': '1, 20, 100…',
+    'powers-of-two': '2, 4, 8…',
+  },
   theme: { toLight: 'Mudar para o tema claro', toDark: 'Mudar para o tema escuro' },
   language: { label: 'Idioma' },
   header: {

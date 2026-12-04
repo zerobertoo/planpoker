@@ -9,6 +9,7 @@ import { PageFooter, PageHeader } from '../components/poker/page-chrome.tsx'
 import { Button } from '../components/ui/button.tsx'
 import { NameField } from '../components/ui/name-field.tsx'
 import { useCopy } from '../hooks/use-copy.ts'
+import { loadRoomPreferences, saveRoomPreferences } from '../lib/room-preferences.ts'
 import { useRoomStore } from '../stores/room-store.ts'
 
 export function HomeRoute() {
@@ -16,8 +17,9 @@ export function HomeRoute() {
   const reduced = useReducedMotion()
   const navigate = useNavigate()
   const createRoom = useRoomStore((state) => state.createRoom)
-  const [name, setName] = useState('')
-  const [deck, setDeck] = useState<Deck>('fibonacci')
+  const [initialPreferences] = useState(loadRoomPreferences)
+  const [name, setName] = useState(initialPreferences.name)
+  const [deck, setDeck] = useState<Deck>(initialPreferences.deck)
   const [creating, setCreating] = useState(false)
   const [error, setError] = useState<string | null>(null)
   // Only shown once the server says this instance gates room creation.
@@ -37,6 +39,7 @@ export function HomeRoute() {
     const result = await createRoom(name.trim(), deck, accessCode)
     setCreating(false)
     if (result.ok) {
+      saveRoomPreferences({ deck, name: name.trim() })
       await navigate(`/r/${result.roomId}`)
     } else if (result.error === 'UNAUTHORIZED') {
       setAccessCodeError(needsAccessCode ? copy.home.accessCodeWrong : copy.home.accessCodeRequired)

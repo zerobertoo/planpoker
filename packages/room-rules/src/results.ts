@@ -1,8 +1,8 @@
 import {
   COFFEE_CARD,
+  cardNumericValue,
   DECK_CARDS,
   type Deck,
-  isNumericCard,
   type RoundResults,
 } from '@planpoker/shared'
 
@@ -13,7 +13,7 @@ export function calculateResults(deck: Deck, votes: Record<string, string>): Rou
     .map((card) => ({ card, count: cast.filter((vote) => vote === card).length }))
     .filter((entry) => entry.count > 0)
 
-  const numericVotes = cast.filter(isNumericCard).map(Number)
+  const numericVotes = cast.flatMap((vote) => cardNumericValue(vote) ?? [])
 
   const decisiveVotes = cast.filter((vote) => vote !== COFFEE_CARD)
   const consensus =
