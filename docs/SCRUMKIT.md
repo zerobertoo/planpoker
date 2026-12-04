@@ -70,7 +70,7 @@ Anti-goals (a failure even if it works):
 | Hide others' cards while writing, reveal on advance | Later | M | The team wants them visible. A possible room option. |
 | Group or merge cards | **Delivered** | L | Moved up from Later: on the free canvas, dropping a card on another creates a group (a topic), with live cursors and drags and a local zoom and pan. The rules are in the PRD (items 4a to 4d). |
 | Configurable columns | **Delivered** | M | Moved up from Later: the facilitator defines 1 to 6 columns from a template, with live drafts and a name that can be shown or hidden later. The rules are in the PRD ("Retrospective room"). |
-| Action items | Later | M | Nothing is marked today. |
+| Action items | **Delivered** | M | Moved up from Later, after the team's Jira retro board: a table of problem, action, owner and done, under the board. *(my calls)* Anyone in the room adds, edits, assigns and ticks an item; only its creator or the facilitator deletes it. The owner must be in the room and is shown with the avatar. Items are in every stage, up to 30 of 280 characters per field, and go in the Markdown export as a checklist. The creator never leaves the server, only a `mine` flag. |
 | Points voting on cards | Later | M | The "want to talk" pick already does this job. |
 | Speaking order draw | Later | S | There is no order in the ritual. |
 | Embedded YouTube player, click to load | Later | M | See section 5. |

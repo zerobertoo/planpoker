@@ -7,6 +7,8 @@ export interface RetroExportLabels {
   song: string
   topics: string
   untitledTopic: string
+  actions: string
+  noOwner: string
 }
 
 function cardLine(card: RetroCardView, labels: RetroExportLabels): string {
@@ -37,6 +39,16 @@ export function buildRetroMarkdown(view: RetroRoomView, labels: RetroExportLabel
       for (const card of cards) lines.push(cardLine(card, labels))
       lines.push('')
     }
+  }
+  if (view.actionItems.length > 0) {
+    const nameOf = (ownerId: string | null) =>
+      view.participants.find(({ id }) => id === ownerId)?.name ?? labels.noOwner
+    lines.push(`## ${labels.actions}`, '')
+    for (const item of view.actionItems) {
+      const text = [item.problem, item.action].filter(Boolean).join(' → ').replaceAll('\n', ' ')
+      lines.push(`- [${item.done ? 'x' : ' '}] ${text} (${nameOf(item.ownerId)})`)
+    }
+    lines.push('')
   }
   if (view.song) {
     const detail = [view.song.title, view.song.artist].filter(Boolean).join(' · ')

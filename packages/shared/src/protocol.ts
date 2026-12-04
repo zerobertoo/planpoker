@@ -1,11 +1,13 @@
 import type { RetroThrownEvent } from './retro-extras.ts'
 import type { RetroLiveFrame } from './retro-live.ts'
 import type {
+  AddRetroActionItemPayload,
   AddRetroCardPayload,
   AddRetroColumnPayload,
   CastVotePayload,
   ClearRetroDraftPayload,
   CreateRoomPayload,
+  DeleteRetroActionItemPayload,
   DeleteRetroCardPayload,
   DissolveRetroGroupPayload,
   EditRetroCardPayload,
@@ -34,6 +36,7 @@ import type {
   SetRetroThrowsEnabledPayload,
   StartTimerPayload,
   TransferFacilitatorPayload,
+  UpdateRetroActionItemPayload,
   UpdateRetroDraftPayload,
 } from './schemas.ts'
 import type { RoomView } from './views.ts'
@@ -105,6 +108,9 @@ export interface ClientToServerEvents {
   'retro:cursor:leave': () => void
   'retro:drag': (payload: RetroDragPayload) => void
   'retro:drag:end': (payload: RetroDragEndPayload) => void
+  'retro:action:add': (payload: AddRetroActionItemPayload, ack: (result: Ack) => void) => void
+  'retro:action:update': (payload: UpdateRetroActionItemPayload, ack: (result: Ack) => void) => void
+  'retro:action:delete': (payload: DeleteRetroActionItemPayload, ack: (result: Ack) => void) => void
   'retro:pick': (payload: PickRetroCardPayload, ack: (result: Ack) => void) => void
   'retro:song:set': (payload: SetRetroSongPayload, ack: (result: Ack) => void) => void
   'retro:song:playback': (payload: SetRetroSongPlaybackPayload, ack: (result: Ack) => void) => void

@@ -3,6 +3,8 @@ import {
   clampGroupToCanvas,
   clampToCanvas,
   layoutGroup,
+  MAX_RETRO_ACTION_ITEMS,
+  MAX_RETRO_ACTION_TEXT_LENGTH,
   MAX_RETRO_CARD_LENGTH,
   MAX_RETRO_CARDS_PER_GROUP,
   MAX_RETRO_CARDS_PER_PARTICIPANT,
@@ -24,7 +26,15 @@ import {
   youtubeVideoIdOf,
 } from '@sprintkit/shared'
 import { dropUndersizedGroups, relayoutAfterColumnChange, spawnSlot } from './retro-canvas.ts'
-import type { Participant, RetroCard, RetroGroup, RetroRoom, Room, RuleResult } from './types.ts'
+import type {
+  Participant,
+  RetroActionItem,
+  RetroCard,
+  RetroGroup,
+  RetroRoom,
+  Room,
+  RuleResult,
+} from './types.ts'
 
 const failure = (
   error: 'WRONG_MODE' | 'FORBIDDEN' | 'INVALID_PHASE' | 'INVALID_PAYLOAD' | 'ROOM_FULL',
@@ -79,6 +89,7 @@ export function createRetroRoom(input: CreateRetroRoomInput): RetroRoom {
     columns: input.columns,
     cards: [],
     groups: [],
+    actionItems: [],
     drafts: {},
     throwsEnabled: true,
     arrangeMode: 'facilitator',
@@ -726,6 +737,96 @@ export function cursorsActive(room: RetroRoom): boolean {
 
 export function mayRelayLiveDrag(room: RetroRoom, participantId: string): boolean {
   return mayArrange(room, participantId)
+}
+
+export interface AddRetroActionItemInput {
+  id: string
+  problem: string
+  action: string
+  ownerId: string | null
+}
+
+export interface UpdateRetroActionItemInput {
+  id: string
+  problem?: string
+  action?: string
+  ownerId?: string | null
+  done?: boolean
+}
+
+function isValidActionText(text: string): boolean {
+  return text.length <= MAX_RETRO_ACTION_TEXT_LENGTH
+}
+
+// An action item needs at least a problem or an action; the owner, when set, must be in the room.
+export function addRetroActionItem(
+  room: Room,
+  participantId: string,
+  input: AddRetroActionItemInput,
+): RuleResult<Room> {
+  if (room.kind !== 'retro') return failure('WRONG_MODE')
+  if (!room.participants[participantId]) return failure('FORBIDDEN')
+  const problem = input.problem.trim()
+  const action = input.action.trim()
+  if (!isValidActionText(problem) || !isValidActionText(action) || (!problem && !action)) {
+    return failure('INVALID_PAYLOAD')
+  }
+  if (input.ownerId !== null && !room.participants[input.ownerId]) return failure('INVALID_PAYLOAD')
+  if (room.actionItems.some(({ id }) => id === input.id)) return failure('INVALID_PAYLOAD')
+  if (room.actionItems.length >= MAX_RETRO_ACTION_ITEMS) return failure('ROOM_FULL')
+  const item: RetroActionItem = {
+    id: input.id,
+    problem,
+    action,
+    ownerId: input.ownerId,
+    done: false,
+    creatorId: participantId,
+  }
+  return { ok: true, value: { ...room, actionItems: [...room.actionItems, item] } }
+}
+
+export function updateRetroActionItem(
+  room: Room,
+  participantId: string,
+  input: UpdateRetroActionItemInput,
+): RuleResult<Room> {
+  if (room.kind !== 'retro') return failure('WRONG_MODE')
+  if (!room.participants[participantId]) return failure('FORBIDDEN')
+  const current = room.actionItems.find(({ id }) => id === input.id)
+  if (!current) return failure('INVALID_PAYLOAD')
+
+  const problem = input.problem === undefined ? current.problem : input.problem.trim()
+  const action = input.action === undefined ? current.action : input.action.trim()
+  if (!isValidActionText(problem) || !isValidActionText(action) || (!problem && !action)) {
+    return failure('INVALID_PAYLOAD')
+  }
+  const ownerId = input.ownerId === undefined ? current.ownerId : input.ownerId
+  if (ownerId !== null && !room.participants[ownerId]) return failure('INVALID_PAYLOAD')
+  const next = { ...current, problem, action, ownerId, done: input.done ?? current.done }
+  return {
+    ok: true,
+    value: {
+      ...room,
+      actionItems: room.actionItems.map((item) => (item.id === current.id ? next : item)),
+    },
+  }
+}
+
+export function deleteRetroActionItem(
+  room: Room,
+  participantId: string,
+  id: string,
+): RuleResult<Room> {
+  if (room.kind !== 'retro') return failure('WRONG_MODE')
+  const item = room.actionItems.find((existing) => existing.id === id)
+  if (!item) return failure('INVALID_PAYLOAD')
+  if (item.creatorId !== participantId && participantId !== room.facilitatorId) {
+    return failure('FORBIDDEN')
+  }
+  return {
+    ok: true,
+    value: { ...room, actionItems: room.actionItems.filter((existing) => existing.id !== id) },
+  }
 }
 
 // One pick per column: choosing another card in the same column replaces the previous one.

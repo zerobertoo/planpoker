@@ -1,5 +1,6 @@
 import { createHash, timingSafeEqual } from 'node:crypto'
 import {
+  addRetroActionItem,
   addRetroCard,
   addRetroColumn,
   castVote,
@@ -7,6 +8,7 @@ import {
   createRetroRoom,
   createRoom,
   cursorsActive,
+  deleteRetroActionItem,
   deleteRetroCard,
   disconnectParticipant,
   dissolveRetroGroup,
@@ -42,10 +44,12 @@ import {
   startTimer,
   stopTimer,
   transferFacilitator,
+  updateRetroActionItem,
   updateRetroDraft,
 } from '@sprintkit/room-rules'
 import {
   type Ack,
+  addRetroActionItemPayloadSchema,
   addRetroCardPayloadSchema,
   addRetroColumnPayloadSchema,
   type CreateRoomPayload,
@@ -57,6 +61,7 @@ import {
   clearRetroDraftPayloadSchema,
   createRoomPayloadSchema,
   DECK_CARDS,
+  deleteRetroActionItemPayloadSchema,
   deleteRetroCardPayloadSchema,
   dissolveRetroGroupPayloadSchema,
   type ErrorCode,
@@ -88,6 +93,7 @@ import {
   setRetroThrowsEnabledPayloadSchema,
   startTimerPayloadSchema,
   transferFacilitatorPayloadSchema,
+  updateRetroActionItemPayloadSchema,
   updateRetroDraftPayloadSchema,
 } from '@sprintkit/shared'
 import { broadcastRoomState } from './broadcast.ts'
@@ -702,6 +708,45 @@ export function registerSocketHandlers(dependencies: SocketDependencies): void {
                     }
                   : target,
             }),
+          )
+        }),
+      ),
+    )
+    socket.on('retro:action:add', (payload, ack) =>
+      respond(
+        ack,
+        throttled(async () => {
+          const parsed = addRetroActionItemPayloadSchema.safeParse(payload)
+          if (!parsed.success) return fail('INVALID_PAYLOAD')
+          return applyRule(socket, (room, participantId) =>
+            addRetroActionItem(room, participantId, {
+              ...parsed.data,
+              id: dependencies.newParticipantId(),
+            }),
+          )
+        }),
+      ),
+    )
+    socket.on('retro:action:update', (payload, ack) =>
+      respond(
+        ack,
+        throttled(async () => {
+          const parsed = updateRetroActionItemPayloadSchema.safeParse(payload)
+          if (!parsed.success) return fail('INVALID_PAYLOAD')
+          return applyRule(socket, (room, participantId) =>
+            updateRetroActionItem(room, participantId, parsed.data),
+          )
+        }),
+      ),
+    )
+    socket.on('retro:action:delete', (payload, ack) =>
+      respond(
+        ack,
+        throttled(async () => {
+          const parsed = deleteRetroActionItemPayloadSchema.safeParse(payload)
+          if (!parsed.success) return fail('INVALID_PAYLOAD')
+          return applyRule(socket, (room, participantId) =>
+            deleteRetroActionItem(room, participantId, parsed.data.id),
           )
         }),
       ),

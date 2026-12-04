@@ -9,6 +9,8 @@ const labels = {
   song: 'Song',
   topics: 'Topics',
   untitledTopic: 'Untitled group',
+  actions: 'Action items',
+  noOwner: 'no owner',
 }
 
 function viewWith(authorName: string | null): RetroRoomView {
@@ -41,6 +43,7 @@ function viewWith(authorName: string | null): RetroRoomView {
       },
     ],
     groups: [],
+    actionItems: [],
     drafts: [],
     throwsEnabled: true,
     arrangeMode: 'facilitator',
@@ -50,6 +53,26 @@ function viewWith(authorName: string | null): RetroRoomView {
 }
 
 describe('buildRetroMarkdown', () => {
+  it('lists the action items as a checklist with their owner', () => {
+    const view = viewWith('Bia')
+    view.participants = [{ id: 'p1', name: 'Ana', connected: true, joinedAt: 1, avatarSeed: 'p1' }]
+    view.actionItems = [
+      {
+        id: 'a1',
+        problem: 'Slow CI',
+        action: 'Cache deps',
+        ownerId: 'p1',
+        done: true,
+        mine: false,
+      },
+      { id: 'a2', problem: '', action: 'Write docs', ownerId: null, done: false, mine: false },
+    ]
+    const markdown = buildRetroMarkdown(view, labels)
+    expect(markdown).toContain('## Action items')
+    expect(markdown).toContain('- [x] Slow CI → Cache deps (Ana)')
+    expect(markdown).toContain('- [ ] Write docs (no owner)')
+  })
+
   it('prints the columns in order with their own titles', () => {
     const markdown = buildRetroMarkdown(viewWith('Bia'), labels)
     expect(markdown.indexOf('## Went well')).toBeLessThan(markdown.indexOf('## Start'))
