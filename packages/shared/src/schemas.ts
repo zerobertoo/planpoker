@@ -1,12 +1,24 @@
 import { z } from 'zod'
-import { DECKS } from './decks.ts'
-import { MAX_NAME_LENGTH, MAX_TIMER_SECONDS, MIN_TIMER_SECONDS } from './limits.ts'
+import { CUSTOM_DECK, DECKS } from './decks.ts'
+import {
+  MAX_CARD_LENGTH,
+  MAX_CUSTOM_CARDS,
+  MAX_NAME_LENGTH,
+  MAX_TIMER_SECONDS,
+  MIN_CUSTOM_CARDS,
+  MIN_TIMER_SECONDS,
+} from './limits.ts'
 
-const MAX_CARD_LENGTH = 8
 const MAX_ROOM_ID_LENGTH = 64
 const MAX_TOKEN_LENGTH = 128
 
 export const deckSchema = z.enum(DECKS)
+
+export const customCardsSchema = z
+  .array(z.string().min(1).max(MAX_CARD_LENGTH).regex(/^\S+$/))
+  .min(MIN_CUSTOM_CARDS)
+  .max(MAX_CUSTOM_CARDS)
+  .refine((cards) => new Set(cards).size === cards.length)
 
 export const participantNameSchema = z.string().trim().min(1).max(MAX_NAME_LENGTH)
 
@@ -17,11 +29,14 @@ export const tokenSchema = z.string().min(1).max(MAX_TOKEN_LENGTH)
 // Only checked when the server runs with ACCESS_CODE; ignored otherwise.
 export const accessCodeSchema = z.string().max(128)
 
-export const createRoomPayloadSchema = z.object({
-  name: participantNameSchema,
-  deck: deckSchema,
-  accessCode: accessCodeSchema.optional(),
-})
+export const createRoomPayloadSchema = z
+  .object({
+    name: participantNameSchema,
+    deck: deckSchema,
+    customCards: customCardsSchema.optional(),
+    accessCode: accessCodeSchema.optional(),
+  })
+  .refine((payload) => payload.deck !== CUSTOM_DECK || payload.customCards !== undefined)
 
 export const joinRoomPayloadSchema = z.object({
   roomId: roomIdSchema,

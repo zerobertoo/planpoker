@@ -75,7 +75,7 @@ export function ResultsPanel({ view, revealed }: ResultsPanelProps) {
                 ? copy.results.consensusDetail
                 : copy.results.divergenceDetail}
             </p>
-            {deckIsNumeric(view.deck) && (
+            {deckIsNumeric(view.cards) && (
               <div className="mt-6 grid grid-cols-2 gap-4 border-t border-border pt-4">
                 <Stat label={copy.results.average} value={view.results.average} />
                 <Stat label={copy.results.median} value={view.results.median} />

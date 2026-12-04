@@ -5,9 +5,11 @@ const STORAGE_KEY = 'planpoker:preferences'
 export interface RoomPreferences {
   deck: Deck
   name: string
+  // Kept as typed so the editor reopens exactly as the facilitator left it.
+  customCards: string
 }
 
-const DEFAULT_PREFERENCES: RoomPreferences = { deck: DEFAULT_DECK, name: '' }
+const DEFAULT_PREFERENCES: RoomPreferences = { deck: DEFAULT_DECK, name: '', customCards: '' }
 
 // Storage can be missing or throw (private windows, blocked site data): the form just starts empty.
 export function loadRoomPreferences(): RoomPreferences {
@@ -19,7 +21,11 @@ export function loadRoomPreferences(): RoomPreferences {
 
     const deck = 'deck' in parsed ? DECKS.find((candidate) => candidate === parsed.deck) : undefined
     const name = 'name' in parsed && typeof parsed.name === 'string' ? parsed.name : ''
-    return { deck: deck ?? DEFAULT_DECK, name }
+    const customCards =
+      'customCards' in parsed && typeof parsed.customCards === 'string'
+        ? parsed.customCards.slice(0, 200)
+        : ''
+    return { deck: deck ?? DEFAULT_DECK, name, customCards }
   } catch {
     return DEFAULT_PREFERENCES
   }

@@ -1,4 +1,4 @@
-import { COFFEE_CARD, DECK_CARDS, type Deck, UNSURE_CARD } from '@planpoker/shared'
+import { COFFEE_CARD, UNSURE_CARD } from '@planpoker/shared'
 
 export interface ExtremeCards {
   lowest: string
@@ -6,8 +6,10 @@ export interface ExtremeCards {
 }
 
 // Only meaningful cards count: "?" and the coffee break say nothing about size.
-export function findExtremeCards(deck: Deck, votes: Record<string, string>): ExtremeCards | null {
-  const order: readonly string[] = DECK_CARDS[deck]
+export function findExtremeCards(
+  order: readonly string[],
+  votes: Record<string, string>,
+): ExtremeCards | null {
   const positions = Object.values(votes)
     .filter((card) => card !== UNSURE_CARD && card !== COFFEE_CARD)
     .map((card) => order.indexOf(card))

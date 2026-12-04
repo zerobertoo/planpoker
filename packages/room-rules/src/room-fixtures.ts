@@ -1,4 +1,4 @@
-import type { Deck } from '@planpoker/shared'
+import { DECK_CARDS, type PresetDeck } from '@planpoker/shared'
 import { createRoom, joinRoom } from './room-rules.ts'
 import type { Room, RuleResult } from './types.ts'
 
@@ -7,10 +7,11 @@ export function expectOk<Value>(result: RuleResult<Value>): Value {
   return result.value
 }
 
-export function buildRoom(deck: Deck = 'fibonacci', now = 1000): Room {
+export function buildRoom(deck: PresetDeck = 'fibonacci', now = 1000): Room {
   return createRoom({
     roomId: 'room-1',
     deck,
+    cards: DECK_CARDS[deck],
     facilitatorName: 'Ana',
     facilitatorId: 'p1',
     facilitatorToken: 't1',

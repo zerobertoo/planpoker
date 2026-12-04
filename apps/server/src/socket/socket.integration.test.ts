@@ -36,6 +36,16 @@ class TestClient {
     return result
   }
 
+  async createCustomRoom(name: string, customCards: string[]) {
+    const result = await this.socket.emitWithAck('room:create', {
+      name,
+      deck: 'custom',
+      customCards,
+    })
+    if (result.ok) this.session = result.data
+    return result
+  }
+
   async joinRoom(roomId: string, name: string, token?: string) {
     const result = await this.socket.emitWithAck('room:join', { roomId, name, token })
     if (result.ok) this.session = result.data
@@ -110,6 +120,43 @@ describe('GET /health', () => {
   })
 })
 
+describe('custom deck', () => {
+  it('lets the room vote only on the cards the facilitator chose and averages them', async () => {
+    const server = await startServer()
+    const ana = await server.connectClient()
+    const bia = await server.connectClient()
+
+    const created = await ana.createCustomRoom('Ana', ['3', '6', '9', '?'])
+    if (!created.ok) throw new Error('room not created')
+    await bia.joinRoom(created.data.roomId, 'Bia')
+
+    expect(ana.latest.cards).toEqual(['3', '6', '9', '?'])
+    expect(await ana.vote('5')).toEqual({ ok: false, error: 'INVALID_PAYLOAD' })
+    expect((await ana.vote('3')).ok).toBe(true)
+    expect((await bia.vote('9')).ok).toBe(true)
+    expect((await ana.reveal()).ok).toBe(true)
+
+    await vi.waitFor(() => {
+      const view = ana.latest
+      if (view.phase !== 'revealed') throw new Error('not revealed yet')
+      expect(view.results.average).toBe(6)
+    })
+  })
+
+  it('refuses a custom deck without a valid list of cards', async () => {
+    const server = await startServer()
+    const ana = await server.connectClient()
+    expect(await ana.createCustomRoom('Ana', ['1'])).toEqual({
+      ok: false,
+      error: 'INVALID_PAYLOAD',
+    })
+    expect(await ana.createCustomRoom('Ana', ['1', '1'])).toEqual({
+      ok: false,
+      error: 'INVALID_PAYLOAD',
+    })
+  })
+})
+
 describe('hidden votes', () => {
   it('never reach another client before the reveal, and tokens never leave the server', async () => {
     const server = await startServer()
@@ -134,11 +181,11 @@ describe('hidden votes', () => {
     for (const state of bia.states) {
       expect(state.phase).toBe('voting')
       expect('votes' in state).toBe(false)
-      expect(JSON.stringify(state)).not.toContain('"13"')
+      expect(JSON.stringify({ ...state, cards: [] })).not.toContain('"13"')
     }
     for (const state of ana.states) {
       expect('votes' in state).toBe(false)
-      expect(JSON.stringify(state)).not.toContain('"5"')
+      expect(JSON.stringify({ ...state, cards: [] })).not.toContain('"5"')
     }
     expect(bia.latest.viewerVote).toBe('5')
     expect(ana.latest.viewerVote).toBe('13')

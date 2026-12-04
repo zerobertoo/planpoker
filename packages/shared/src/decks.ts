@@ -1,3 +1,5 @@
+import { MAX_CARD_LENGTH, MAX_CUSTOM_CARDS } from './limits.ts'
+
 export const COFFEE_CARD = '☕'
 export const UNSURE_CARD = '?'
 const HALF_CARD = '½'
@@ -23,14 +25,20 @@ export const DECK_CARDS = {
   'powers-of-two': ['1', '2', '4', '8', '16', '32', '64', UNSURE_CARD, COFFEE_CARD],
 } as const
 
-export const DECKS = Object.keys(DECK_CARDS) as [Deck, ...Deck[]]
+export type PresetDeck = keyof typeof DECK_CARDS
 
-export type Deck = keyof typeof DECK_CARDS
+export const CUSTOM_DECK = 'custom'
+
+export type Deck = PresetDeck | typeof CUSTOM_DECK
+
+export const PRESET_DECKS = Object.keys(DECK_CARDS) as [PresetDeck, ...PresetDeck[]]
+
+export const DECKS = [...PRESET_DECKS, CUSTOM_DECK] as [Deck, ...Deck[]]
 
 export const DEFAULT_DECK: Deck = 'fibonacci'
 
-export function isCardOfDeck(deck: Deck, card: string): boolean {
-  return (DECK_CARDS[deck] as readonly string[]).includes(card)
+export function isCardOfDeck(cards: readonly string[], card: string): boolean {
+  return cards.includes(card)
 }
 
 // Null for cards with no size: the T-shirt sizes, "?" and the coffee break.
@@ -40,6 +48,21 @@ export function cardNumericValue(card: string): number | null {
 }
 
 // Only decks with numeric cards get an average and a median.
-export function deckIsNumeric(deck: Deck): boolean {
-  return DECK_CARDS[deck].some((card) => cardNumericValue(card) !== null)
+export function deckIsNumeric(cards: readonly string[]): boolean {
+  return cards.some((card) => cardNumericValue(card) !== null)
 }
+
+/**
+ * Turns what the facilitator typed into a card list: commas, semicolons, spaces and
+ * line breaks separate cards, and repeated cards are dropped. Validation of the limits stays
+ * with `customCardsSchema`, so the same rule runs on the client and on the server.
+ */
+export function parseCustomCards(text: string): string[] {
+  const cards = text
+    .split(/[\s,;]+/)
+    .map((card) => card.trim())
+    .filter((card) => card.length > 0)
+  return [...new Set(cards)]
+}
+
+export const CUSTOM_CARD_RULES = { maxCards: MAX_CUSTOM_CARDS, maxLength: MAX_CARD_LENGTH } as const

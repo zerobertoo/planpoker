@@ -1,4 +1,10 @@
-import type { Deck } from '@planpoker/shared'
+import {
+  CUSTOM_CARD_RULES,
+  customCardsSchema,
+  type Deck,
+  MIN_CUSTOM_CARDS,
+  parseCustomCards,
+} from '@planpoker/shared'
 import { ArrowRight, Sparkles } from 'lucide-react'
 import { motion, useReducedMotion } from 'motion/react'
 import { type FormEvent, useState } from 'react'
@@ -20,6 +26,8 @@ export function HomeRoute() {
   const [initialPreferences] = useState(loadRoomPreferences)
   const [name, setName] = useState(initialPreferences.name)
   const [deck, setDeck] = useState<Deck>(initialPreferences.deck)
+  const [customCardsText, setCustomCardsText] = useState(initialPreferences.customCards)
+  const [customCardsError, setCustomCardsError] = useState<string | null>(null)
   const [creating, setCreating] = useState(false)
   const [error, setError] = useState<string | null>(null)
   // Only shown once the server says this instance gates room creation.
@@ -35,11 +43,25 @@ export function HomeRoute() {
     }
     setError(null)
     setAccessCodeError(null)
+    setCustomCardsError(null)
+
+    const customCards = parseCustomCards(customCardsText)
+    if (deck === 'custom' && !customCardsSchema.safeParse(customCards).success) {
+      setCustomCardsError(
+        copy.home.customCardsInvalid(
+          MIN_CUSTOM_CARDS,
+          CUSTOM_CARD_RULES.maxCards,
+          CUSTOM_CARD_RULES.maxLength,
+        ),
+      )
+      return
+    }
+
     setCreating(true)
-    const result = await createRoom(name.trim(), deck, accessCode)
+    const result = await createRoom(name.trim(), deck, customCards, accessCode)
     setCreating(false)
     if (result.ok) {
-      saveRoomPreferences({ deck, name: name.trim() })
+      saveRoomPreferences({ deck, name: name.trim(), customCards: customCardsText })
       await navigate(`/r/${result.roomId}`)
     } else if (result.error === 'UNAUTHORIZED') {
       setAccessCodeError(needsAccessCode ? copy.home.accessCodeWrong : copy.home.accessCodeRequired)
@@ -92,6 +114,26 @@ export function HomeRoute() {
               />
             )}
             <DeckPicker value={deck} onChange={setDeck} />
+            {deck === 'custom' && (
+              <div>
+                <NameField
+                  label={copy.home.customCardsLabel}
+                  value={customCardsText}
+                  onChange={setCustomCardsText}
+                  placeholder={copy.home.customCardsPlaceholder}
+                  error={customCardsError}
+                  autoComplete="off"
+                  maxLength={200}
+                />
+                <p className="mt-2 text-[0.8125rem] text-muted-foreground">
+                  {copy.home.customCardsHint(
+                    MIN_CUSTOM_CARDS,
+                    CUSTOM_CARD_RULES.maxCards,
+                    CUSTOM_CARD_RULES.maxLength,
+                  )}
+                </p>
+              </div>
+            )}
             <Button
               type="submit"
               variant="primary"

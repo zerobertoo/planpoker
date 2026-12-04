@@ -16,6 +16,7 @@ import type { Participant, Room, RuleResult } from './types.ts'
 export interface CreateRoomInput {
   roomId: string
   deck: Deck
+  cards: readonly string[]
   facilitatorName: string
   facilitatorId: string
   facilitatorToken: string
@@ -48,6 +49,7 @@ export function createRoom(input: CreateRoomInput): Room {
   return {
     id: input.roomId,
     deck: input.deck,
+    cards: [...input.cards],
     phase: 'voting',
     round: 1,
     facilitatorId: facilitator.id,
@@ -132,7 +134,7 @@ export function castVote(room: Room, participantId: string, card: string | null)
     const { [participantId]: _removed, ...remainingVotes } = room.votes
     return { ok: true, value: { ...room, votes: remainingVotes } }
   }
-  if (!isCardOfDeck(room.deck, card)) return { ok: false, error: 'INVALID_PAYLOAD' }
+  if (!isCardOfDeck(room.cards, card)) return { ok: false, error: 'INVALID_PAYLOAD' }
   return { ok: true, value: { ...room, votes: { ...room.votes, [participantId]: card } } }
 }
 

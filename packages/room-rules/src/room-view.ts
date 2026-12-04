@@ -17,6 +17,7 @@ export function toRoomView(room: Room, viewerId: string, now: number): RoomView 
   const base = {
     id: room.id,
     deck: room.deck,
+    cards: room.cards,
     round: room.round,
     facilitatorId: room.facilitatorId,
     participants,
@@ -30,6 +31,6 @@ export function toRoomView(room: Room, viewerId: string, now: number): RoomView 
     ...base,
     phase: 'revealed',
     votes: { ...room.votes },
-    results: calculateResults(room.deck, room.votes),
+    results: calculateResults(room.cards, room.votes),
   }
 }

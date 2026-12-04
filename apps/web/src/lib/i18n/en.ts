@@ -15,6 +15,12 @@ export const en = {
     creating: 'Creating…',
     createFailed: 'Could not create the room. Check your connection and try again.',
     rateLimited: 'Too many rooms right now. Wait a moment and try again.',
+    customCardsLabel: 'Your cards',
+    customCardsPlaceholder: '3, 6, 9, 12, 18, 24, 30, 36, 48, ?',
+    customCardsHint: (min: number, max: number, length: number) =>
+      `Separate cards with commas, ${min} to ${max} cards, up to ${length} characters each.`,
+    customCardsInvalid: (min: number, max: number, length: number) =>
+      `Enter ${min} to ${max} different cards, up to ${length} characters each, without spaces.`,
     accessCodeLabel: 'Access code',
     accessCodeRequired: 'This server asks for an access code to create rooms.',
     accessCodeWrong: 'That access code is not right.',
@@ -26,12 +32,14 @@ export const en = {
     tshirt: 'T-shirt',
     'modified-fibonacci': 'Modified Fibonacci',
     'powers-of-two': 'Powers of two',
+    custom: 'Custom',
   },
   deckSamples: {
     fibonacci: '1, 2, 3…',
     tshirt: 'S, M, L…',
     'modified-fibonacci': '1, 20, 100…',
     'powers-of-two': '2, 4, 8…',
+    custom: 'Your own cards',
   },
   theme: { toLight: 'Switch to light theme', toDark: 'Switch to dark theme' },
   language: { label: 'Language' },

@@ -18,6 +18,8 @@ export interface RoundTimer {
 export interface Room {
   id: string
   deck: Deck
+  // The cards in play, fixed at creation: a preset's list or the facilitator's own.
+  cards: string[]
   phase: Phase
   round: number
   facilitatorId: string

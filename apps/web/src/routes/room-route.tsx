@@ -119,7 +119,7 @@ function RoomScreen({ view }: { view: RoomView }) {
         ? copy.room.phase.revealed
         : copy.room.phase.voting
   const connectedCount = view.participants.filter((participant) => participant.connected).length
-  const extremes = revealedView ? findExtremeCards(view.deck, revealedView.votes) : null
+  const extremes = revealedView ? findExtremeCards(view.cards, revealedView.votes) : null
 
   return (
     <div className="flex min-h-svh flex-col">
@@ -168,6 +168,7 @@ function RoomScreen({ view }: { view: RoomView }) {
         </div>
         <DeckStrip
           deck={view.deck}
+          cards={view.cards}
           phase={view.phase}
           selected={view.viewerVote}
           onVote={(card) => void vote(card)}

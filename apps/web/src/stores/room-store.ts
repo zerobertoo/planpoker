@@ -21,7 +21,12 @@ interface RoomStore {
   roomId: string | null
   view: RoomView | null
   online: boolean
-  createRoom: (name: string, deck: Deck, accessCode?: string) => Promise<CreateRoomResult>
+  createRoom: (
+    name: string,
+    deck: Deck,
+    customCards: string[] | undefined,
+    accessCode?: string,
+  ) => Promise<CreateRoomResult>
   enterRoom: (roomId: string) => Promise<void>
   joinWithName: (name: string) => Promise<void>
   vote: (card: string | null) => Promise<void>
@@ -99,12 +104,13 @@ export const useRoomStore = create<RoomStore>((set, get) => {
     view: null,
     online: socket.connected,
 
-    async createRoom(name, deck, accessCode) {
+    async createRoom(name, deck, customCards, accessCode) {
       try {
         await ensureConnected()
         const result = await socket.emitWithAck('room:create', {
           name,
           deck,
+          customCards: deck === 'custom' ? customCards : undefined,
           accessCode: accessCode || undefined,
         })
         if (!result.ok) return { ok: false, error: result.error }
