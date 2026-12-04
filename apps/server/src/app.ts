@@ -143,6 +143,7 @@ export function buildApp(options: AppOptions = {}) {
     "img-src 'self' data:",
     "font-src 'self'",
     "connect-src 'self'",
+    'frame-src https://www.youtube-nocookie.com',
     "object-src 'none'",
     "base-uri 'self'",
     "frame-ancestors 'none'",

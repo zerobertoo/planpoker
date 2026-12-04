@@ -61,6 +61,7 @@ interface RoomStore {
   removeRetroColumn: (columnId: string) => Promise<void>
   pickRetroCard: (cardId: string, picked: boolean) => Promise<void>
   setRetroSong: (song: SetRetroSongPayload) => Promise<void>
+  setRetroSongPlayback: (playing: boolean, positionMs: number) => Promise<void>
   enterRoom: (roomId: string) => Promise<void>
   joinWithName: (name: string) => Promise<void>
   vote: (card: string | null) => Promise<void>
@@ -231,6 +232,8 @@ export const useRoomStore = create<RoomStore>((set, get) => {
     pickRetroCard: (cardId, picked) =>
       act(() => socket.emitWithAck('retro:pick', { cardId, picked })),
     setRetroSong: (song) => act(() => socket.emitWithAck('retro:song:set', song)),
+    setRetroSongPlayback: (playing, positionMs) =>
+      act(() => socket.emitWithAck('retro:song:playback', { playing, positionMs })),
 
     async enterRoom(roomId) {
       const current = get()

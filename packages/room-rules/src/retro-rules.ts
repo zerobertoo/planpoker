@@ -4,6 +4,7 @@ import {
   MAX_RETRO_CARDS_PER_ROOM,
   MAX_RETRO_COLUMN_TITLE_LENGTH,
   MAX_RETRO_COLUMNS,
+  MAX_SONG_POSITION_MS,
   MIN_RETRO_COLUMNS,
   parseSongUrl,
   RETRO_STAGES,
@@ -11,6 +12,7 @@ import {
   type RetroColumnDef,
   type RetroStage,
   type RetroStickerKind,
+  youtubeVideoIdOf,
 } from '@sprintkit/shared'
 import type { Participant, RetroCard, RetroRoom, Room, RuleResult } from './types.ts'
 
@@ -440,8 +442,32 @@ export function setRetroSong(
         host: parsed.host,
         title: input.title || null,
         artist: input.artist || null,
+        videoId: youtubeVideoIdOf(parsed.url),
+        playing: false,
+        positionMs: 0,
+        positionUpdatedAt: 0,
       },
     },
+  }
+}
+
+// Only the facilitator drives playback, and only for a song that can be embedded.
+export function setRetroSongPlayback(
+  room: Room,
+  participantId: string,
+  input: { playing: boolean; positionMs: number },
+  now: number,
+): RuleResult<Room> {
+  if (room.kind !== 'retro') return failure('WRONG_MODE')
+  if (participantId !== room.facilitatorId) return failure('FORBIDDEN')
+  if (!room.song?.videoId) return failure('INVALID_PAYLOAD')
+  const { playing, positionMs } = input
+  if (!Number.isFinite(positionMs) || positionMs < 0 || positionMs > MAX_SONG_POSITION_MS) {
+    return failure('INVALID_PAYLOAD')
+  }
+  return {
+    ok: true,
+    value: { ...room, song: { ...room.song, playing, positionMs, positionUpdatedAt: now } },
   }
 }
 

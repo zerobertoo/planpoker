@@ -8,6 +8,11 @@ import type {
   RetroStickerKind,
 } from '@sprintkit/shared'
 
+// The room keeps where the song was at `positionUpdatedAt`; the view advances it with the server clock.
+export interface StoredRetroSong extends RetroSong {
+  positionUpdatedAt: number
+}
+
 export interface Participant {
   id: string
   token: string
@@ -75,7 +80,7 @@ export interface RetroRoom extends RoomCore {
   // Participant id to their single draft in progress.
   drafts: Record<string, RetroDraft>
   throwsEnabled: boolean
-  song: RetroSong | null
+  song: StoredRetroSong | null
   // Participant id to the card ids they want to talk about, at most one per column.
   picks: Record<string, string[]>
 }

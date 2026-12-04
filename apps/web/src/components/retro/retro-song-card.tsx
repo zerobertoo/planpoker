@@ -5,13 +5,16 @@ import { type FormEvent, useState } from 'react'
 import { useCopy } from '../../hooks/use-copy.ts'
 import { Button } from '../ui/button.tsx'
 import { NameField } from '../ui/name-field.tsx'
+import { RetroSongPlayer } from './retro-song-player.tsx'
 
 interface RetroSongCardProps {
   song: RetroSong | null
+  isFacilitator: boolean
   onSet: (song: { url: string | null; title?: string; artist?: string }) => void
+  onPlayback: (playing: boolean, positionMs: number) => void
 }
 
-export function RetroSongCard({ song, onSet }: RetroSongCardProps) {
+export function RetroSongCard({ song, isFacilitator, onSet, onPlayback }: RetroSongCardProps) {
   const copy = useCopy()
   const [editing, setEditing] = useState(false)
   const [url, setUrl] = useState('')
@@ -62,6 +65,13 @@ export function RetroSongCard({ song, onSet }: RetroSongCardProps) {
             <ExternalLink className="size-4" aria-hidden="true" />
           </a>
         </div>
+      )}
+      {song?.videoId && !editing && (
+        <RetroSongPlayer
+          song={{ ...song, videoId: song.videoId }}
+          isFacilitator={isFacilitator}
+          onPlayback={onPlayback}
+        />
       )}
       {!editing && (
         <div className="mt-3 flex flex-wrap gap-2">
