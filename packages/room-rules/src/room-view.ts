@@ -16,6 +16,8 @@ export function toRoomView(room: Room, viewerId: string, now: number): RoomView 
 
   const base = {
     id: room.id,
+    kind: room.kind,
+    locked: room.locked,
     deck: room.deck,
     cards: room.cards,
     round: room.round,

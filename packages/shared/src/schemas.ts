@@ -8,6 +8,7 @@ import {
   MIN_CUSTOM_CARDS,
   MIN_TIMER_SECONDS,
 } from './limits.ts'
+import { ROOM_KINDS } from './views.ts'
 
 const MAX_ROOM_ID_LENGTH = 64
 const MAX_TOKEN_LENGTH = 128
@@ -29,9 +30,13 @@ export const tokenSchema = z.string().min(1).max(MAX_TOKEN_LENGTH)
 // Only checked when the server runs with ACCESS_CODE; ignored otherwise.
 export const accessCodeSchema = z.string().max(128)
 
+export const roomKindSchema = z.enum(ROOM_KINDS)
+
 export const createRoomPayloadSchema = z
   .object({
     name: participantNameSchema,
+    // Absent means poker, the only kind before the retrospective existed.
+    kind: roomKindSchema.optional(),
     deck: deckSchema,
     customCards: customCardsSchema.optional(),
     accessCode: accessCodeSchema.optional(),
@@ -57,6 +62,16 @@ export const transferFacilitatorPayloadSchema = z.object({
   participantId: z.string().min(1).max(64),
 })
 
+export const removeParticipantPayloadSchema = z.object({
+  participantId: z.string().min(1).max(64),
+})
+
+export const lockRoomPayloadSchema = z.object({
+  locked: z.boolean(),
+})
+
+export type RemoveParticipantPayload = z.infer<typeof removeParticipantPayloadSchema>
+export type LockRoomPayload = z.infer<typeof lockRoomPayloadSchema>
 export type TransferFacilitatorPayload = z.infer<typeof transferFacilitatorPayloadSchema>
 export type StartTimerPayload = z.infer<typeof startTimerPayloadSchema>
 export type CreateRoomPayload = z.infer<typeof createRoomPayloadSchema>

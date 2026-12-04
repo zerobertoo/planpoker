@@ -1,5 +1,5 @@
 import type { RoomView } from '@sprintkit/shared'
-import { Eye, RotateCcw, Users } from 'lucide-react'
+import { Eye, Lock, LockOpen, RotateCcw, Users } from 'lucide-react'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { useCopy } from '../../hooks/use-copy.ts'
 import { useNarrowScreen } from '../../hooks/use-narrow-screen.ts'
@@ -21,6 +21,8 @@ interface RoomTableProps {
   onStartTimer: (seconds: number) => void
   onStopTimer: () => void
   onTransferFacilitator: (participantId: string) => void
+  onRemoveParticipant: (participantId: string) => void
+  onSetLocked: (locked: boolean) => void
 }
 
 function extremeKindOf(vote: string | undefined, extremes: ExtremeCards | null): ExtremeKind {
@@ -39,7 +41,8 @@ function TableCenter({
   onReset,
   onStartTimer,
   onStopTimer,
-}: Omit<RoomTableProps, 'extremes' | 'onTransferFacilitator'>) {
+  onSetLocked,
+}: Omit<RoomTableProps, 'extremes' | 'onTransferFacilitator' | 'onRemoveParticipant'>) {
   const copy = useCopy()
   const reduced = useReducedMotion()
   const isFacilitator = view.viewerId === view.facilitatorId
@@ -116,6 +119,28 @@ function TableCenter({
           </p>
         )}
       </div>
+      {isFacilitator ? (
+        <button
+          type="button"
+          onClick={() => onSetLocked(!view.locked)}
+          aria-pressed={view.locked}
+          className="mt-3 inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-md px-3 text-[0.8125rem] text-muted-foreground hover:bg-accent hover:text-foreground"
+        >
+          {view.locked ? (
+            <LockOpen className="size-4" aria-hidden="true" />
+          ) : (
+            <Lock className="size-4" aria-hidden="true" />
+          )}
+          {view.locked ? copy.lock.unlock : copy.lock.lock}
+        </button>
+      ) : (
+        view.locked && (
+          <p className="mt-3 flex items-center gap-2 font-mono text-xs text-muted-foreground">
+            <Lock className="size-3.5" aria-hidden="true" />
+            {copy.lock.lockedNote}
+          </p>
+        )
+      )}
     </div>
   )
 }
@@ -131,6 +156,8 @@ export function RoomTable({
   onStartTimer,
   onStopTimer,
   onTransferFacilitator,
+  onRemoveParticipant,
+  onSetLocked,
 }: RoomTableProps) {
   const narrow = useNarrowScreen()
   const votes = view.phase === 'revealed' ? view.votes : {}
@@ -149,6 +176,7 @@ export function RoomTable({
       onReset={onReset}
       onStartTimer={onStartTimer}
       onStopTimer={onStopTimer}
+      onSetLocked={onSetLocked}
     />
   )
 
@@ -166,6 +194,11 @@ export function RoomTable({
         participant.id !== view.viewerId &&
         participant.connected
           ? () => onTransferFacilitator(participant.id)
+          : undefined
+      }
+      onRemove={
+        view.viewerId === view.facilitatorId && participant.id !== view.viewerId
+          ? () => onRemoveParticipant(participant.id)
           : undefined
       }
     />

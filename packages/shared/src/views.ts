@@ -1,5 +1,8 @@
 import type { Deck } from './decks.ts'
 
+export const ROOM_KINDS = ['poker'] as const
+export type RoomKind = (typeof ROOM_KINDS)[number]
+
 export type Phase = 'voting' | 'revealed'
 
 export interface ParticipantView {
@@ -32,6 +35,9 @@ export interface TimerView {
 
 interface RoomViewBase {
   id: string
+  kind: 'poker'
+  // Closed to newcomers; people who are already in, or who return with their token, are not affected.
+  locked: boolean
   deck: Deck
   cards: string[]
   round: number

@@ -11,6 +11,9 @@ export async function broadcastRoomState(
   const currentTime = now()
   for (const socket of sockets) {
     const session = socket.data.session
-    if (session) socket.emit('room:state', toRoomView(room, session.participantId, currentTime))
+    // A removed participant may still hold a connection for a moment; it must not receive the room.
+    if (session && room.participants[session.participantId]) {
+      socket.emit('room:state', toRoomView(room, session.participantId, currentTime))
+    }
   }
 }

@@ -7,8 +7,10 @@ import {
   joinRoom,
   type Room,
   type RuleResult,
+  removeParticipant,
   resetRound,
   revealRound,
+  setRoomLocked,
   startTimer,
   stopTimer,
   transferFacilitator,
@@ -22,6 +24,8 @@ import {
   DECK_CARDS,
   type ErrorCode,
   joinRoomPayloadSchema,
+  lockRoomPayloadSchema,
+  removeParticipantPayloadSchema,
   type Session,
   startTimerPayloadSchema,
   transferFacilitatorPayloadSchema,
@@ -193,6 +197,29 @@ export function registerSocketHandlers(dependencies: SocketDependencies): void {
     })
   }
 
+  // The removed person's connections are closed before the new state goes out, so they never see it.
+  async function removeParticipantForSocket(socket: PokerSocket, targetId: string): Promise<Ack> {
+    const session = socket.data.session
+    if (!session) return fail('FORBIDDEN')
+
+    return mutex.run(session.roomId, async () => {
+      const room = await store.get(session.roomId)
+      if (!room) return fail('ROOM_NOT_FOUND')
+
+      const result = removeParticipant(room, session.participantId, targetId)
+      if (!result.ok) return fail(result.error)
+
+      await store.save(result.value)
+      for (const other of await io.in(room.id).fetchSockets()) {
+        if (other.data.session?.participantId !== targetId) continue
+        other.emit('room:removed')
+        other.disconnect(true)
+      }
+      await publish(result.value)
+      return { ok: true }
+    })
+  }
+
   async function releaseSocket(socket: PokerSocket): Promise<void> {
     const session = socket.data.session
     if (!session) return
@@ -296,6 +323,28 @@ export function registerSocketHandlers(dependencies: SocketDependencies): void {
           if (!parsed.success) return fail('INVALID_PAYLOAD')
           return applyRule(socket, (room, participantId) =>
             transferFacilitator(room, participantId, parsed.data.participantId),
+          )
+        }),
+      ),
+    )
+    socket.on('participant:remove', (payload, ack) =>
+      respond(
+        ack,
+        throttled(async () => {
+          const parsed = removeParticipantPayloadSchema.safeParse(payload)
+          if (!parsed.success) return fail('INVALID_PAYLOAD')
+          return removeParticipantForSocket(socket, parsed.data.participantId)
+        }),
+      ),
+    )
+    socket.on('room:lock', (payload, ack) =>
+      respond(
+        ack,
+        throttled(async () => {
+          const parsed = lockRoomPayloadSchema.safeParse(payload)
+          if (!parsed.success) return fail('INVALID_PAYLOAD')
+          return applyRule(socket, (room, participantId) =>
+            setRoomLocked(room, participantId, parsed.data.locked),
           )
         }),
       ),

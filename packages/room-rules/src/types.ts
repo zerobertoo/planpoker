@@ -1,4 +1,4 @@
-import type { Deck, ErrorCode, Phase } from '@sprintkit/shared'
+import type { Deck, ErrorCode, Phase, RoomKind } from '@sprintkit/shared'
 
 export interface Participant {
   id: string
@@ -17,6 +17,10 @@ export interface RoundTimer {
 
 export interface Room {
   id: string
+  kind: RoomKind
+  locked: boolean
+  // Tokens of removed participants: a returning tab with one of them is refused instead of silently rejoining.
+  bannedTokens: string[]
   deck: Deck
   // The cards in play, fixed at creation: a preset's list or the facilitator's own.
   cards: string[]
