@@ -8,6 +8,7 @@ import type {
   LockRoomPayload,
   PickRetroCardPayload,
   RemoveParticipantPayload,
+  SetRetroSongPayload,
   SetRetroStagePayload,
   StartTimerPayload,
   TransferFacilitatorPayload,
@@ -55,6 +56,7 @@ export interface ClientToServerEvents {
   'retro:card:delete': (payload: DeleteRetroCardPayload, ack: (result: Ack) => void) => void
   'retro:stage:set': (payload: SetRetroStagePayload, ack: (result: Ack) => void) => void
   'retro:pick': (payload: PickRetroCardPayload, ack: (result: Ack) => void) => void
+  'retro:song:set': (payload: SetRetroSongPayload, ack: (result: Ack) => void) => void
 }
 
 export interface ServerToClientEvents {

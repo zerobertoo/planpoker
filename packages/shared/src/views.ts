@@ -1,4 +1,5 @@
 import type { Deck } from './decks.ts'
+import type { RetroSong } from './song.ts'
 
 export const ROOM_KINDS = ['poker', 'retro'] as const
 export type RoomKind = (typeof ROOM_KINDS)[number]
@@ -90,6 +91,7 @@ export interface RetroRoomView extends RoomViewCommon {
   participants: BaseParticipantView[]
   stage: RetroStage
   cards: RetroCardView[]
+  song: RetroSong | null
 }
 
 export type RoomView = PokerRoomView | RetroRoomView

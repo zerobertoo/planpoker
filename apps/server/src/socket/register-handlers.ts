@@ -15,6 +15,7 @@ import {
   removeParticipant,
   resetRound,
   revealRound,
+  setRetroSong,
   setRetroStage,
   setRoomLocked,
   startTimer,
@@ -37,6 +38,7 @@ import {
   pickRetroCardPayloadSchema,
   removeParticipantPayloadSchema,
   type Session,
+  setRetroSongPayloadSchema,
   setRetroStagePayloadSchema,
   startTimerPayloadSchema,
   transferFacilitatorPayloadSchema,
@@ -398,6 +400,18 @@ export function registerSocketHandlers(dependencies: SocketDependencies): void {
           if (!parsed.success) return fail('INVALID_PAYLOAD')
           return applyRule(socket, (room, participantId) =>
             setRetroStage(room, participantId, parsed.data.stage),
+          )
+        }),
+      ),
+    )
+    socket.on('retro:song:set', (payload, ack) =>
+      respond(
+        ack,
+        throttled(async () => {
+          const parsed = setRetroSongPayloadSchema.safeParse(payload)
+          if (!parsed.success) return fail('INVALID_PAYLOAD')
+          return applyRule(socket, (room, participantId) =>
+            setRetroSong(room, participantId, parsed.data),
           )
         }),
       ),

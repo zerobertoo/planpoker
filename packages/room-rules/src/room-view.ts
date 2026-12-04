@@ -85,6 +85,7 @@ function toRetroRoomView(room: RetroRoom, viewerId: string, now: number): RetroR
     participants: sortedBaseParticipants(room),
     stage: room.stage,
     cards,
+    song: room.song,
   }
 }
 

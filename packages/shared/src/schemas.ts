@@ -9,6 +9,7 @@ import {
   MIN_CUSTOM_CARDS,
   MIN_TIMER_SECONDS,
 } from './limits.ts'
+import { MAX_SONG_TEXT_LENGTH, MAX_SONG_URL_LENGTH } from './song.ts'
 import { RETRO_COLUMNS, RETRO_STAGES, ROOM_KINDS } from './views.ts'
 
 const MAX_ROOM_ID_LENGTH = 64
@@ -99,6 +100,14 @@ export const pickRetroCardPayloadSchema = z.object({
   picked: z.boolean(),
 })
 
+export const setRetroSongPayloadSchema = z.object({
+  // Null clears the song. The rules re-check the link; the schema only bounds its size.
+  url: z.string().max(MAX_SONG_URL_LENGTH).nullable(),
+  title: z.string().trim().max(MAX_SONG_TEXT_LENGTH).optional(),
+  artist: z.string().trim().max(MAX_SONG_TEXT_LENGTH).optional(),
+})
+
+export type SetRetroSongPayload = z.infer<typeof setRetroSongPayloadSchema>
 export type AddRetroCardPayload = z.infer<typeof addRetroCardPayloadSchema>
 export type EditRetroCardPayload = z.infer<typeof editRetroCardPayloadSchema>
 export type DeleteRetroCardPayload = z.infer<typeof deleteRetroCardPayloadSchema>

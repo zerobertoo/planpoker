@@ -1,4 +1,4 @@
-import type { Deck, ErrorCode, Phase, RetroColumn, RetroStage } from '@sprintkit/shared'
+import type { Deck, ErrorCode, Phase, RetroColumn, RetroSong, RetroStage } from '@sprintkit/shared'
 
 export interface Participant {
   id: string
@@ -51,6 +51,7 @@ export interface RetroRoom extends RoomCore {
   kind: 'retro'
   stage: RetroStage
   cards: RetroCard[]
+  song: RetroSong | null
   // Participant id to the card ids they want to talk about, at most one per column.
   picks: Record<string, string[]>
 }

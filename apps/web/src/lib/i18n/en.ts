@@ -128,6 +128,28 @@ export const en = {
     unlock: 'Unlock the room',
     lockedNote: 'Locked: nobody new can join',
   },
+  song: {
+    title: 'Song of the retro',
+    from: (host: string) => `Song from ${host}`,
+    open: 'Open in a new tab',
+    add: 'Add a song',
+    replace: 'Replace the song',
+    clear: 'Remove the song',
+    linkLabel: 'Song link',
+    hosts:
+      'Links from YouTube, YouTube Music and Spotify. It opens in a new tab and never plays here.',
+    invalidLink: 'Paste an https link from YouTube, YouTube Music or Spotify.',
+    titleLabel: 'Title (optional)',
+    artistLabel: 'Artist (optional)',
+    save: 'Save song',
+  },
+  export: {
+    button: 'Export as Markdown',
+    done: 'Markdown copied',
+    failed: 'Could not copy',
+    heading: 'Retrospective',
+    songHeading: 'Song',
+  },
   team: {
     createTitle: 'Song rotation',
     createNote:
