@@ -4,7 +4,7 @@ import {
   type RetroActionItemView,
 } from '@sprintkit/shared'
 import { Check, Plus, Trash2, UserRound } from 'lucide-react'
-import { useCallback, useId, useRef, useState } from 'react'
+import { type ReactNode, useCallback, useId, useRef, useState } from 'react'
 import { useCopy } from '../../hooks/use-copy.ts'
 import { useDismissOnOutside } from '../../hooks/use-dismiss-on-outside.ts'
 import { Avatar } from '../ui/avatar.tsx'
@@ -25,11 +25,29 @@ interface RetroActionItemsProps {
   onDelete: (id: string) => void
 }
 
-// One grid for the header, the items and the new-item row, so the columns line up.
-const ROW_CLASSES = 'grid items-start gap-2 min-[800px]:grid-cols-[2.75rem_1fr_1fr_12rem_11rem]'
+// The header and every row share these columns: done, problem, action, owner and one 44px control.
+const TABLE_COLUMNS =
+  'min-[800px]:grid-cols-[2.75rem_minmax(0,1fr)_minmax(0,1fr)_12rem_2.75rem] min-[800px]:gap-x-3'
+
+const ROW_CLASSES = `grid gap-3 p-3 min-[800px]:items-start ${TABLE_COLUMNS}`
 
 const FIELD_CLASSES =
-  'min-h-11 w-full resize-none rounded-md border border-border bg-surface px-3 py-2 text-[0.8125rem] placeholder:text-muted-foreground'
+  'field-sizing-content min-h-11 w-full resize-none rounded-md border border-border bg-background px-3 py-2 text-[0.8125rem] placeholder:text-muted-foreground'
+
+// The label shows only on a phone, where there is no header row above the fields; the field keeps its own accessible name.
+function Cell({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div className="flex min-w-0 flex-col gap-1">
+      <span
+        aria-hidden="true"
+        className="font-mono text-xs text-muted-foreground uppercase min-[800px]:hidden"
+      >
+        {label}
+      </span>
+      {children}
+    </div>
+  )
+}
 
 interface OwnerPickerProps {
   ownerId: string | null
@@ -60,7 +78,7 @@ function OwnerPicker({ ownerId, participants, label, onChange }: OwnerPickerProp
         aria-expanded={open}
         aria-controls={open ? menuId : undefined}
         onClick={() => setOpen(!open)}
-        className="flex min-h-11 w-full cursor-pointer items-center gap-2 rounded-md border border-border bg-surface px-3 text-left text-[0.8125rem] hover:bg-accent"
+        className="flex min-h-11 w-full cursor-pointer items-center gap-2 rounded-md border border-border bg-background px-3 text-left text-[0.8125rem] hover:bg-accent"
       >
         {owner ? (
           <Avatar seed={owner.avatarSeed} className="size-6" />
@@ -108,11 +126,12 @@ interface TextCellProps {
   value: string
   label: string
   placeholder: string
+  done: boolean
   onCommit: (value: string) => void
 }
 
 // Commits on blur so a half-typed sentence never goes out, and only when it actually changed.
-function TextCell({ value, label, placeholder, onCommit }: TextCellProps) {
+function TextCell({ value, label, placeholder, done, onCommit }: TextCellProps) {
   const [draft, setDraft] = useState(value)
   const [seen, setSeen] = useState(value)
   if (value !== seen) {
@@ -131,8 +150,109 @@ function TextCell({ value, label, placeholder, onCommit }: TextCellProps) {
         if (draft.trim() !== value) onCommit(draft)
         else setDraft(value)
       }}
-      className={FIELD_CLASSES}
+      className={`${FIELD_CLASSES} ${done ? 'text-muted-foreground line-through' : ''}`}
     />
+  )
+}
+
+function DoneToggle({
+  done,
+  label,
+  onToggle,
+}: {
+  done: boolean
+  label: string
+  onToggle: () => void
+}) {
+  const copy = useCopy()
+  return (
+    <button
+      type="button"
+      aria-pressed={done}
+      aria-label={label}
+      onClick={onToggle}
+      className="flex min-h-11 cursor-pointer items-center gap-2 rounded-md pr-3 pl-2 text-[0.8125rem] hover:bg-accent min-[800px]:size-11 min-[800px]:justify-center min-[800px]:p-0"
+    >
+      <span
+        className={`grid size-6 shrink-0 place-items-center rounded-sm border-2 ${
+          done
+            ? 'border-primary bg-primary text-primary-foreground'
+            : 'border-border-strong bg-background'
+        }`}
+      >
+        {done && <Check className="size-4" strokeWidth={3} aria-hidden="true" />}
+      </span>
+      <span aria-hidden="true" className="min-[800px]:hidden">
+        {copy.retro.actions.done}
+      </span>
+    </button>
+  )
+}
+
+function ActionItemRow({
+  item,
+  participants,
+  canDelete,
+  onUpdate,
+  onDelete,
+}: {
+  item: RetroActionItemView
+  participants: BaseParticipantView[]
+  canDelete: boolean
+  onUpdate: RetroActionItemsProps['onUpdate']
+  onDelete: RetroActionItemsProps['onDelete']
+}) {
+  const copy = useCopy()
+  return (
+    <li className={ROW_CLASSES}>
+      <div className="flex items-center justify-between min-[800px]:contents">
+        <DoneToggle
+          done={item.done}
+          label={copy.retro.actions.markDone(item.action || item.problem)}
+          onToggle={() => onUpdate({ id: item.id, done: !item.done })}
+        />
+        {canDelete ? (
+          <Button
+            variant="ghost"
+            size="icon"
+            aria-label={copy.retro.actions.remove}
+            title={copy.retro.actions.remove}
+            onClick={() => onDelete(item.id)}
+            className="text-muted-foreground hover:text-danger min-[800px]:order-last"
+          >
+            <Trash2 className="size-4" aria-hidden="true" />
+          </Button>
+        ) : (
+          <span aria-hidden="true" className="min-[800px]:order-last" />
+        )}
+      </div>
+      <Cell label={copy.retro.actions.problem}>
+        <TextCell
+          value={item.problem}
+          label={copy.retro.actions.problem}
+          placeholder={copy.retro.actions.problemPlaceholder}
+          done={item.done}
+          onCommit={(problem) => onUpdate({ id: item.id, problem })}
+        />
+      </Cell>
+      <Cell label={copy.retro.actions.action}>
+        <TextCell
+          value={item.action}
+          label={copy.retro.actions.action}
+          placeholder={copy.retro.actions.actionPlaceholder}
+          done={item.done}
+          onCommit={(action) => onUpdate({ id: item.id, action })}
+        />
+      </Cell>
+      <Cell label={copy.retro.actions.owner}>
+        <OwnerPicker
+          ownerId={item.ownerId}
+          participants={participants}
+          label={copy.retro.actions.owner}
+          onChange={(ownerId) => onUpdate({ id: item.id, ownerId })}
+        />
+      </Cell>
+    </li>
   )
 }
 
@@ -155,35 +275,47 @@ function NewActionItemRow({
   }
 
   return (
-    <li className={`${ROW_CLASSES} border-t border-border pt-3`}>
-      <span className="hidden min-[800px]:block" aria-hidden="true" />
-      <textarea
-        aria-label={copy.retro.actions.problem}
-        rows={2}
-        maxLength={MAX_RETRO_ACTION_TEXT_LENGTH}
-        value={problem}
-        placeholder={copy.retro.actions.problemPlaceholder}
-        onChange={(event) => setProblem(event.target.value)}
-        className={FIELD_CLASSES}
-      />
-      <textarea
-        aria-label={copy.retro.actions.action}
-        rows={2}
-        maxLength={MAX_RETRO_ACTION_TEXT_LENGTH}
-        value={action}
-        placeholder={copy.retro.actions.actionPlaceholder}
-        onChange={(event) => setAction(event.target.value)}
-        className={FIELD_CLASSES}
-      />
-      <OwnerPicker
-        ownerId={ownerId}
-        participants={participants}
-        label={copy.retro.actions.owner}
-        onChange={setOwnerId}
-      />
-      <Button variant="primary" disabled={!canAdd} onClick={submit}>
+    <li className={ROW_CLASSES}>
+      <span aria-hidden="true" className="hidden min-[800px]:block" />
+      <Cell label={copy.retro.actions.problem}>
+        <textarea
+          aria-label={copy.retro.actions.problem}
+          rows={2}
+          maxLength={MAX_RETRO_ACTION_TEXT_LENGTH}
+          value={problem}
+          placeholder={copy.retro.actions.problemPlaceholder}
+          onChange={(event) => setProblem(event.target.value)}
+          className={FIELD_CLASSES}
+        />
+      </Cell>
+      <Cell label={copy.retro.actions.action}>
+        <textarea
+          aria-label={copy.retro.actions.action}
+          rows={2}
+          maxLength={MAX_RETRO_ACTION_TEXT_LENGTH}
+          value={action}
+          placeholder={copy.retro.actions.actionPlaceholder}
+          onChange={(event) => setAction(event.target.value)}
+          className={FIELD_CLASSES}
+        />
+      </Cell>
+      <Cell label={copy.retro.actions.owner}>
+        <OwnerPicker
+          ownerId={ownerId}
+          participants={participants}
+          label={copy.retro.actions.owner}
+          onChange={setOwnerId}
+        />
+      </Cell>
+      <Button
+        variant="primary"
+        disabled={!canAdd}
+        title={copy.retro.actions.add}
+        onClick={submit}
+        className="min-[800px]:size-11 min-[800px]:px-0"
+      >
         <Plus className="size-4" aria-hidden="true" />
-        {copy.retro.actions.add}
+        <span className="min-[800px]:sr-only">{copy.retro.actions.add}</span>
       </Button>
     </li>
   )
@@ -204,69 +336,36 @@ export function RetroActionItems({
         {copy.retro.actions.heading}
       </h2>
       <p className="mt-1 text-[0.8125rem] text-muted-foreground">{copy.retro.actions.hint}</p>
-      <div
-        aria-hidden="true"
-        className={`${ROW_CLASSES} mt-4 hidden font-mono text-xs text-muted-foreground uppercase min-[800px]:grid`}
-      >
-        <span />
-        <span>{copy.retro.actions.problem}</span>
-        <span>{copy.retro.actions.action}</span>
-        <span>{copy.retro.actions.owner}</span>
-        <span />
-      </div>
-      <ul className="mt-2 flex list-none flex-col gap-3 p-0">
-        {items.length === 0 && (
-          <li className="text-[0.8125rem] text-muted-foreground">{copy.retro.actions.empty}</li>
-        )}
-        {items.map((item) => (
-          <li key={item.id} className={ROW_CLASSES}>
-            <button
-              type="button"
-              aria-pressed={item.done}
-              aria-label={copy.retro.actions.markDone(item.action || item.problem)}
-              onClick={() => onUpdate({ id: item.id, done: !item.done })}
-              className={`flex size-11 cursor-pointer items-center justify-center rounded-md border ${
-                item.done
-                  ? 'border-primary bg-primary text-primary-foreground'
-                  : 'border-border-strong bg-surface hover:bg-accent'
-              }`}
-            >
-              {item.done && <Check className="size-4" aria-hidden="true" />}
-            </button>
-            <TextCell
-              value={item.problem}
-              label={copy.retro.actions.problem}
-              placeholder={copy.retro.actions.problemPlaceholder}
-              onCommit={(problem) => onUpdate({ id: item.id, problem })}
-            />
-            <TextCell
-              value={item.action}
-              label={copy.retro.actions.action}
-              placeholder={copy.retro.actions.actionPlaceholder}
-              onCommit={(action) => onUpdate({ id: item.id, action })}
-            />
-            <OwnerPicker
-              ownerId={item.ownerId}
+      <div className="mt-4 rounded-md border border-border bg-surface">
+        <div
+          aria-hidden="true"
+          className={`hidden items-center rounded-t-md border-b border-border bg-muted px-3 py-2 font-mono text-xs text-muted-foreground uppercase min-[800px]:grid ${TABLE_COLUMNS}`}
+        >
+          <span className="text-center">{copy.retro.actions.done}</span>
+          <span>{copy.retro.actions.problem}</span>
+          <span>{copy.retro.actions.action}</span>
+          <span>{copy.retro.actions.owner}</span>
+          <span />
+        </div>
+        <ul className="m-0 list-none divide-y divide-border p-0">
+          {items.length === 0 && (
+            <li className="px-4 py-5 text-center text-[0.8125rem] text-muted-foreground">
+              {copy.retro.actions.empty}
+            </li>
+          )}
+          {items.map((item) => (
+            <ActionItemRow
+              key={item.id}
+              item={item}
               participants={participants}
-              label={copy.retro.actions.owner}
-              onChange={(ownerId) => onUpdate({ id: item.id, ownerId })}
+              canDelete={item.mine || canModerate}
+              onUpdate={onUpdate}
+              onDelete={onDelete}
             />
-            {item.mine || canModerate ? (
-              <Button
-                variant="outline"
-                aria-label={copy.retro.actions.remove}
-                onClick={() => onDelete(item.id)}
-                className="min-[800px]:justify-self-end"
-              >
-                <Trash2 className="size-4" aria-hidden="true" />
-              </Button>
-            ) : (
-              <span className="hidden min-[800px]:block" aria-hidden="true" />
-            )}
-          </li>
-        ))}
-        <NewActionItemRow participants={participants} onAdd={onAdd} />
-      </ul>
+          ))}
+          <NewActionItemRow participants={participants} onAdd={onAdd} />
+        </ul>
+      </div>
     </section>
   )
 }
