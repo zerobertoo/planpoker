@@ -71,6 +71,7 @@ interface RoomStore {
   transferFacilitator: (participantId: string) => Promise<void>
   removeParticipant: (participantId: string) => Promise<void>
   setLocked: (locked: boolean) => Promise<void>
+  regenerateAvatar: () => Promise<void>
   leaveRoom: () => void
 }
 
@@ -266,6 +267,7 @@ export const useRoomStore = create<RoomStore>((set, get) => {
     removeParticipant: (participantId) =>
       act(() => socket.emitWithAck('participant:remove', { participantId })),
     setLocked: (locked) => act(() => socket.emitWithAck('room:lock', { locked })),
+    regenerateAvatar: () => act(() => socket.emitWithAck('participant:avatar:regenerate')),
 
     // Leaving drops the socket: the server ties a socket to one participant for its whole life.
     leaveRoom() {

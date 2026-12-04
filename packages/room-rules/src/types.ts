@@ -14,6 +14,8 @@ export interface Participant {
   name: string
   connected: boolean
   joinedAt: number
+  // Drives the generated avatar. It starts as the id and changes only when the person asks for another face.
+  avatarSeed: string
   // Needed to apply the 60 s facilitator absence rule.
   disconnectedAt: number | null
 }

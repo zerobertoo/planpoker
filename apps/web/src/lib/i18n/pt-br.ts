@@ -90,6 +90,17 @@ export const ptBR: Copy = {
     wantToTalk: (count: number) => (count === 1 ? '1 quer falar' : `${count} querem falar`),
     cardsCount: (count: number) => `${count} ${count === 1 ? 'cartão' : 'cartões'}`,
     people: 'Pessoas na sala',
+    presence: {
+      label: 'Pessoas na sala',
+      open: (count: number) =>
+        `Mostrar ${count === 1 ? 'a pessoa' : `as ${count} pessoas`} na sala`,
+      here: (count: number) => `${count} aqui`,
+      joined: (name: string) => `${name} entrou`,
+      left: (name: string) => `${name} saiu`,
+      newFace: 'Novo rosto',
+      newFaceHint: 'Sortear outro avatar para você',
+      disconnected: 'Desconectado',
+    },
     stickers: 'Adesivos',
     addSticker: 'Colar um adesivo',
     stickerNames: {

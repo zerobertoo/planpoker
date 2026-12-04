@@ -87,6 +87,16 @@ export const en = {
     wantToTalk: (count: number) => (count === 1 ? '1 wants to talk' : `${count} want to talk`),
     cardsCount: (count: number) => `${count} ${count === 1 ? 'card' : 'cards'}`,
     people: 'People in the room',
+    presence: {
+      label: 'People in the room',
+      open: (count: number) => `Show the ${count === 1 ? 'person' : `${count} people`} in the room`,
+      here: (count: number) => `${count} here`,
+      joined: (name: string) => `${name} joined`,
+      left: (name: string) => `${name} left`,
+      newFace: 'New face',
+      newFaceHint: 'Draw another avatar for yourself',
+      disconnected: 'Disconnected',
+    },
     stickers: 'Stickers',
     addSticker: 'Add a sticker',
     stickerNames: {

@@ -18,6 +18,7 @@ function sortedBaseParticipants(room: Room): BaseParticipantView[] {
       name: participant.name,
       connected: participant.connected,
       joinedAt: participant.joinedAt,
+      avatarSeed: participant.avatarSeed,
     }))
 }
 

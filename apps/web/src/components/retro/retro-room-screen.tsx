@@ -1,5 +1,5 @@
 import type { RetroRoomView } from '@sprintkit/shared'
-import { ArrowRight, Columns3, FileText, Lock, LockOpen, Undo2, UserX } from 'lucide-react'
+import { ArrowRight, Columns3, FileText, Lock, LockOpen, Undo2 } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
 import { useCopy } from '../../hooks/use-copy.ts'
 import { useRetroThrows } from '../../hooks/use-retro-throws.ts'
@@ -11,6 +11,7 @@ import { TimerDisplay, TimerPicker } from '../poker/timer-controls.tsx'
 import { Button } from '../ui/button.tsx'
 import { RetroColumnView } from './retro-column.tsx'
 import { RetroColumnEditor } from './retro-column-editor.tsx'
+import { RetroPresenceBar } from './retro-presence-bar.tsx'
 import { RetroSongCard } from './retro-song-card.tsx'
 import { RetroThrowLayer } from './retro-throw-layer.tsx'
 import { RetroThrowTray } from './retro-throw-tray.tsx'
@@ -46,6 +47,7 @@ export function RetroRoomScreen({ view }: { view: RetroRoomView }) {
   const stopTimer = useRoomStore((state) => state.stopTimer)
   const removeParticipant = useRoomStore((state) => state.removeParticipant)
   const setLocked = useRoomStore((state) => state.setLocked)
+  const regenerateAvatar = useRoomStore((state) => state.regenerateAvatar)
   const setRetroSong = useRoomStore((state) => state.setRetroSong)
   const setRetroSticker = useRoomStore((state) => state.setRetroSticker)
   const setRetroThrowsEnabled = useRoomStore((state) => state.setRetroThrowsEnabled)
@@ -61,7 +63,6 @@ export function RetroRoomScreen({ view }: { view: RetroRoomView }) {
   for (const card of view.cards) {
     cardCountByColumn[card.column] = (cardCountByColumn[card.column] ?? 0) + 1
   }
-  const connectedCount = view.participants.filter((participant) => participant.connected).length
 
   useEffect(() => {
     if (copyState === 'idle') return
@@ -107,10 +108,14 @@ export function RetroRoomScreen({ view }: { view: RetroRoomView }) {
         )}
 
         <div className="flex flex-wrap items-end justify-between gap-4 pt-8">
-          <div>
-            <p className="font-mono text-xs text-muted-foreground">
-              {copy.room.atTheTable(connectedCount)}
-            </p>
+          <div className="min-w-0">
+            <RetroPresenceBar
+              participants={view.participants}
+              viewerId={view.viewerId}
+              facilitatorId={view.facilitatorId}
+              onRemove={(participantId) => void removeParticipant(participantId)}
+              onRegenerateAvatar={() => void regenerateAvatar()}
+            />
             <h1 className="mt-1 font-serif text-4xl leading-tight">{copy.retro.title}</h1>
           </div>
           <span
@@ -246,37 +251,6 @@ export function RetroRoomScreen({ view }: { view: RetroRoomView }) {
                 : ''}
           </span>
         </div>
-
-        <section aria-labelledby="retro-people" className="border-t border-border py-6">
-          <h2 id="retro-people" className="font-mono text-xs text-muted-foreground">
-            {copy.retro.people}
-          </h2>
-          <ul className="m-0 mt-3 flex flex-wrap gap-2 p-0">
-            {view.participants.map((participant) => (
-              <li
-                key={participant.id}
-                className="flex list-none items-center gap-1 rounded-sm border border-border px-3 py-1 text-[0.8125rem]"
-              >
-                <span className={participant.connected ? '' : 'text-muted-foreground'}>
-                  {participant.name}
-                  {participant.id === view.viewerId && ` (${copy.seat.you})`}
-                  {participant.id === view.facilitatorId && ` · ${copy.seat.facilitator}`}
-                </span>
-                {isFacilitator && participant.id !== view.viewerId && (
-                  <button
-                    type="button"
-                    onClick={() => void removeParticipant(participant.id)}
-                    aria-label={copy.seat.removeFor(participant.name)}
-                    title={copy.seat.removeFor(participant.name)}
-                    className="inline-flex size-8 cursor-pointer items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground"
-                  >
-                    <UserX className="size-3.5" aria-hidden="true" />
-                  </button>
-                )}
-              </li>
-            ))}
-          </ul>
-        </section>
       </main>
       <PageFooter backToHome />
       <RetroThrowLayer events={thrownEvents} playback={playback} onDone={dismissThrow} />
