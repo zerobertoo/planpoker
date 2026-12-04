@@ -61,6 +61,10 @@ export function RetroRoomScreen({ view }: { view: RetroRoomView }) {
   const setRetroSong = useRoomStore((state) => state.setRetroSong)
   const setRetroSongPlayback = useRoomStore((state) => state.setRetroSongPlayback)
   const moveRetroCard = useRoomStore((state) => state.moveRetroCard)
+  const groupRetroCard = useRoomStore((state) => state.groupRetroCard)
+  const renameRetroGroup = useRoomStore((state) => state.renameRetroGroup)
+  const moveRetroGroup = useRoomStore((state) => state.moveRetroGroup)
+  const dissolveRetroGroup = useRoomStore((state) => state.dissolveRetroGroup)
   const setRetroArrangeMode = useRoomStore((state) => state.setRetroArrangeMode)
   const setRetroSticker = useRoomStore((state) => state.setRetroSticker)
   const setRetroThrowsEnabled = useRoomStore((state) => state.setRetroThrowsEnabled)
@@ -111,6 +115,8 @@ export function RetroRoomScreen({ view }: { view: RetroRoomView }) {
       anonymous: copy.retro.noAuthor,
       wantToTalk: copy.retro.wantToTalk,
       song: copy.export.songHeading,
+      topics: copy.export.topicsHeading,
+      untitledTopic: copy.retro.canvas.group.untitled,
     })
     try {
       await navigator.clipboard.writeText(markdown)
@@ -269,10 +275,15 @@ export function RetroRoomScreen({ view }: { view: RetroRoomView }) {
           <RetroCanvas
             columns={view.columns}
             cards={view.cards}
+            groups={view.groups}
             stage={view.stage}
             canArrange={isFacilitator || view.arrangeMode === 'everyone'}
             canModerate={isFacilitator}
             onMove={(cardId, x, y) => void moveRetroCard(cardId, x, y)}
+            onGroupCard={(cardId, target) => void groupRetroCard(cardId, target)}
+            onRenameGroup={(groupId, title) => void renameRetroGroup(groupId, title)}
+            onMoveGroup={(groupId, x, y) => void moveRetroGroup(groupId, x, y)}
+            onDissolveGroup={(groupId) => void dissolveRetroGroup(groupId)}
             onEdit={(cardId, text) => void editRetroCard(cardId, text)}
             onDelete={(cardId) => void deleteRetroCard(cardId)}
             onPick={(cardId, picked) => void pickRetroCard(cardId, picked)}

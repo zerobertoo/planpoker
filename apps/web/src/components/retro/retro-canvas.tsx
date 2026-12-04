@@ -1,28 +1,41 @@
 import {
   CANVAS_CARD_HEIGHT,
   CANVAS_CARD_WIDTH,
+  type CanvasPoint,
+  clampGroupToCanvas,
+  type GroupRetroCardPayload,
   type RetroCardView,
   type RetroColumnDef,
+  type RetroGroupView,
   type RetroStickerKind,
 } from '@sprintkit/shared'
 import { GripVertical } from 'lucide-react'
-import { type PointerEvent, useEffect, useRef, useState } from 'react'
+import { type KeyboardEvent, type PointerEvent, useEffect, useRef, useState } from 'react'
 import { useCopy } from '../../hooks/use-copy.ts'
+import { type DropTarget, findDropTarget } from '../../lib/retro-canvas-drop-target.ts'
 import {
+  CANVAS_KEYBOARD_STEP,
+  CANVAS_KEYBOARD_STEP_LARGE,
   dragPosition,
   moveByKey,
   visibleCanvasHeight,
   worldSize,
 } from '../../lib/retro-canvas-geometry.ts'
+import { RetroCanvasGroup } from './retro-canvas-group.tsx'
 import { RetroCard } from './retro-card.tsx'
 
 interface RetroCanvasProps {
   columns: RetroColumnDef[]
   cards: RetroCardView[]
+  groups: RetroGroupView[]
   stage: 'writing' | 'discussing'
   canArrange: boolean
   canModerate: boolean
   onMove: (cardId: string, x: number, y: number) => void
+  onGroupCard: (cardId: string, target: GroupRetroCardPayload['target']) => void
+  onRenameGroup: (groupId: string, title: string) => void
+  onMoveGroup: (groupId: string, x: number, y: number) => void
+  onDissolveGroup: (groupId: string) => void
   onEdit: (cardId: string, text: string) => void
   onDelete: (cardId: string) => void
   onPick: (cardId: string, picked: boolean) => void
@@ -36,13 +49,35 @@ interface Carrying {
   y: number
 }
 
+interface CarryingGroup {
+  groupId: string
+  x: number
+  y: number
+}
+
+const KEY_DIRECTIONS: Record<string, CanvasPoint> = {
+  ArrowLeft: { x: -1, y: 0 },
+  ArrowRight: { x: 1, y: 0 },
+  ArrowUp: { x: 0, y: -1 },
+  ArrowDown: { x: 0, y: 1 },
+}
+
+function centerOfCard(point: CanvasPoint): CanvasPoint {
+  return { x: point.x + CANVAS_CARD_WIDTH / 2, y: point.y + CANVAS_CARD_HEIGHT / 2 }
+}
+
 export function RetroCanvas({
   columns,
   cards,
+  groups,
   stage,
   canArrange,
   canModerate,
   onMove,
+  onGroupCard,
+  onRenameGroup,
+  onMoveGroup,
+  onDissolveGroup,
   onEdit,
   onDelete,
   onPick,
@@ -54,8 +89,14 @@ export function RetroCanvas({
   const [frameWidth, setFrameWidth] = useState(0)
   const [carrying, setCarrying] = useState<Carrying | null>(null)
   const [keyboardCarrying, setKeyboardCarrying] = useState<Carrying | null>(null)
+  const [carryingGroup, setCarryingGroup] = useState<CarryingGroup | null>(null)
   const [announcement, setAnnouncement] = useState('')
   const dragRef = useRef<{ startX: number; startY: number; origin: Carrying } | null>(null)
+  const groupDragRef = useRef<{
+    startX: number
+    startY: number
+    origin: CarryingGroup
+  } | null>(null)
 
   useEffect(() => {
     const frame = frameRef.current
@@ -70,10 +111,56 @@ export function RetroCanvas({
   const { unit, width } = worldSize(laneCount, frameWidth || 1)
   const height = visibleCanvasHeight(cards) * unit
 
+  const heldCard = carrying ?? keyboardCarrying
+  const dropTarget: DropTarget | null = heldCard
+    ? findDropTarget(centerOfCard(heldCard), heldCard.cardId, cards, groups)
+    : null
+
+  const groupOffset = carryingGroup
+    ? (() => {
+        const group = groups.find((candidate) => candidate.id === carryingGroup.groupId)
+        return group
+          ? { groupId: group.id, dx: carryingGroup.x - group.x, dy: carryingGroup.y - group.y }
+          : null
+      })()
+    : null
+
   function positionOf(card: RetroCardView): { x: number; y: number } {
     if (carrying?.cardId === card.id) return carrying
     if (keyboardCarrying?.cardId === card.id) return keyboardCarrying
+    if (groupOffset && card.groupId === groupOffset.groupId) {
+      return { x: card.x + groupOffset.dx, y: card.y + groupOffset.dy }
+    }
     return card
+  }
+
+  function groupPositionOf(group: RetroGroupView): { x: number; y: number } {
+    return carryingGroup?.groupId === group.id ? carryingGroup : group
+  }
+
+  function settleCard(card: RetroCardView, dropped: CanvasPoint) {
+    const target = findDropTarget(centerOfCard(dropped), card.id, cards, groups)
+    if (target) {
+      onGroupCard(card.id, target)
+      if (target.kind === 'group') {
+        const joined = groups.find((group) => group.id === target.groupId)
+        setAnnouncement(
+          copy.retro.canvas.group.joined(joined?.title || copy.retro.canvas.group.untitled),
+        )
+      } else {
+        const partner = cards.find((candidate) => candidate.id === target.cardId)
+        setAnnouncement(copy.retro.canvas.group.created(partner?.text ?? card.text))
+      }
+      return
+    }
+    if (card.groupId !== null) {
+      onGroupCard(card.id, { kind: 'none', x: dropped.x, y: dropped.y })
+      setAnnouncement(copy.retro.canvas.group.left(card.text))
+      return
+    }
+    if (dropped.x === card.x && dropped.y === card.y) return
+    onMove(card.id, dropped.x, dropped.y)
+    setAnnouncement(copy.retro.canvas.cardMoved(card.text))
   }
 
   function startDrag(event: PointerEvent<HTMLButtonElement>, card: RetroCardView) {
@@ -102,12 +189,10 @@ export function RetroCanvas({
     const dropped = carrying
     setCarrying(null)
     if (!drag || !dropped) return
-    if (dropped.x === card.x && dropped.y === card.y) return
-    onMove(card.id, dropped.x, dropped.y)
-    setAnnouncement(copy.retro.canvas.cardMoved(card.text))
+    settleCard(card, dropped)
   }
 
-  function handleKey(event: React.KeyboardEvent<HTMLButtonElement>, card: RetroCardView) {
+  function handleKey(event: KeyboardEvent<HTMLButtonElement>, card: RetroCardView) {
     if (!canArrange) return
     if (keyboardCarrying?.cardId !== card.id) {
       if (event.key === 'Enter' || event.key === ' ') {
@@ -127,8 +212,13 @@ export function RetroCanvas({
       event.preventDefault()
       const dropped = keyboardCarrying
       setKeyboardCarrying(null)
-      onMove(card.id, dropped.x, dropped.y)
-      setAnnouncement(copy.retro.canvas.dropped(card.text))
+      const target = findDropTarget(centerOfCard(dropped), card.id, cards, groups)
+      if (target || card.groupId !== null) {
+        settleCard(card, dropped)
+      } else {
+        onMove(card.id, dropped.x, dropped.y)
+        setAnnouncement(copy.retro.canvas.dropped(card.text))
+      }
       return
     }
     const next = moveByKey(keyboardCarrying, event.key, event.shiftKey, laneCount)
@@ -136,6 +226,47 @@ export function RetroCanvas({
       event.preventDefault()
       setKeyboardCarrying({ cardId: card.id, ...next })
     }
+  }
+
+  function startGroupDrag(event: PointerEvent<HTMLButtonElement>, group: RetroGroupView) {
+    if (!canArrange) return
+    event.currentTarget.setPointerCapture(event.pointerId)
+    const origin = { groupId: group.id, x: group.x, y: group.y }
+    groupDragRef.current = { startX: event.clientX, startY: event.clientY, origin }
+    setCarryingGroup(origin)
+  }
+
+  function continueGroupDrag(event: PointerEvent<HTMLButtonElement>) {
+    const drag = groupDragRef.current
+    if (!drag || !(unit > 0)) return
+    const next = clampGroupToCanvas(
+      {
+        x: drag.origin.x + (event.clientX - drag.startX) / unit,
+        y: drag.origin.y + (event.clientY - drag.startY) / unit,
+      },
+      laneCount,
+    )
+    setCarryingGroup({ groupId: drag.origin.groupId, ...next })
+  }
+
+  function endGroupDrag(group: RetroGroupView) {
+    const dropped = carryingGroup
+    groupDragRef.current = null
+    setCarryingGroup(null)
+    if (!dropped || (dropped.x === group.x && dropped.y === group.y)) return
+    onMoveGroup(group.id, dropped.x, dropped.y)
+  }
+
+  function handleGroupKey(event: KeyboardEvent<HTMLButtonElement>, group: RetroGroupView) {
+    const direction = KEY_DIRECTIONS[event.key]
+    if (!direction || !canArrange) return
+    event.preventDefault()
+    const step = event.shiftKey ? CANVAS_KEYBOARD_STEP_LARGE : CANVAS_KEYBOARD_STEP
+    const next = clampGroupToCanvas(
+      { x: group.x + direction.x * step, y: group.y + direction.y * step },
+      laneCount,
+    )
+    onMoveGroup(group.id, next.x, next.y)
   }
 
   return (
@@ -154,15 +285,41 @@ export function RetroCanvas({
             <h2 className="px-4 pt-4 font-serif text-xl leading-tight">{column.title}</h2>
           </div>
         ))}
+        {groups.map((group) => (
+          <RetroCanvasGroup
+            key={group.id}
+            group={group}
+            place={groupPositionOf(group)}
+            unit={unit}
+            cardCount={cards.filter((card) => card.groupId === group.id).length}
+            canArrange={canArrange}
+            holding={carryingGroup?.groupId === group.id}
+            dropActive={dropTarget?.kind === 'group' && dropTarget.groupId === group.id}
+            onRename={onRenameGroup}
+            onDissolve={onDissolveGroup}
+            onGrab={(event) => startGroupDrag(event, group)}
+            onCarry={continueGroupDrag}
+            onRelease={() => endGroupDrag(group)}
+            onCancel={() => {
+              groupDragRef.current = null
+              setCarryingGroup(null)
+            }}
+            onHandleKey={(event) => handleGroupKey(event, group)}
+          />
+        ))}
         {cards.map((card) => {
           const place = positionOf(card)
           const holding = carrying?.cardId === card.id || keyboardCarrying?.cardId === card.id
+          const inCarriedGroup = groupOffset?.groupId === card.groupId && card.groupId !== null
+          const isPartner = dropTarget?.kind === 'card' && dropTarget.cardId === card.id
           return (
             <div
               key={card.id}
-              className={`absolute ${holding ? 'z-20' : 'z-10'} ${
-                holding ? '' : 'motion-safe:transition-[left,top] motion-safe:duration-150'
-              }`}
+              className={`absolute ${holding ? 'z-30' : 'z-10'} ${
+                holding || inCarriedGroup
+                  ? ''
+                  : 'motion-safe:transition-[left,top] motion-safe:duration-150'
+              } ${isPartner ? 'rounded-md outline-2 outline-primary outline-dashed' : ''}`}
               style={{
                 left: place.x * unit,
                 top: place.y * unit,
@@ -200,6 +357,11 @@ export function RetroCanvas({
                   onSetSticker={onSetSticker}
                 />
               </ul>
+              {isPartner && (
+                <p className="absolute -bottom-5 left-0 font-mono text-xs text-primary">
+                  {copy.retro.canvas.group.dropHint}
+                </p>
+              )}
             </div>
           )
         })}

@@ -63,8 +63,16 @@ export interface RetroCard {
   createdAt: number
   x: number
   y: number
+  groupId: string | null
   // Server only: enforces one sticker per kind per person. Stickers are always anonymous, so no name is kept.
   stickers: { kind: RetroStickerKind; authorId: string }[]
+}
+
+export interface RetroGroup {
+  id: string
+  title: string
+  x: number
+  y: number
 }
 
 // What a participant is typing before sending it. Never persisted and never a card, so it has no author fields.
@@ -80,6 +88,7 @@ export interface RetroRoom extends RoomCore {
   stage: RetroStage
   columns: RetroColumnDef[]
   cards: RetroCard[]
+  groups: RetroGroup[]
   // Participant id to their single draft in progress.
   drafts: Record<string, RetroDraft>
   throwsEnabled: boolean

@@ -7,6 +7,7 @@ import {
   MAX_RETRO_CARD_LENGTH,
   MAX_RETRO_COLUMN_TITLE_LENGTH,
   MAX_RETRO_COLUMNS,
+  MAX_RETRO_GROUP_TITLE_LENGTH,
   MAX_TIMER_SECONDS,
   MIN_CUSTOM_CARDS,
   MIN_RETRO_COLUMNS,
@@ -183,6 +184,28 @@ export const moveRetroCardPayloadSchema = z.strictObject({
   y: z.number().finite(),
 })
 
+export const groupRetroCardPayloadSchema = z.strictObject({
+  cardId: retroCardIdSchema,
+  target: z.discriminatedUnion('kind', [
+    z.strictObject({ kind: z.literal('card'), cardId: retroCardIdSchema }),
+    z.strictObject({ kind: z.literal('group'), groupId: retroCardIdSchema }),
+    z.strictObject({ kind: z.literal('none'), x: z.number().finite(), y: z.number().finite() }),
+  ]),
+})
+
+export const renameRetroGroupPayloadSchema = z.strictObject({
+  groupId: retroCardIdSchema,
+  title: z.string().max(MAX_RETRO_GROUP_TITLE_LENGTH + 20),
+})
+
+export const moveRetroGroupPayloadSchema = z.strictObject({
+  groupId: retroCardIdSchema,
+  x: z.number().finite(),
+  y: z.number().finite(),
+})
+
+export const dissolveRetroGroupPayloadSchema = z.strictObject({ groupId: retroCardIdSchema })
+
 export const setRetroArrangeModePayloadSchema = z.strictObject({
   mode: z.enum(RETRO_ARRANGE_MODES),
 })
@@ -193,6 +216,10 @@ export const setRetroSongPlaybackPayloadSchema = z.object({
 })
 
 export type MoveRetroCardPayload = z.infer<typeof moveRetroCardPayloadSchema>
+export type GroupRetroCardPayload = z.infer<typeof groupRetroCardPayloadSchema>
+export type RenameRetroGroupPayload = z.infer<typeof renameRetroGroupPayloadSchema>
+export type MoveRetroGroupPayload = z.infer<typeof moveRetroGroupPayloadSchema>
+export type DissolveRetroGroupPayload = z.infer<typeof dissolveRetroGroupPayloadSchema>
 export type SetRetroArrangeModePayload = z.infer<typeof setRetroArrangeModePayloadSchema>
 export type SetRetroSongPlaybackPayload = z.infer<typeof setRetroSongPlaybackPayloadSchema>
 export type SetRetroSongPayload = z.infer<typeof setRetroSongPayloadSchema>

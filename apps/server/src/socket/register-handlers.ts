@@ -8,11 +8,13 @@ import {
   createRoom,
   deleteRetroCard,
   disconnectParticipant,
+  dissolveRetroGroup,
   editRetroCard,
   expireTimerIfDue,
   joinRoom,
   moveRetroCard,
   moveRetroColumn,
+  moveRetroGroup,
   pickRetroCard,
   type Room,
   type RuleResult,
@@ -20,11 +22,13 @@ import {
   removeParticipant,
   removeRetroColumn,
   renameRetroColumn,
+  renameRetroGroup,
   resetRound,
   resolveRetroThrow,
   revealRound,
   setRetroArrangeMode,
   setRetroCardVisibility,
+  setRetroGroupMembership,
   setRetroSong,
   setRetroSongPlayback,
   setRetroStage,
@@ -47,17 +51,21 @@ import {
   createRoomPayloadSchema,
   DECK_CARDS,
   deleteRetroCardPayloadSchema,
+  dissolveRetroGroupPayloadSchema,
   type ErrorCode,
   editRetroCardPayloadSchema,
+  groupRetroCardPayloadSchema,
   joinRoomPayloadSchema,
   lockRoomPayloadSchema,
   moveRetroCardPayloadSchema,
   moveRetroColumnPayloadSchema,
+  moveRetroGroupPayloadSchema,
   pickRetroCardPayloadSchema,
   type RetroThrowPayload,
   removeParticipantPayloadSchema,
   removeRetroColumnPayloadSchema,
   renameRetroColumnPayloadSchema,
+  renameRetroGroupPayloadSchema,
   retroThrowPayloadSchema,
   type Session,
   setRetroArrangeModePayloadSchema,
@@ -641,6 +649,65 @@ export function registerSocketHandlers(dependencies: SocketDependencies): void {
           if (!parsed.success) return fail('INVALID_PAYLOAD')
           return applyRule(socket, (room, participantId) =>
             moveRetroCard(room, participantId, parsed.data),
+          )
+        }),
+      ),
+    )
+    socket.on('retro:card:group', (payload, ack) =>
+      respond(
+        ack,
+        throttled(async () => {
+          const parsed = groupRetroCardPayloadSchema.safeParse(payload)
+          if (!parsed.success) return fail('INVALID_PAYLOAD')
+          const { cardId, target } = parsed.data
+          return applyRule(socket, (room, participantId) =>
+            setRetroGroupMembership(room, participantId, {
+              cardId,
+              target:
+                target.kind === 'card'
+                  ? {
+                      kind: 'card',
+                      cardId: target.cardId,
+                      newGroupId: dependencies.newParticipantId(),
+                    }
+                  : target,
+            }),
+          )
+        }),
+      ),
+    )
+    socket.on('retro:group:rename', (payload, ack) =>
+      respond(
+        ack,
+        throttled(async () => {
+          const parsed = renameRetroGroupPayloadSchema.safeParse(payload)
+          if (!parsed.success) return fail('INVALID_PAYLOAD')
+          return applyRule(socket, (room, participantId) =>
+            renameRetroGroup(room, participantId, parsed.data),
+          )
+        }),
+      ),
+    )
+    socket.on('retro:group:move', (payload, ack) =>
+      respond(
+        ack,
+        throttled(async () => {
+          const parsed = moveRetroGroupPayloadSchema.safeParse(payload)
+          if (!parsed.success) return fail('INVALID_PAYLOAD')
+          return applyRule(socket, (room, participantId) =>
+            moveRetroGroup(room, participantId, parsed.data),
+          )
+        }),
+      ),
+    )
+    socket.on('retro:group:dissolve', (payload, ack) =>
+      respond(
+        ack,
+        throttled(async () => {
+          const parsed = dissolveRetroGroupPayloadSchema.safeParse(payload)
+          if (!parsed.success) return fail('INVALID_PAYLOAD')
+          return applyRule(socket, (room, participantId) =>
+            dissolveRetroGroup(room, participantId, parsed.data.groupId),
           )
         }),
       ),
