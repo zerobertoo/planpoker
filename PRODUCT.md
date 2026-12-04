@@ -33,7 +33,7 @@ Zero friction: no login, no database, no install; a link and a name are enough. 
 - Rules: only the facilitator reveals and resets; if the facilitator stays disconnected for 60 s, the longest-connected participant takes over; mean and median use numeric votes only (T-shirt shows distribution only); consensus means all votes equal, ignoring ☕; duplicate names get a number suffix; empty rooms expire after 2 h; at most 30 participants and names up to 30 characters.
 - Connection status and who has voted are visible; the votes themselves stay hidden until reveal.
 - Out of scope for phase 1: login, database, Redis, task queue, observer role, custom deck, integrations.
-- Interface language: English only (decided). The project is public, so everything committed is in English, and the README also gets a pt-br version. No i18n library is needed.
+- Interface language: English and pt-BR, English by default. The first visit follows the browser language, a selector in the header overrides it, and the choice is stored per browser. Copy lives in typed dictionaries (`apps/web/src/lib/i18n`), so a missing translation fails the type check. No i18n library is needed. The project is public, so everything committed is in English, and the README also gets a pt-br version.
 - Project name: PlanPoker (final). Packages are scoped `@planpoker/*`; the repository is `planpoker`. "planning poker." in the reference is provisional and is replaced by the wordmark "PlanPoker".
 - Open in the PRD: license (suggested MIT) and confirmation of 60 s, 2 h and 30 participants.
 

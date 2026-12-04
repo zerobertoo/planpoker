@@ -1,6 +1,6 @@
 import { MAX_NAME_LENGTH, MAX_PARTICIPANTS_PER_ROOM } from '@planpoker/shared'
 
-export const copy = {
+export const en = {
   brand: 'PlanPoker',
   brandLabel: 'PlanPoker home',
   home: {
@@ -20,6 +20,7 @@ export const copy = {
   deckNames: { fibonacci: 'Fibonacci', tshirt: 'T-shirt' },
   deckSamples: { fibonacci: '1, 2, 3…', tshirt: 'S, M, L…' },
   theme: { toLight: 'Switch to light theme', toDark: 'Switch to dark theme' },
+  language: { label: 'Language' },
   header: {
     round: 'Round',
     copyLink: 'Copy link',
@@ -90,4 +91,7 @@ export const copy = {
     pageNotFoundNote: 'There is nothing at this address.',
     home: 'Create a new room',
   },
-} as const
+}
+
+// Every dictionary must have exactly this shape, so a missing translation fails the type check.
+export type Copy = typeof en

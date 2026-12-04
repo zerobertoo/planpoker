@@ -16,6 +16,7 @@ Open source planning poker for development teams. Create a room, share the link 
 - After the reveal: vote distribution, average, median and a consensus indication. The T-shirt deck shows the distribution only.
 - Reloading the page or reconnecting keeps your identity and your vote.
 - Copy the room link with one click.
+- English and Brazilian Portuguese interface, picked from the browser language and switchable in the header.
 - Light and dark themes, keyboard friendly, `prefers-reduced-motion` respected.
 
 Votes stay hidden for real: before the reveal the server never sends the value of a vote to any other client, and an integration test with two Socket.IO clients proves it.

@@ -16,6 +16,7 @@ Planning poker open source para times de desenvolvimento. Crie uma sala, compart
 - Depois de revelar: distribuição dos votos, média, mediana e indicação de consenso. No baralho T-shirt aparece só a distribuição.
 - Recarregar a página ou reconectar mantém a sua identidade e o seu voto.
 - Copiar o link da sala com um clique.
+- Interface em inglês e português do Brasil, escolhida pelo idioma do navegador e alterável no cabeçalho.
 - Temas claro e escuro, uso pelo teclado e respeito a `prefers-reduced-motion`.
 
 Os votos ficam ocultos de verdade: antes de revelar, o servidor nunca envia o valor de um voto a outro cliente, e um teste de integração com dois clientes Socket.IO prova isso.

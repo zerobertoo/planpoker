@@ -1,6 +1,6 @@
 import { DECKS, type Deck } from '@planpoker/shared'
 import { Check, Layers } from 'lucide-react'
-import { copy } from '../../lib/copy.ts'
+import { useCopy } from '../../hooks/use-copy.ts'
 
 interface DeckPickerProps {
   value: Deck
@@ -8,6 +8,7 @@ interface DeckPickerProps {
 }
 
 export function DeckPicker({ value, onChange }: DeckPickerProps) {
+  const copy = useCopy()
   return (
     <fieldset className="m-0 min-w-0 border-0 p-0">
       <legend className="mb-2 p-0 text-[0.8125rem] font-medium">{copy.home.deckLabel}</legend>
