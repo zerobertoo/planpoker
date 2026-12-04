@@ -29,6 +29,7 @@ interface RoomStore {
   reset: () => Promise<void>
   startTimer: (seconds: number) => Promise<void>
   stopTimer: () => Promise<void>
+  transferFacilitator: (participantId: string) => Promise<void>
   leaveRoom: () => void
 }
 
@@ -150,6 +151,8 @@ export const useRoomStore = create<RoomStore>((set, get) => {
     reset: () => act(() => socket.emitWithAck('round:reset')),
     startTimer: (seconds) => act(() => socket.emitWithAck('timer:start', { seconds })),
     stopTimer: () => act(() => socket.emitWithAck('timer:stop')),
+    transferFacilitator: (participantId) =>
+      act(() => socket.emitWithAck('facilitator:transfer', { participantId })),
 
     // Leaving drops the socket: the server ties a socket to one participant for its whole life.
     leaveRoom() {

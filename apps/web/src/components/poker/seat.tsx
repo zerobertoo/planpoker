@@ -1,5 +1,5 @@
 import type { ParticipantView } from '@planpoker/shared'
-import { Check, WifiOff } from 'lucide-react'
+import { Check, Crown, WifiOff } from 'lucide-react'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { useCopy } from '../../hooks/use-copy.ts'
 import type { Copy } from '../../lib/i18n/en.ts'
@@ -16,6 +16,8 @@ interface SeatProps {
   vote: string | undefined
   revealed: boolean
   extreme: ExtremeKind
+  // Set only for the facilitator, on someone else who is connected.
+  onMakeFacilitator?: () => void
 }
 
 const FACE_HIDDEN = { backfaceVisibility: 'hidden' } as const
@@ -83,6 +85,7 @@ export function Seat({
   vote,
   revealed,
   extreme,
+  onMakeFacilitator,
 }: SeatProps) {
   const copy = useCopy()
   const reduced = useReducedMotion()
@@ -140,6 +143,17 @@ export function Seat({
         {statusOf(participant, copy)}
       </span>
       {tag && <span className="font-mono text-xs text-olive">{tag}</span>}
+      {onMakeFacilitator && (
+        <button
+          type="button"
+          onClick={onMakeFacilitator}
+          aria-label={copy.seat.makeFacilitatorFor(participant.name)}
+          className="mt-1 inline-flex min-h-11 cursor-pointer items-center gap-1 rounded-md px-2 text-xs text-muted-foreground hover:bg-accent hover:text-foreground"
+        >
+          <Crown className="size-3.5" aria-hidden="true" />
+          {copy.seat.makeFacilitator}
+        </button>
+      )}
       {revealed && vote && <span className="sr-only">{`${participant.name}: ${vote}`}</span>}
     </motion.div>
   )

@@ -2,8 +2,8 @@ import { useCopy, useLanguage } from '../../hooks/use-copy.ts'
 import { LANGUAGES, type Language } from '../../lib/i18n/language.ts'
 import { useLanguageStore } from '../../stores/language-store.ts'
 
-const SHORT_LABELS: Record<Language, string> = { en: 'EN', 'pt-BR': 'PT' }
-const FULL_NAMES: Record<Language, string> = { en: 'English', 'pt-BR': 'Português' }
+const SHORT_LABELS: Record<Language, string> = { en: 'EN', 'pt-BR': 'BR' }
+const FULL_NAMES: Record<Language, string> = { en: 'English', 'pt-BR': 'Português (Brasil)' }
 
 // Two languages fit in a segmented control, which stays in the page's own style and needs no native dropdown.
 export function LanguageSwitcher() {

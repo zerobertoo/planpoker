@@ -89,6 +89,7 @@ function RoomScreen({ view }: { view: RoomView }) {
   const reset = useRoomStore((state) => state.reset)
   const startTimer = useRoomStore((state) => state.startTimer)
   const stopTimer = useRoomStore((state) => state.stopTimer)
+  const transferFacilitator = useRoomStore((state) => state.transferFacilitator)
   const [copyState, setCopyState] = useState<CopyState>('idle')
 
   const { countdown, revealed } = useRevealSequence(view.phase, view.round, reduced)
@@ -161,6 +162,7 @@ function RoomScreen({ view }: { view: RoomView }) {
             onReset={() => void reset()}
             onStartTimer={(seconds) => void startTimer(seconds)}
             onStopTimer={() => void stopTimer()}
+            onTransferFacilitator={(participantId) => void transferFacilitator(participantId)}
           />
           <ResultsPanel view={revealedView} revealed={revealed} />
         </div>

@@ -178,6 +178,19 @@ export function expireTimerIfDue(room: Room, now: number): Room {
   return { ...room, timer: null }
 }
 
+// The target must be someone present: handing the room to a person who left would leave it without a facilitator.
+export function transferFacilitator(
+  room: Room,
+  participantId: string,
+  targetId: string,
+): RuleResult<Room> {
+  if (participantId !== room.facilitatorId) return { ok: false, error: 'FORBIDDEN' }
+  const target = room.participants[targetId]
+  if (!target?.connected || targetId === participantId)
+    return { ok: false, error: 'INVALID_PAYLOAD' }
+  return { ok: true, value: { ...room, facilitatorId: targetId } }
+}
+
 export function promoteFacilitatorIfAbsent(room: Room, now: number): Room {
   const facilitator = room.participants[room.facilitatorId]
   if (!facilitator || facilitator.connected || facilitator.disconnectedAt === null) return room

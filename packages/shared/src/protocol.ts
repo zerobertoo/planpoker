@@ -3,6 +3,7 @@ import type {
   CreateRoomPayload,
   JoinRoomPayload,
   StartTimerPayload,
+  TransferFacilitatorPayload,
 } from './schemas.ts'
 import type { RoomView } from './views.ts'
 
@@ -36,6 +37,7 @@ export interface ClientToServerEvents {
   'round:reset': (ack: (result: Ack) => void) => void
   'timer:start': (payload: StartTimerPayload, ack: (result: Ack) => void) => void
   'timer:stop': (ack: (result: Ack) => void) => void
+  'facilitator:transfer': (payload: TransferFacilitatorPayload, ack: (result: Ack) => void) => void
 }
 
 export interface ServerToClientEvents {

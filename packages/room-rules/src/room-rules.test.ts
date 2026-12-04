@@ -18,6 +18,7 @@ import {
   revealRound,
   startTimer,
   stopTimer,
+  transferFacilitator,
 } from './room-rules.ts'
 
 describe('createRoom', () => {
@@ -379,5 +380,38 @@ describe('round timer', () => {
   it('leaves a room without a timer untouched', () => {
     const room = buildRoom()
     expect(expireTimerIfDue(room, 1_000_000)).toBe(room)
+  })
+})
+
+describe('transferFacilitator', () => {
+  const withGuest = () => addParticipant(buildRoom(), 'Bia', 'p2', 2000)
+
+  it('hands the room to a connected participant', () => {
+    expect(expectOk(transferFacilitator(withGuest(), 'p1', 'p2')).facilitatorId).toBe('p2')
+  })
+
+  it('only the facilitator can hand it over', () => {
+    expect(transferFacilitator(withGuest(), 'p2', 'p1')).toEqual({ ok: false, error: 'FORBIDDEN' })
+  })
+
+  it('refuses someone who left, someone who does not exist, and the facilitator themselves', () => {
+    const gone = disconnectParticipant(withGuest(), 'p2', 5000)
+    expect(transferFacilitator(gone, 'p1', 'p2')).toEqual({ ok: false, error: 'INVALID_PAYLOAD' })
+    expect(transferFacilitator(withGuest(), 'p1', 'nobody')).toEqual({
+      ok: false,
+      error: 'INVALID_PAYLOAD',
+    })
+    expect(transferFacilitator(withGuest(), 'p1', 'p1')).toEqual({
+      ok: false,
+      error: 'INVALID_PAYLOAD',
+    })
+  })
+
+  it('keeps votes and the phase, and the new facilitator can reveal', () => {
+    const voted = expectOk(castVote(withGuest(), 'p1', '5'))
+    const handed = expectOk(transferFacilitator(voted, 'p1', 'p2'))
+    expect(handed.votes).toEqual({ p1: '5' })
+    expect(expectOk(revealRound(handed, 'p2')).phase).toBe('revealed')
+    expect(revealRound(handed, 'p1')).toEqual({ ok: false, error: 'FORBIDDEN' })
   })
 })
