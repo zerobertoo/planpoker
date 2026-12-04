@@ -2,7 +2,6 @@ import type {
   Ack,
   Deck,
   ErrorCode,
-  RetroColumn,
   RetroStage,
   RoomView,
   Session,
@@ -39,11 +38,22 @@ interface RoomStore {
     customCards: string[] | undefined,
     accessCode?: string,
   ) => Promise<CreateRoomResult>
-  createRetroRoom: (name: string, accessCode?: string) => Promise<CreateRoomResult>
-  addRetroCard: (column: RetroColumn, text: string, anonymous: boolean) => Promise<void>
+  createRetroRoom: (
+    name: string,
+    columns: string[],
+    accessCode?: string,
+  ) => Promise<CreateRoomResult>
+  addRetroCard: (column: string, text: string, anonymous: boolean) => Promise<void>
   editRetroCard: (cardId: string, text: string) => Promise<void>
   deleteRetroCard: (cardId: string) => Promise<void>
+  setRetroCardVisibility: (cardId: string, anonymous: boolean) => Promise<void>
+  updateRetroDraft: (column: string, text: string, anonymous: boolean) => Promise<void>
+  clearRetroDraft: (column: string) => Promise<void>
   setRetroStage: (stage: RetroStage) => Promise<void>
+  addRetroColumn: (title: string) => Promise<void>
+  renameRetroColumn: (columnId: string, title: string) => Promise<void>
+  moveRetroColumn: (columnId: string, toIndex: number) => Promise<void>
+  removeRetroColumn: (columnId: string) => Promise<void>
   pickRetroCard: (cardId: string, picked: boolean) => Promise<void>
   setRetroSong: (song: SetRetroSongPayload) => Promise<void>
   enterRoom: (roomId: string) => Promise<void>
@@ -159,12 +169,13 @@ export const useRoomStore = create<RoomStore>((set, get) => {
       }
     },
 
-    async createRetroRoom(name, accessCode) {
+    async createRetroRoom(name, columns, accessCode) {
       try {
         await ensureConnected()
         const result = await socket.emitWithAck('room:create', {
           name,
           kind: 'retro',
+          columns,
           accessCode: accessCode || undefined,
         })
         if (!result.ok) return { ok: false, error: result.error }
@@ -186,7 +197,19 @@ export const useRoomStore = create<RoomStore>((set, get) => {
     editRetroCard: (cardId, text) =>
       act(() => socket.emitWithAck('retro:card:edit', { cardId, text })),
     deleteRetroCard: (cardId) => act(() => socket.emitWithAck('retro:card:delete', { cardId })),
+    updateRetroDraft: (column, text, anonymous) =>
+      act(() => socket.emitWithAck('retro:draft:update', { column, text, anonymous })),
+    clearRetroDraft: (column) => act(() => socket.emitWithAck('retro:draft:clear', { column })),
+    setRetroCardVisibility: (cardId, anonymous) =>
+      act(() => socket.emitWithAck('retro:card:visibility', { cardId, anonymous })),
     setRetroStage: (stage) => act(() => socket.emitWithAck('retro:stage:set', { stage })),
+    addRetroColumn: (title) => act(() => socket.emitWithAck('retro:column:add', { title })),
+    renameRetroColumn: (columnId, title) =>
+      act(() => socket.emitWithAck('retro:column:rename', { columnId, title })),
+    moveRetroColumn: (columnId, toIndex) =>
+      act(() => socket.emitWithAck('retro:column:move', { columnId, toIndex })),
+    removeRetroColumn: (columnId) =>
+      act(() => socket.emitWithAck('retro:column:remove', { columnId })),
     pickRetroCard: (cardId, picked) =>
       act(() => socket.emitWithAck('retro:pick', { cardId, picked })),
     setRetroSong: (song) => act(() => socket.emitWithAck('retro:song:set', song)),

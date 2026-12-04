@@ -4,8 +4,10 @@ import type { RetroSong } from './song.ts'
 export const ROOM_KINDS = ['poker', 'retro'] as const
 export type RoomKind = (typeof ROOM_KINDS)[number]
 
-export const RETRO_COLUMNS = ['good', 'improve'] as const
-export type RetroColumn = (typeof RETRO_COLUMNS)[number]
+export interface RetroColumnDef {
+  id: string
+  title: string
+}
 
 export const RETRO_STAGES = ['writing', 'discussing'] as const
 export type RetroStage = (typeof RETRO_STAGES)[number]
@@ -77,7 +79,7 @@ export type PokerRoomView = VotingRoomView | RevealedRoomView
 // The author is never sent for an anonymous card: authorName is null and no author id exists in this shape.
 export interface RetroCardView {
   id: string
-  column: RetroColumn
+  column: string
   text: string
   authorName: string | null
   // True only for the viewer's own cards, so anonymous ones are still editable by their author.
@@ -86,11 +88,22 @@ export interface RetroCardView {
   picked: boolean
 }
 
+// A draft in progress. The id is not the participant id, and an anonymous draft carries no author at all.
+export interface RetroDraftView {
+  id: string
+  column: string
+  text: string
+  authorName: string | null
+  mine: boolean
+}
+
 export interface RetroRoomView extends RoomViewCommon {
   kind: 'retro'
   participants: BaseParticipantView[]
   stage: RetroStage
+  columns: RetroColumnDef[]
   cards: RetroCardView[]
+  drafts: RetroDraftView[]
   song: RetroSong | null
 }
 

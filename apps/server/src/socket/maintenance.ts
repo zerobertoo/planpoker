@@ -13,6 +13,7 @@ export async function runMaintenance(dependencies: SocketDependencies): Promise<
   const currentTime = now()
   limits.createRoomLimiter.sweep()
   limits.eventLimiter.sweep()
+  limits.draftLimiter.sweep()
 
   for (const { id } of await store.list()) {
     await mutex.run(id, async () => {

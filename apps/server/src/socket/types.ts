@@ -44,6 +44,8 @@ export interface ServerLimits {
   createRoomLimiter: RateLimiter
   // Any event, per socket, per window.
   eventLimiter: RateLimiter
+  // Live draft updates only, per socket, so typing never spends the budget of sending the card.
+  draftLimiter: RateLimiter
   // When set, creating a room requires this code. Joining by link stays open.
   accessCode: string | undefined
 }

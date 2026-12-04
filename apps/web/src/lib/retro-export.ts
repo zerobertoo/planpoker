@@ -1,8 +1,7 @@
-import { RETRO_COLUMNS, type RetroRoomView } from '@sprintkit/shared'
+import type { RetroRoomView } from '@sprintkit/shared'
 
 export interface RetroExportLabels {
   title: string
-  columns: Record<(typeof RETRO_COLUMNS)[number], string>
   anonymous: string
   wantToTalk: (count: number) => string
   song: string
@@ -11,10 +10,10 @@ export interface RetroExportLabels {
 // Anonymous cards carry no author here, because the view never had one to begin with.
 export function buildRetroMarkdown(view: RetroRoomView, labels: RetroExportLabels): string {
   const lines = [`# ${labels.title}`, '']
-  for (const column of RETRO_COLUMNS) {
-    lines.push(`## ${labels.columns[column]}`, '')
+  for (const column of view.columns) {
+    lines.push(`## ${column.title}`, '')
     const cards = view.cards
-      .filter((card) => card.column === column)
+      .filter((card) => card.column === column.id)
       .sort((first, second) => second.pickCount - first.pickCount)
     if (cards.length === 0) lines.push('-', '')
     for (const card of cards) {

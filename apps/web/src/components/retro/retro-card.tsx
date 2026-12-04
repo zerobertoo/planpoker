@@ -1,6 +1,6 @@
 import type { RetroCardView } from '@sprintkit/shared'
 import { MAX_RETRO_CARD_LENGTH } from '@sprintkit/shared'
-import { MessageCircle, Pencil, Trash2 } from 'lucide-react'
+import { Eye, EyeOff, MessageCircle, Pencil, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { useCopy } from '../../hooks/use-copy.ts'
 import { Button } from '../ui/button.tsx'
@@ -12,9 +12,18 @@ interface RetroCardProps {
   onEdit: (cardId: string, text: string) => void
   onDelete: (cardId: string) => void
   onPick: (cardId: string, picked: boolean) => void
+  onSetVisibility: (cardId: string, anonymous: boolean) => void
 }
 
-export function RetroCard({ card, stage, canModerate, onEdit, onDelete, onPick }: RetroCardProps) {
+export function RetroCard({
+  card,
+  stage,
+  canModerate,
+  onEdit,
+  onDelete,
+  onPick,
+  onSetVisibility,
+}: RetroCardProps) {
   const copy = useCopy()
   const [editing, setEditing] = useState(false)
   const [draft, setDraft] = useState(card.text)
@@ -70,6 +79,20 @@ export function RetroCard({ card, stage, canModerate, onEdit, onDelete, onPick }
         {card.authorName ? copy.retro.byAuthor(card.authorName) : copy.retro.noAuthor}
         {card.mine && ` (${copy.retro.mine})`}
       </p>
+      {card.mine && (
+        <Button
+          variant="ghost"
+          aria-pressed={card.authorName !== null}
+          onClick={() => onSetVisibility(card.id, card.authorName !== null)}
+        >
+          {card.authorName !== null ? (
+            <Eye className="size-3.5" aria-hidden="true" />
+          ) : (
+            <EyeOff className="size-3.5" aria-hidden="true" />
+          )}
+          {copy.retro.nameOnCard}
+        </Button>
+      )}
 
       {stage === 'discussing' && (
         <div className="mt-3 flex flex-wrap items-center gap-3">

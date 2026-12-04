@@ -14,19 +14,27 @@ import { DeckPicker } from '../components/poker/deck-picker.tsx'
 import { HomeArt } from '../components/poker/home-art.tsx'
 import { ModePicker } from '../components/poker/mode-picker.tsx'
 import { PageFooter, PageHeader } from '../components/poker/page-chrome.tsx'
+import { RetroTemplatePicker } from '../components/retro/retro-template-picker.tsx'
 import { Button } from '../components/ui/button.tsx'
 import { NameField } from '../components/ui/name-field.tsx'
-import { useCopy } from '../hooks/use-copy.ts'
+import { useCopy, useLanguage } from '../hooks/use-copy.ts'
+import {
+  DEFAULT_RETRO_TEMPLATE_ID,
+  type RetroTemplateId,
+  retroTemplateTitles,
+} from '../lib/retro-templates.ts'
 import { loadRoomPreferences, saveRoomPreferences } from '../lib/room-preferences.ts'
 import { useRoomStore } from '../stores/room-store.ts'
 
 export function HomeRoute() {
   const copy = useCopy()
+  const language = useLanguage()
   const reduced = useReducedMotion()
   const navigate = useNavigate()
   const createRoom = useRoomStore((state) => state.createRoom)
   const createRetroRoom = useRoomStore((state) => state.createRetroRoom)
   const [kind, setKind] = useState<RoomKind>('poker')
+  const [templateId, setTemplateId] = useState<RetroTemplateId>(DEFAULT_RETRO_TEMPLATE_ID)
   const [initialPreferences] = useState(loadRoomPreferences)
   const [name, setName] = useState(initialPreferences.name)
   const [deck, setDeck] = useState<Deck>(initialPreferences.deck)
@@ -68,7 +76,7 @@ export function HomeRoute() {
     setCreating(true)
     const result =
       kind === 'retro'
-        ? await createRetroRoom(name.trim(), accessCode)
+        ? await createRetroRoom(name.trim(), retroTemplateTitles(templateId, language), accessCode)
         : await createRoom(name.trim(), deck, customCards, accessCode)
     setCreating(false)
     if (result.ok) {
@@ -127,6 +135,9 @@ export function HomeRoute() {
             )}
             <ModePicker value={kind} onChange={setKind} />
             {kind === 'poker' && <DeckPicker value={deck} onChange={setDeck} />}
+            {kind === 'retro' && (
+              <RetroTemplatePicker value={templateId} onChange={setTemplateId} />
+            )}
             {kind === 'poker' && deck === 'custom' && (
               <div>
                 <NameField
