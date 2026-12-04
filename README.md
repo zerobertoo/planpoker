@@ -68,6 +68,12 @@ docker build -f docker/Dockerfile -t sprintkit .
 docker run --rm -p 3000:3000 sprintkit
 ```
 
+Or with Compose, which also keeps teams across restarts in a named volume:
+
+```sh
+docker compose up -d --build
+```
+
 Then open `http://localhost:3000`. A single container serves the web app, Socket.IO and `GET /health` on the same port. The port is set by the `PORT` environment variable.
 
 > **Rooms live in memory.** Restarting the server erases every active room. Rooms that stay empty for 2 hours are removed.
