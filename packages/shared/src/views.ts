@@ -20,6 +20,8 @@ export interface BaseParticipantView {
   name: string
   connected: boolean
   joinedAt: number
+  // Public on purpose: the avatar is how people recognize each other, and it carries no identity beyond the name.
+  avatarSeed: string
 }
 
 export interface ParticipantView extends BaseParticipantView {

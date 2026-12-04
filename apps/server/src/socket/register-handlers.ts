@@ -15,6 +15,7 @@ import {
   pickRetroCard,
   type Room,
   type RuleResult,
+  regenerateAvatar,
   removeParticipant,
   removeRetroColumn,
   renameRetroColumn,
@@ -646,6 +647,16 @@ export function registerSocketHandlers(dependencies: SocketDependencies): void {
             setRoomLocked(room, participantId, parsed.data.locked),
           )
         }),
+      ),
+    )
+    socket.on('participant:avatar:regenerate', (ack) =>
+      respond(
+        ack,
+        throttled(() =>
+          applyRule(socket, (room, participantId) =>
+            regenerateAvatar(room, participantId, dependencies.newParticipantId()),
+          ),
+        ),
       ),
     )
     socket.on('disconnect', () => {

@@ -47,6 +47,7 @@ export function createRoom(input: CreateRoomInput): PokerRoom {
     name: input.facilitatorName,
     connected: true,
     joinedAt: input.now,
+    avatarSeed: input.facilitatorId,
     disconnectedAt: null,
   }
   return {
@@ -112,6 +113,7 @@ export function joinRoom<Kind extends Room>(
     ),
     connected: true,
     joinedAt: input.now,
+    avatarSeed: input.participantId,
     disconnectedAt: null,
   }
   return {
@@ -225,6 +227,25 @@ export function transferFacilitator<Kind extends Room>(
   if (!target?.connected || targetId === participantId)
     return { ok: false, error: 'INVALID_PAYLOAD' }
   return { ok: true, value: { ...room, facilitatorId: targetId } }
+}
+
+export function regenerateAvatar<Kind extends Room>(
+  room: Kind,
+  participantId: string,
+  newSeed: string,
+): RuleResult<Kind> {
+  const participant = room.participants[participantId]
+  if (!participant) return { ok: false, error: 'FORBIDDEN' }
+  return {
+    ok: true,
+    value: {
+      ...room,
+      participants: {
+        ...room.participants,
+        [participantId]: { ...participant, avatarSeed: newSeed },
+      },
+    },
+  }
 }
 
 // Locking only stops newcomers: someone already in, or returning with their token, keeps their place.

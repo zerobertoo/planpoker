@@ -62,6 +62,8 @@ export interface ClientToServerEvents {
   'facilitator:transfer': (payload: TransferFacilitatorPayload, ack: (result: Ack) => void) => void
   'participant:remove': (payload: RemoveParticipantPayload, ack: (result: Ack) => void) => void
   'room:lock': (payload: LockRoomPayload, ack: (result: Ack) => void) => void
+  // No payload: the server picks the new seed, so nobody can set an arbitrary one.
+  'participant:avatar:regenerate': (ack: (result: Ack) => void) => void
   'retro:card:add': (payload: AddRetroCardPayload, ack: (result: Ack) => void) => void
   'retro:card:edit': (payload: EditRetroCardPayload, ack: (result: Ack) => void) => void
   'retro:card:delete': (payload: DeleteRetroCardPayload, ack: (result: Ack) => void) => void
