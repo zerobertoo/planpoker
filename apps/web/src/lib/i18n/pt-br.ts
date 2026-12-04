@@ -144,6 +144,11 @@ export const ptBR: Copy = {
       everyoneArranges: 'Todos podem arrumar',
       onlyFacilitatorArranges: 'Só quem facilita arruma',
       readOnlyHint: 'Só quem facilita arruma o quadro.',
+      cursorsOn: 'Cursores ligados',
+      cursorsOff: 'Cursores desligados',
+      cursorsBlockedByArranging: 'Os cursores ficam desligados enquanto todos podem arrumar',
+      hideCursors: 'Esconder os outros cursores',
+      showCursors: 'Mostrar os outros cursores',
       group: {
         untitled: 'Grupo sem título',
         titleLabel: 'Título do grupo',

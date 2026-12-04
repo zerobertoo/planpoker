@@ -1,5 +1,5 @@
 import type { RetroArrangeMode } from '@sprintkit/shared'
-import { Columns3, Lock, LockOpen, Move, Settings2, Sparkles } from 'lucide-react'
+import { Columns3, Lock, LockOpen, MousePointer2, Move, Settings2, Sparkles } from 'lucide-react'
 import { useCallback, useId, useRef, useState } from 'react'
 import { useCopy } from '../../hooks/use-copy.ts'
 import { useDismissOnOutside } from '../../hooks/use-dismiss-on-outside.ts'
@@ -10,6 +10,8 @@ interface RetroRoomMenuProps {
   locked: boolean
   throwsEnabled: boolean
   arrangeMode: RetroArrangeMode
+  cursorsEnabled: boolean
+  onToggleCursors: () => void
   canEditColumns: boolean
   editingColumns: boolean
   onToggleLocked: () => void
@@ -25,6 +27,8 @@ export function RetroRoomMenu({
   locked,
   throwsEnabled,
   arrangeMode,
+  cursorsEnabled,
+  onToggleCursors,
   canEditColumns,
   editingColumns,
   onToggleLocked,
@@ -103,6 +107,23 @@ export function RetroRoomMenu({
                   ? copy.retro.canvas.everyoneArranges
                   : copy.retro.canvas.onlyFacilitatorArranges
               }
+            />
+          </button>
+          <button
+            type="button"
+            role="switch"
+            aria-checked={cursorsEnabled}
+            disabled={arrangeMode === 'everyone'}
+            title={
+              arrangeMode === 'everyone' ? copy.retro.canvas.cursorsBlockedByArranging : undefined
+            }
+            onClick={onToggleCursors}
+            className={`${ITEM_CLASSES} disabled:cursor-not-allowed disabled:opacity-60`}
+          >
+            <MousePointer2 className="size-4 shrink-0" aria-hidden="true" />
+            <StableLabel
+              labels={[copy.retro.canvas.cursorsOn, copy.retro.canvas.cursorsOff]}
+              current={cursorsEnabled ? copy.retro.canvas.cursorsOn : copy.retro.canvas.cursorsOff}
             />
           </button>
           {canEditColumns && (

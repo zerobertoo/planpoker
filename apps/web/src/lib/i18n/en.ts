@@ -141,6 +141,11 @@ export const en = {
       everyoneArranges: 'Everyone can arrange',
       onlyFacilitatorArranges: 'Only the facilitator arranges',
       readOnlyHint: 'Only the facilitator arranges the board.',
+      cursorsOn: 'Cursors on',
+      cursorsOff: 'Cursors off',
+      cursorsBlockedByArranging: 'Cursors stay off while everyone can arrange',
+      hideCursors: 'Hide other cursors',
+      showCursors: 'Show other cursors',
       group: {
         untitled: 'Untitled group',
         titleLabel: 'Group title',

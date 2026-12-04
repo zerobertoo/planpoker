@@ -70,6 +70,7 @@ interface RoomStore {
   moveRetroGroup: (groupId: string, x: number, y: number) => Promise<void>
   dissolveRetroGroup: (groupId: string) => Promise<void>
   setRetroArrangeMode: (mode: RetroArrangeMode) => Promise<void>
+  setRetroCursorsEnabled: (enabled: boolean) => Promise<void>
   enterRoom: (roomId: string) => Promise<void>
   joinWithName: (name: string) => Promise<void>
   vote: (card: string | null) => Promise<void>
@@ -251,6 +252,8 @@ export const useRoomStore = create<RoomStore>((set, get) => {
     dissolveRetroGroup: (groupId) =>
       act(() => socket.emitWithAck('retro:group:dissolve', { groupId })),
     setRetroArrangeMode: (mode) => act(() => socket.emitWithAck('retro:arrange:set', { mode })),
+    setRetroCursorsEnabled: (enabled) =>
+      act(() => socket.emitWithAck('retro:cursors:set', { enabled })),
     setRetroSongPlayback: (playing, positionMs) =>
       act(() => socket.emitWithAck('retro:song:playback', { playing, positionMs })),
 

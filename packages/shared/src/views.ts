@@ -130,6 +130,7 @@ export interface RetroRoomView extends RoomViewCommon {
   drafts: RetroDraftView[]
   throwsEnabled: boolean
   arrangeMode: RetroArrangeMode
+  cursorsEnabled: boolean
   song: RetroSong | null
 }
 

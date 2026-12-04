@@ -1,4 +1,5 @@
 import {
+  type BaseParticipantView,
   CANVAS_CARD_HEIGHT,
   CANVAS_CARD_WIDTH,
   type CanvasPoint,
@@ -7,11 +8,14 @@ import {
   type RetroCardView,
   type RetroColumnDef,
   type RetroGroupView,
+  type RetroLiveItem,
   type RetroStickerKind,
 } from '@sprintkit/shared'
-import { GripVertical } from 'lucide-react'
+import { GripVertical, MousePointer2 } from 'lucide-react'
+import { useReducedMotion } from 'motion/react'
 import { type KeyboardEvent, type PointerEvent, useEffect, useRef, useState } from 'react'
 import { useCopy } from '../../hooks/use-copy.ts'
+import type { useRetroLive } from '../../hooks/use-retro-live.ts'
 import { type DropTarget, findDropTarget } from '../../lib/retro-canvas-drop-target.ts'
 import {
   CANVAS_KEYBOARD_STEP,
@@ -23,8 +27,13 @@ import {
 } from '../../lib/retro-canvas-geometry.ts'
 import { RetroCanvasGroup } from './retro-canvas-group.tsx'
 import { RetroCard } from './retro-card.tsx'
+import { RetroLiveLayer } from './retro-live-layer.tsx'
 
 interface RetroCanvasProps {
+  live: ReturnType<typeof useRetroLive>
+  participants: BaseParticipantView[]
+  viewerId: string
+  cursorsActive: boolean
   columns: RetroColumnDef[]
   cards: RetroCardView[]
   groups: RetroGroupView[]
@@ -67,6 +76,10 @@ function centerOfCard(point: CanvasPoint): CanvasPoint {
 }
 
 export function RetroCanvas({
+  live,
+  participants,
+  viewerId,
+  cursorsActive,
   columns,
   cards,
   groups,
@@ -91,6 +104,9 @@ export function RetroCanvas({
   const [keyboardCarrying, setKeyboardCarrying] = useState<Carrying | null>(null)
   const [carryingGroup, setCarryingGroup] = useState<CarryingGroup | null>(null)
   const [announcement, setAnnouncement] = useState('')
+  const [hideCursors, setHideCursors] = useState(false)
+  const reducedMotion = useReducedMotion() ?? false
+  const worldRef = useRef<HTMLDivElement>(null)
   const dragRef = useRef<{ startX: number; startY: number; origin: Carrying } | null>(null)
   const groupDragRef = useRef<{
     startX: number
@@ -181,11 +197,13 @@ export function RetroCanvas({
       laneCount,
     )
     setCarrying({ cardId: drag.origin.cardId, ...next })
+    live.sendDrag({ card: drag.origin.cardId }, next)
   }
 
   function endDrag(card: RetroCardView) {
     const drag = dragRef.current
     dragRef.current = null
+    if (drag) live.endDrag({ card: card.id })
     const dropped = carrying
     setCarrying(null)
     if (!drag || !dropped) return
@@ -247,14 +265,56 @@ export function RetroCanvas({
       laneCount,
     )
     setCarryingGroup({ groupId: drag.origin.groupId, ...next })
+    live.sendDrag({ group: drag.origin.groupId }, next)
   }
 
   function endGroupDrag(group: RetroGroupView) {
     const dropped = carryingGroup
+    if (groupDragRef.current) live.endDrag({ group: group.id })
     groupDragRef.current = null
     setCarryingGroup(null)
     if (!dropped || (dropped.x === group.x && dropped.y === group.y)) return
     onMoveGroup(group.id, dropped.x, dropped.y)
+  }
+
+  function reportCursor(event: PointerEvent<HTMLDivElement>) {
+    const world = worldRef.current
+    if (!cursorsActive || !world || !(unit > 0)) return
+    // Stickers and picks are anonymous but their counts are public: a cursor resting on a card at the
+    // moment a count changes would say who did it, and while dragging the card already shows the pointer.
+    if (dragRef.current || groupDragRef.current) return
+    if (
+      (event.target as HTMLElement).closest('[data-live-key^="card:"], [data-live-key^="group:"]')
+    ) {
+      return
+    }
+    const box = world.getBoundingClientRect()
+    live.sendCursor({
+      x: (event.clientX - box.left) / unit,
+      y: (event.clientY - box.top) / unit,
+    })
+  }
+
+  function resolveRemoteDrag(item: RetroLiveItem) {
+    if ('card' in item) {
+      const card = cards.find((candidate) => candidate.id === item.card)
+      return card ? { origin: { x: card.x, y: card.y }, followers: [`card:${card.id}`] } : null
+    }
+    const group = groups.find((candidate) => candidate.id === item.group)
+    if (!group) return null
+    const members = cards.filter((card) => card.groupId === group.id)
+    return {
+      origin: { x: group.x, y: group.y },
+      followers: [`group:${group.id}`, ...members.map((card) => `card:${card.id}`)],
+    }
+  }
+
+  function isHeldHere(key: string): boolean {
+    return (
+      key === `card:${carrying?.cardId}` ||
+      key === `card:${keyboardCarrying?.cardId}` ||
+      key === `group:${carryingGroup?.groupId}`
+    )
   }
 
   function handleGroupKey(event: KeyboardEvent<HTMLButtonElement>, group: RetroGroupView) {
@@ -275,7 +335,33 @@ export function RetroCanvas({
       className="table-surface relative m-0 my-8 min-w-0 overflow-x-auto rounded-[2rem] border-0 p-0"
     >
       <legend className="sr-only">{copy.retro.canvas.region}</legend>
-      <div className="relative" style={{ width, height }}>
+      {cursorsActive && (
+        <button
+          type="button"
+          aria-pressed={hideCursors}
+          onClick={() => setHideCursors(!hideCursors)}
+          className="sticky left-3 z-50 float-left m-3 inline-flex min-h-8 cursor-pointer items-center gap-2 rounded-full border border-border-strong bg-surface px-3 text-xs"
+        >
+          <MousePointer2 className="size-3.5" aria-hidden="true" />
+          {hideCursors ? copy.retro.canvas.showCursors : copy.retro.canvas.hideCursors}
+        </button>
+      )}
+      <div
+        ref={worldRef}
+        className="relative"
+        style={{ width, height }}
+        onPointerMove={reportCursor}
+      >
+        <RetroLiveLayer
+          bus={live.bus}
+          unit={unit}
+          participants={participants}
+          viewerId={viewerId}
+          showCursors={cursorsActive && !hideCursors}
+          reducedMotion={reducedMotion}
+          resolveDrag={resolveRemoteDrag}
+          isHeldHere={isHeldHere}
+        />
         {columns.map((column, index) => (
           <div
             key={column.id}
@@ -315,6 +401,7 @@ export function RetroCanvas({
           return (
             <div
               key={card.id}
+              data-live-key={`card:${card.id}`}
               className={`absolute ${holding ? 'z-30' : 'z-10'} ${
                 holding || inCarriedGroup
                   ? ''

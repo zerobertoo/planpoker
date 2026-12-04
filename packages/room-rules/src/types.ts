@@ -93,6 +93,7 @@ export interface RetroRoom extends RoomCore {
   drafts: Record<string, RetroDraft>
   throwsEnabled: boolean
   arrangeMode: RetroArrangeMode
+  cursorsEnabled: boolean
   song: StoredRetroSong | null
   // Participant id to the card ids they want to talk about, at most one per column.
   picks: Record<string, string[]>

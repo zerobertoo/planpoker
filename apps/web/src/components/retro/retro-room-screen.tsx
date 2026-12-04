@@ -1,7 +1,8 @@
-import type { RetroRoomView } from '@sprintkit/shared'
+import { areCursorsActive, type RetroRoomView } from '@sprintkit/shared'
 import { ArrowRight, Lock, Undo2 } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
 import { useCopy } from '../../hooks/use-copy.ts'
+import { useRetroLive } from '../../hooks/use-retro-live.ts'
 import { useRetroThrows } from '../../hooks/use-retro-throws.ts'
 import { useThrowPlayback } from '../../hooks/use-throw-playback.ts'
 import { buildRetroMarkdown } from '../../lib/retro-export.ts'
@@ -65,11 +66,13 @@ export function RetroRoomScreen({ view }: { view: RetroRoomView }) {
   const renameRetroGroup = useRoomStore((state) => state.renameRetroGroup)
   const moveRetroGroup = useRoomStore((state) => state.moveRetroGroup)
   const dissolveRetroGroup = useRoomStore((state) => state.dissolveRetroGroup)
+  const setRetroCursorsEnabled = useRoomStore((state) => state.setRetroCursorsEnabled)
   const setRetroArrangeMode = useRoomStore((state) => state.setRetroArrangeMode)
   const setRetroSticker = useRoomStore((state) => state.setRetroSticker)
   const setRetroThrowsEnabled = useRoomStore((state) => state.setRetroThrowsEnabled)
   const throwRetroObject = useRoomStore((state) => state.throwRetroObject)
   const { events: thrownEvents, dismiss: dismissThrow } = useRetroThrows()
+  const live = useRetroLive()
   const { muted, playback, toggleMuted } = useThrowPlayback()
   const [copyState, setCopyState] = useState<CopyState>('idle')
   const [exportState, setExportState] = useState<ExportState>('idle')
@@ -196,6 +199,8 @@ export function RetroRoomScreen({ view }: { view: RetroRoomView }) {
                 onToggleLocked={() => void setLocked(!view.locked)}
                 onToggleThrows={() => void setRetroThrowsEnabled(!view.throwsEnabled)}
                 arrangeMode={view.arrangeMode}
+                cursorsEnabled={view.cursorsEnabled}
+                onToggleCursors={() => void setRetroCursorsEnabled(!view.cursorsEnabled)}
                 onToggleArrangeMode={() =>
                   void setRetroArrangeMode(
                     view.arrangeMode === 'everyone' ? 'facilitator' : 'everyone',
@@ -273,6 +278,10 @@ export function RetroRoomScreen({ view }: { view: RetroRoomView }) {
 
         {viewMode === 'canvas' && (
           <RetroCanvas
+            live={live}
+            participants={view.participants}
+            viewerId={view.viewerId}
+            cursorsActive={areCursorsActive(view)}
             columns={view.columns}
             cards={view.cards}
             groups={view.groups}

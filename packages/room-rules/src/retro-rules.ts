@@ -1,4 +1,5 @@
 import {
+  areCursorsActive,
   clampGroupToCanvas,
   clampToCanvas,
   layoutGroup,
@@ -81,6 +82,7 @@ export function createRetroRoom(input: CreateRetroRoomInput): RetroRoom {
     drafts: {},
     throwsEnabled: true,
     arrangeMode: 'facilitator',
+    cursorsEnabled: true,
     song: null,
     picks: {},
   }
@@ -702,7 +704,28 @@ export function setRetroArrangeMode(
   if (room.kind !== 'retro') return failure('WRONG_MODE')
   if (participantId !== room.facilitatorId) return failure('FORBIDDEN')
   if (!RETRO_ARRANGE_MODES.includes(mode)) return failure('INVALID_PAYLOAD')
-  return { ok: true, value: { ...room, arrangeMode: mode } }
+  // Cursors show who is where, so next to drags by anyone they would attribute those drags.
+  const cursorsEnabled = mode === 'everyone' ? false : room.cursorsEnabled
+  return { ok: true, value: { ...room, arrangeMode: mode, cursorsEnabled } }
+}
+
+export function setRetroCursorsEnabled(
+  room: Room,
+  participantId: string,
+  enabled: boolean,
+): RuleResult<Room> {
+  if (room.kind !== 'retro') return failure('WRONG_MODE')
+  if (participantId !== room.facilitatorId) return failure('FORBIDDEN')
+  if (enabled && room.arrangeMode === 'everyone') return failure('INVALID_PAYLOAD')
+  return { ok: true, value: { ...room, cursorsEnabled: enabled } }
+}
+
+export function cursorsActive(room: RetroRoom): boolean {
+  return areCursorsActive(room)
+}
+
+export function mayRelayLiveDrag(room: RetroRoom, participantId: string): boolean {
+  return mayArrange(room, participantId)
 }
 
 // One pick per column: choosing another card in the same column replaces the previous one.
