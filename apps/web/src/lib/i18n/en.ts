@@ -101,6 +101,8 @@ export const en = {
     vote: (card: string) => `Vote ${card === '☕' ? 'coffee break' : card}`,
     removeVote: (card: string) => `Remove vote ${card === '☕' ? 'coffee break' : card}`,
     closed: 'Voting is closed until the next round',
+    shortcutHint: (count: number) =>
+      `Keyboard: keys 1 to ${count === 10 ? '0' : count} pick the cards in order. Press the same key again to take the vote back.`,
   },
   results: {
     eyebrow: 'The round, at a glance',
@@ -116,7 +118,8 @@ export const en = {
   },
   status: {
     notFoundTitle: 'Room not found',
-    notFoundNote: 'The link may be wrong, or the room expired after sitting empty.',
+    notFoundNote:
+      'The link may be wrong, the room may have expired after sitting empty, or the server restarted (rooms live in memory). Your name and deck are remembered if you create a new one.',
     fullTitle: 'This room is full',
     fullNote: `A room holds up to ${MAX_PARTICIPANTS_PER_ROOM} people.`,
     errorTitle: 'Could not reach the server',
