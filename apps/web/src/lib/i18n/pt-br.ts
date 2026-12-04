@@ -73,6 +73,8 @@ export const ptBR: Copy = {
     disconnected: 'Desconectado',
     lowest: 'Menor',
     highest: 'Maior',
+    makeFacilitator: 'Passar facilitação',
+    makeFacilitatorFor: (name: string) => `Passar a facilitação para ${name}`,
   },
   timer: {
     label: 'Cronômetro da rodada',

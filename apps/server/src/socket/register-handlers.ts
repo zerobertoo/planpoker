@@ -11,6 +11,7 @@ import {
   revealRound,
   startTimer,
   stopTimer,
+  transferFacilitator,
 } from '@planpoker/room-rules'
 import {
   type Ack,
@@ -21,6 +22,7 @@ import {
   joinRoomPayloadSchema,
   type Session,
   startTimerPayloadSchema,
+  transferFacilitatorPayloadSchema,
 } from '@planpoker/shared'
 import { broadcastRoomState } from './broadcast.ts'
 import type { PokerSocket, SocketDependencies } from './types.ts'
@@ -279,6 +281,18 @@ export function registerSocketHandlers(dependencies: SocketDependencies): void {
       respond(
         ack,
         throttled(() => applyRule(socket, stopTimer)),
+      ),
+    )
+    socket.on('facilitator:transfer', (payload, ack) =>
+      respond(
+        ack,
+        throttled(async () => {
+          const parsed = transferFacilitatorPayloadSchema.safeParse(payload)
+          if (!parsed.success) return fail('INVALID_PAYLOAD')
+          return applyRule(socket, (room, participantId) =>
+            transferFacilitator(room, participantId, parsed.data.participantId),
+          )
+        }),
       ),
     )
     socket.on('disconnect', () => {

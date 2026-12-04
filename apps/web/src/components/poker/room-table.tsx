@@ -20,6 +20,7 @@ interface RoomTableProps {
   onReset: () => void
   onStartTimer: (seconds: number) => void
   onStopTimer: () => void
+  onTransferFacilitator: (participantId: string) => void
 }
 
 function extremeKindOf(vote: string | undefined, extremes: ExtremeCards | null): ExtremeKind {
@@ -38,7 +39,7 @@ function TableCenter({
   onReset,
   onStartTimer,
   onStopTimer,
-}: Omit<RoomTableProps, 'extremes'>) {
+}: Omit<RoomTableProps, 'extremes' | 'onTransferFacilitator'>) {
   const copy = useCopy()
   const reduced = useReducedMotion()
   const isFacilitator = view.viewerId === view.facilitatorId
@@ -129,6 +130,7 @@ export function RoomTable({
   onReset,
   onStartTimer,
   onStopTimer,
+  onTransferFacilitator,
 }: RoomTableProps) {
   const narrow = useNarrowScreen()
   const votes = view.phase === 'revealed' ? view.votes : {}
@@ -159,6 +161,13 @@ export function RoomTable({
       vote={votes[participant.id]}
       revealed={revealed}
       extreme={extremeKindOf(votes[participant.id], extremesVisible)}
+      onMakeFacilitator={
+        view.viewerId === view.facilitatorId &&
+        participant.id !== view.viewerId &&
+        participant.connected
+          ? () => onTransferFacilitator(participant.id)
+          : undefined
+      }
     />
   )
 

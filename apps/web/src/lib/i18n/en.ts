@@ -71,6 +71,8 @@ export const en = {
     disconnected: 'Disconnected',
     lowest: 'Lowest',
     highest: 'Highest',
+    makeFacilitator: 'Make facilitator',
+    makeFacilitatorFor: (name: string) => `Make ${name} the facilitator`,
   },
   timer: {
     label: 'Round timer',

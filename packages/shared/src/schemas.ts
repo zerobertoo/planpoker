@@ -38,6 +38,11 @@ export const startTimerPayloadSchema = z.object({
   seconds: z.number().int().min(MIN_TIMER_SECONDS).max(MAX_TIMER_SECONDS),
 })
 
+export const transferFacilitatorPayloadSchema = z.object({
+  participantId: z.string().min(1).max(64),
+})
+
+export type TransferFacilitatorPayload = z.infer<typeof transferFacilitatorPayloadSchema>
 export type StartTimerPayload = z.infer<typeof startTimerPayloadSchema>
 export type CreateRoomPayload = z.infer<typeof createRoomPayloadSchema>
 export type JoinRoomPayload = z.infer<typeof joinRoomPayloadSchema>
