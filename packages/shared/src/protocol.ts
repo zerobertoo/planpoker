@@ -11,6 +11,7 @@ import type {
   DeleteRetroCardPayload,
   DissolveRetroGroupPayload,
   EditRetroCardPayload,
+  ExtendTimerPayload,
   GroupRetroCardPayload,
   JoinRoomPayload,
   LockRoomPayload,
@@ -73,6 +74,7 @@ export interface ClientToServerEvents {
   'round:reveal': (ack: (result: Ack) => void) => void
   'round:reset': (ack: (result: Ack) => void) => void
   'timer:start': (payload: StartTimerPayload, ack: (result: Ack) => void) => void
+  'timer:extend': (payload: ExtendTimerPayload, ack: (result: Ack) => void) => void
   'timer:stop': (ack: (result: Ack) => void) => void
   'facilitator:transfer': (payload: TransferFacilitatorPayload, ack: (result: Ack) => void) => void
   'participant:remove': (payload: RemoveParticipantPayload, ack: (result: Ack) => void) => void

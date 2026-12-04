@@ -11,6 +11,7 @@ import {
   castVote,
   disconnectParticipant,
   expireTimerIfDue,
+  extendTimer,
   isRoomExpired,
   joinRoom,
   promoteFacilitatorIfAbsent,
@@ -435,6 +436,35 @@ describe('round timer', () => {
   it('leaves a room without a timer untouched', () => {
     const room = buildRoom()
     expect(expireTimerIfDue(room, 1_000_000)).toBe(room)
+  })
+})
+
+describe('extending the round timer', () => {
+  it('adds time to the end and to the total, keeping the start', () => {
+    const running = expectOk(startTimer(buildRoom(), 'p1', 60, 0))
+    const extended = expectOk(extendTimer(running, 'p1', 60, 20_000))
+    expect(extended.timer).toEqual({ durationMs: 120_000, endsAt: 120_000 })
+  })
+
+  it('refuses anyone but the facilitator, and a room without a timer', () => {
+    const room = addParticipant(buildRoom(), 'Bia', 'p2', 2000)
+    const running = expectOk(startTimer(room, 'p1', 60, 0))
+    expect(extendTimer(running, 'p2', 60, 0)).toEqual({ ok: false, error: 'FORBIDDEN' })
+    expect(extendTimer(room, 'p1', 60, 0)).toEqual({ ok: false, error: 'INVALID_PHASE' })
+  })
+
+  it('restarts from now when the timer already ran out but was not swept yet', () => {
+    const running = expectOk(startTimer(buildRoom(), 'p1', 60, 0))
+    const extended = expectOk(extendTimer(running, 'p1', 60, 90_000))
+    expect(extended.timer?.endsAt).toBe(150_000)
+  })
+
+  it('keeps the whole timer under the ceiling and rejects bad amounts', () => {
+    const running = expectOk(startTimer(buildRoom(), 'p1', 1790, 0))
+    expect(extendTimer(running, 'p1', 10, 0).ok).toBe(true)
+    expect(extendTimer(running, 'p1', 11, 0)).toEqual({ ok: false, error: 'INVALID_PAYLOAD' })
+    expect(extendTimer(running, 'p1', 0, 0)).toEqual({ ok: false, error: 'INVALID_PAYLOAD' })
+    expect(extendTimer(running, 'p1', 1.5, 0)).toEqual({ ok: false, error: 'INVALID_PAYLOAD' })
   })
 })
 

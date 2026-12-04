@@ -82,6 +82,7 @@ interface RoomStore {
   reveal: () => Promise<void>
   reset: () => Promise<void>
   startTimer: (seconds: number) => Promise<void>
+  extendTimer: (seconds: number) => Promise<void>
   stopTimer: () => Promise<void>
   transferFacilitator: (participantId: string) => Promise<void>
   removeParticipant: (participantId: string) => Promise<void>
@@ -294,6 +295,7 @@ export const useRoomStore = create<RoomStore>((set, get) => {
     reveal: () => act(() => socket.emitWithAck('round:reveal')),
     reset: () => act(() => socket.emitWithAck('round:reset')),
     startTimer: (seconds) => act(() => socket.emitWithAck('timer:start', { seconds })),
+    extendTimer: (seconds) => act(() => socket.emitWithAck('timer:extend', { seconds })),
     stopTimer: () => act(() => socket.emitWithAck('timer:stop')),
     transferFacilitator: (participantId) =>
       act(() => socket.emitWithAck('facilitator:transfer', { participantId })),
