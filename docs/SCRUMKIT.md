@@ -68,7 +68,7 @@ Anti-goals (a failure even if it works):
 | Show who has no card or no pick yet | Desirable | S | Helps the PO decide when to advance. Counts only, never anonymous authorship. |
 | Per-stage timer | Later | S | One timer is enough at first. |
 | Hide others' cards while writing, reveal on advance | Later | M | The team wants them visible. A possible room option. |
-| Group or merge cards | Later | L | The ritual does not group. |
+| Group or merge cards | **Delivered** | L | Moved up from Later: on the free canvas, dropping a card on another creates a group (a topic), with live cursors and drags and a local zoom and pan. The rules are in the PRD (items 4a to 4d). |
 | Configurable columns | **Delivered** | M | Moved up from Later: the facilitator defines 1 to 6 columns from a template, with live drafts and a name that can be shown or hidden later. The rules are in the PRD ("Retrospective room"). |
 | Action items | Later | M | Nothing is marked today. |
 | Points voting on cards | Later | M | The "want to talk" pick already does this job. |
@@ -259,7 +259,7 @@ The v0.1.0 of the poker stays **without a tag and without a release** until the 
 | **2. Retro in memory** | Two columns, cards, per-card anonymity with the integration test, edit and delete, stages, "want to talk" pick, timer, i18n in both languages. | M to L |
 | **3. Teams, rotation and persistence** | Team with invite and admin links (hashed secrets), the pure rotation draw, `node:sqlite` repository, Docker volume, waiting room, rotating the invite link. | M to L |
 | **4. Song and export** | Pasted link with allowlist and the song card, Markdown export. | S |
-| **Later** | Embedded YouTube, per-stage timer, hiding cards while writing, grouping, action items, card history, a roster of names for the rotation, a retro demo on Pages. | |
+| **Later** | Embedded YouTube, per-stage timer, hiding cards while writing, action items, card history, a roster of names for the rotation, a retro demo on Pages. | |
 
 Total estimate for steps 1 to 4: two to three weeks of solo work. Each step is a small PR with green CI (the `check` check), merged by the maintainer.
 
