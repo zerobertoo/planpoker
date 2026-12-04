@@ -21,18 +21,3 @@ export function findExtremeCards(
   if (lowest === undefined || highest === undefined || lowest === highest) return null
   return { lowest, highest }
 }
-
-export function initialsOf(name: string): string {
-  const words = name.trim().split(/\s+/).filter(Boolean)
-  const letters = words.slice(0, 2).map((word) => Array.from(word)[0] ?? '')
-  return letters.join('').toUpperCase()
-}
-
-const AVATAR_COLORS = ['mint', 'peach', 'lilac', 'olive', 'blue', 'rose'] as const
-export type AvatarColor = (typeof AVATAR_COLORS)[number]
-
-export function avatarColorOf(participantId: string): AvatarColor {
-  let hash = 0
-  for (const character of participantId) hash = (hash * 31 + character.charCodeAt(0)) >>> 0
-  return AVATAR_COLORS[hash % AVATAR_COLORS.length] ?? 'mint'
-}
