@@ -11,7 +11,7 @@
   },
   "dependencies": {
     "@dicebear/collection": "^9.4.2",
-    "@dicebear/core": "^9.4.3",
+    "@dicebear/core": "^11.1.0",
     "@number-flow/react": "^0.6.2",
     "@phosphor-icons/react": "^2.1.10",
     "@sprintkit/shared": "workspace:*",
