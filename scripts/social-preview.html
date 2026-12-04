@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>PlanPoker social preview</title>
+    <style>
+      @font-face {
+        font-family: 'DM Sans';
+        src: url('../apps/web/public/fonts/dm-sans.woff2') format('woff2');
+        font-weight: 400 600;
+      }
+      @font-face {
+        font-family: 'DM Serif Display';
+        src: url('../apps/web/public/fonts/dm-serif-display.woff2') format('woff2');
+      }
+      @font-face {
+        font-family: 'DM Mono';
+        src: url('../apps/web/public/fonts/dm-mono-500.woff2') format('woff2');
+        font-weight: 500;
+      }
+
+      :root {
+        --primary: #2f6f5e;
+        --background: #f4f6f2;
+        --surface: #fdfefb;
+        --foreground: #1a2b20;
+        --muted-foreground: #5f685e;
+        --border: #cfd6c9;
+        --table: #d3e5d1;
+        --table-ring: #b4d1b6;
+        --olive: #66723a;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        width: 1280px;
+        height: 640px;
+        background: var(--background);
+        color: var(--foreground);
+        font-family: 'DM Sans', sans-serif;
+        overflow: hidden;
+      }
+
+      /* 80px of safe area on every side, matching the 40pt border of GitHub's template. */
+      main {
+        position: absolute;
+        inset: 80px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+      }
+
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 28px;
+      }
+
+      .brand svg {
+        width: 124px;
+        height: 124px;
+      }
+
+      .brand span {
+        font-family: 'DM Serif Display', serif;
+        font-size: 128px;
+        line-height: 1;
+      }
+
+      h1 {
+        margin: 36px 0 0;
+        font-size: 40px;
+        font-weight: 500;
+        line-height: 1.2;
+      }
+
+      p {
+        margin: 12px 0 0;
+        font-size: 28px;
+        color: var(--muted-foreground);
+      }
+
+      .deck {
+        display: flex;
+        gap: 18px;
+        margin-top: 44px;
+      }
+
+      .card {
+        width: 70px;
+        height: 96px;
+        display: grid;
+        place-items: center;
+        border: 2px solid var(--border);
+        border-radius: 12px;
+        background: var(--surface);
+        font-family: 'DM Serif Display', serif;
+        font-size: 44px;
+        box-shadow: 0 4px 12px rgb(26 43 32 / 0.08);
+      }
+
+      .card.picked {
+        background: var(--primary);
+        border-color: var(--primary);
+        color: #fbfcf8;
+        transform: translateY(-10px);
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <div class="brand">
+        <svg viewBox="0 0 64 64" aria-hidden="true">
+          <defs>
+            <mask id="cut" maskUnits="userSpaceOnUse" x="0" y="0" width="64" height="64">
+              <rect width="64" height="64" fill="#fff" />
+              <rect x="9.5" y="13" width="28" height="40" rx="6" transform="rotate(-12 23.5 33)" fill="#000" stroke="#000" stroke-width="5" stroke-linejoin="round" />
+            </mask>
+          </defs>
+          <g mask="url(#cut)">
+            <rect x="27.5" y="11" width="28" height="40" rx="6" transform="rotate(12 41.5 31)" fill="var(--olive)" />
+          </g>
+          <rect x="9.5" y="13" width="28" height="40" rx="6" transform="rotate(-12 23.5 33)" fill="var(--primary)" />
+        </svg>
+        <span>PlanPoker</span>
+      </div>
+      <h1>Open source planning poker for development teams</h1>
+      <p>Create a room, share the link and estimate in real time.</p>
+      <div class="deck" aria-hidden="true">
+        <div class="card">1</div>
+        <div class="card">2</div>
+        <div class="card">3</div>
+        <div class="card picked">5</div>
+        <div class="card">8</div>
+        <div class="card">13</div>
+      </div>
+    </main>
+  </body>
+</html>
