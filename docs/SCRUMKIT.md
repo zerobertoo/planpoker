@@ -73,7 +73,7 @@ Anti-goals (a failure even if it works):
 | Action items | **Delivered** | M | Moved up from Later, after the team's Jira retro board: a table of problem, action, owner and done, under the board. *(my calls)* Anyone in the room adds, edits, assigns and ticks an item; only its creator or the facilitator deletes it. The owner must be in the room and is shown with the avatar. Items are in every stage, up to 30 of 280 characters per field, and go in the Markdown export as a checklist. The creator never leaves the server, only a `mine` flag. |
 | Points voting on cards | Later | M | The "want to talk" pick already does this job. |
 | Speaking order draw | Later | S | There is no order in the ritual. |
-| Embedded YouTube player, click to load | Later | M | See section 5. |
+| Embedded YouTube player, click to load | **Delivered** | M | Moved up from Later (#41). The facilitator plays and pauses for everyone, each person keeps their own volume (30% by default), and someone who joins late catches up to the room's position. It was hidden for a while; it is back on after a three-browser check of play, pause and a late joiner, with no console errors. Spotify stays an external link. |
 
 ## 4. Architecture
 
@@ -259,7 +259,7 @@ The v0.1.0 of the poker stays **without a tag and without a release** until the 
 | **2. Retro in memory** | Two columns, cards, per-card anonymity with the integration test, edit and delete, stages, "want to talk" pick, timer, i18n in both languages. | M to L |
 | **3. Teams, rotation and persistence** | Team with invite and admin links (hashed secrets), the pure rotation draw, `node:sqlite` repository, Docker volume, waiting room, rotating the invite link. | M to L |
 | **4. Song and export** | Pasted link with allowlist and the song card, Markdown export. | S |
-| **Later** | Embedded YouTube, per-stage timer, hiding cards while writing, action items, card history, a roster of names for the rotation, a retro demo on Pages. | |
+| **Later** | Per-stage timer, hiding cards while writing, card history, a roster of names for the rotation, a retro demo on Pages. | |
 
 Total estimate for steps 1 to 4: two to three weeks of solo work. Each step is a small PR with green CI (the `check` check), merged by the maintainer.
 
