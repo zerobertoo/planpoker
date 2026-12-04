@@ -1,31 +1,40 @@
-import { Languages } from 'lucide-react'
 import { useCopy, useLanguage } from '../../hooks/use-copy.ts'
-import { LANGUAGE_NAMES, LANGUAGES } from '../../lib/i18n/language.ts'
+import { LANGUAGES, type Language } from '../../lib/i18n/language.ts'
 import { useLanguageStore } from '../../stores/language-store.ts'
 
+const SHORT_LABELS: Record<Language, string> = { en: 'EN', 'pt-BR': 'PT' }
+const FULL_NAMES: Record<Language, string> = { en: 'English', 'pt-BR': 'Português' }
+
+// Two languages fit in a segmented control, which stays in the page's own style and needs no native dropdown.
 export function LanguageSwitcher() {
   const copy = useCopy()
   const language = useLanguage()
   const setLanguage = useLanguageStore((state) => state.setLanguage)
 
   return (
-    <label className="relative inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-md border border-border-strong bg-surface px-3 text-[0.8125rem] font-medium hover:bg-accent focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-primary">
-      <Languages className="size-4" aria-hidden="true" />
-      <span className="sr-only">{copy.language.label}</span>
-      <select
-        className="cursor-pointer appearance-none bg-transparent pr-1 outline-none"
-        value={language}
-        onChange={(event) => {
-          const next = LANGUAGES.find((candidate) => candidate === event.target.value)
-          if (next) setLanguage(next)
-        }}
-      >
-        {LANGUAGES.map((option) => (
-          <option key={option} value={option} lang={option}>
-            {LANGUAGE_NAMES[option]}
-          </option>
-        ))}
-      </select>
-    </label>
+    <fieldset className="m-0 inline-flex min-w-0 gap-1 rounded-md border border-border-strong bg-surface p-1">
+      <legend className="sr-only">{copy.language.label}</legend>
+      {LANGUAGES.map((option) => {
+        const selected = option === language
+        return (
+          <button
+            key={option}
+            type="button"
+            lang={option}
+            aria-pressed={selected}
+            aria-label={FULL_NAMES[option]}
+            title={FULL_NAMES[option]}
+            onClick={() => setLanguage(option)}
+            className={`min-h-9 min-w-11 cursor-pointer rounded-sm px-2 font-mono text-xs transition-colors ${
+              selected
+                ? 'bg-primary font-medium text-primary-foreground'
+                : 'text-foreground hover:bg-accent'
+            }`}
+          >
+            {SHORT_LABELS[option]}
+          </button>
+        )
+      })}
+    </fieldset>
   )
 }
