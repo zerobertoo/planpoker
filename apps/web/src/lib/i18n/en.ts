@@ -146,7 +146,8 @@ export const en = {
       readOnlyHint: 'Only the facilitator arranges the board.',
       cursorsOn: 'Cursors on',
       cursorsOff: 'Cursors off',
-      cursorsBlockedByArranging: 'Cursors stay off while everyone can arrange',
+      cursorsRevealDraggers:
+        'While everyone can arrange, a cursor next to a moving card shows who is moving it',
       hideCursors: 'Hide other cursors',
       showCursors: 'Show other cursors',
       camera: {

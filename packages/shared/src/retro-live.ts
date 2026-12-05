@@ -20,15 +20,15 @@ export interface RetroLiveFrame {
 }
 
 /**
- * Cursors only exist while discussing (no drafts or new cards then, so a cursor can never line up
- * with an authoring event) and never while everyone may arrange (they would attribute the drags).
+ * Cursors only exist while discussing: no drafts or new cards then, so a cursor can never line up
+ * with an authoring event. They start switched off, because with everyone arranging a cursor moving
+ * together with a card would point at whoever drags it; the facilitator can turn them on.
  */
 export function areCursorsActive(room: {
   cursorsEnabled: boolean
   stage: 'writing' | 'discussing'
-  arrangeMode: 'facilitator' | 'everyone'
 }): boolean {
-  return room.cursorsEnabled && room.stage === 'discussing' && room.arrangeMode !== 'everyone'
+  return room.cursorsEnabled && room.stage === 'discussing'
 }
 
 export function retroLiveItemKey(item: RetroLiveItem): string {

@@ -1,4 +1,4 @@
-// Two real browsers on the retro canvas: the facilitator resizes a note and the guest sees it.
+// Two real browsers on the retro canvas: the host resizes a note and the guest sees it.
 // Usage: node e2e/retro-resize.mjs <baseUrl> [screenshotDir]
 import { mkdirSync } from 'node:fs'
 import { chromium } from 'playwright'
@@ -64,8 +64,8 @@ try {
   const seenByGuest = await noteBox(guest)
   check('the guest sees the same enlarged note', seenByGuest.width > before.width + 40)
   check(
-    'the guest gets no resize handle while only the facilitator arranges',
-    (await guest.getByRole('button', { name: /Resize card/ }).count()) === 0,
+    'the guest gets a resize handle too, because everyone arranges by default',
+    (await guest.getByRole('button', { name: /Resize card/ }).count()) > 0,
   )
   if (screenshotDir) await guest.screenshot({ path: `${screenshotDir}/after-guest.png` })
 } catch (error) {

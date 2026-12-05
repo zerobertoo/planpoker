@@ -80,15 +80,18 @@ describe('resizeRetroCard', () => {
     })
   })
 
-  it('refuses anyone else while only the facilitator arranges', () => {
-    expect(
-      resizeRetroCard(buildRoomWithCard(), 'p2', { cardId: 'c1', width: 0.4, height: 0.4 }),
-    ).toEqual({ ok: false, error: 'FORBIDDEN' })
+  it('refuses anyone else once the facilitator restricts arranging to themselves', () => {
+    const restricted = asRetro(
+      expectOk(setRetroArrangeMode(buildRoomWithCard(), 'p1', 'facilitator')),
+    )
+    expect(resizeRetroCard(restricted, 'p2', { cardId: 'c1', width: 0.4, height: 0.4 })).toEqual({
+      ok: false,
+      error: 'FORBIDDEN',
+    })
   })
 
-  it('lets everyone resize once the facilitator allows it, whoever wrote the card', () => {
-    const open = asRetro(expectOk(setRetroArrangeMode(buildRoomWithCard(), 'p1', 'everyone')))
-    expectOk(resizeRetroCard(open, 'p3', { cardId: 'c1', width: 0.4, height: 0.4 }))
+  it('lets everyone resize by default, whoever wrote the card', () => {
+    expectOk(resizeRetroCard(buildRoomWithCard(), 'p3', { cardId: 'c1', width: 0.4, height: 0.4 }))
   })
 
   it('rejects an unknown card and numbers that are not numbers', () => {

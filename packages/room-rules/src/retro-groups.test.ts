@@ -252,21 +252,21 @@ describe('title and position', () => {
 })
 
 describe('who may group', () => {
-  it('only the facilitator while arrangeMode is facilitator', () => {
-    const room = withCards(buildRetro(), ['c1', 'c2'])
-    expect(
-      setRetroGroupMembership(room, 'p2', {
-        cardId: 'c1',
-        target: { kind: 'card', cardId: 'c2', newGroupId: 'g1' },
-      }),
-    ).toEqual({ ok: false, error: 'FORBIDDEN' })
-    const open = asRetro(expectOk(setRetroArrangeMode(room, 'p1', 'everyone')))
+  it('everyone by default, only the facilitator once arranging is restricted', () => {
+    const open = withCards(buildRetro(), ['c1', 'c2'])
     expect(
       setRetroGroupMembership(open, 'p2', {
         cardId: 'c1',
         target: { kind: 'card', cardId: 'c2', newGroupId: 'g1' },
       }).ok,
     ).toBe(true)
+    const room = asRetro(expectOk(setRetroArrangeMode(open, 'p1', 'facilitator')))
+    expect(
+      setRetroGroupMembership(room, 'p2', {
+        cardId: 'c1',
+        target: { kind: 'card', cardId: 'c2', newGroupId: 'g1' },
+      }),
+    ).toEqual({ ok: false, error: 'FORBIDDEN' })
     const grouped = groupTwo(room)
     for (const attempt of [
       renameRetroGroup(grouped, 'p2', { groupId: 'g1', title: 'a' }),

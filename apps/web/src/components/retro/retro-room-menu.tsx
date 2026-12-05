@@ -113,12 +113,13 @@ export function RetroRoomMenu({
             type="button"
             role="switch"
             aria-checked={cursorsEnabled}
-            disabled={arrangeMode === 'everyone'}
             title={
-              arrangeMode === 'everyone' ? copy.retro.canvas.cursorsBlockedByArranging : undefined
+              cursorsEnabled && arrangeMode === 'everyone'
+                ? copy.retro.canvas.cursorsRevealDraggers
+                : undefined
             }
             onClick={onToggleCursors}
-            className={`${ITEM_CLASSES} disabled:cursor-not-allowed disabled:opacity-60`}
+            className={ITEM_CLASSES}
           >
             <MousePointer2 className="size-4 shrink-0" aria-hidden="true" />
             <StableLabel

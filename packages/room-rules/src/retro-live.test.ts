@@ -28,47 +28,52 @@ function discussing(room: RetroRoom): RetroRoom {
 }
 
 describe('cursors in a retro room', () => {
-  it('start enabled but are only active while discussing', () => {
+  it('start switched off, because everyone arranges and a cursor would point at the dragger', () => {
     const room = buildRetro()
-    expect(room.cursorsEnabled).toBe(true)
-    expect(cursorsActive(room)).toBe(false)
-    expect(cursorsActive(discussing(room))).toBe(true)
+    expect(room.cursorsEnabled).toBe(false)
+    expect(cursorsActive(discussing(room))).toBe(false)
   })
 
-  it('can be switched off by the facilitator only', () => {
-    const room = discussing(buildRetro())
-    expect(setRetroCursorsEnabled(room, 'p2', false)).toEqual({ ok: false, error: 'FORBIDDEN' })
-    const off = expectOk(setRetroCursorsEnabled(room, 'p1', false)) as RetroRoom
-    expect(cursorsActive(off)).toBe(false)
+  it('are switched on by the facilitator only, and only count while discussing', () => {
+    const room = buildRetro()
+    expect(setRetroCursorsEnabled(room, 'p2', true)).toEqual({ ok: false, error: 'FORBIDDEN' })
+    const on = expectOk(setRetroCursorsEnabled(room, 'p1', true)) as RetroRoom
+    expect(cursorsActive(on)).toBe(false)
+    expect(cursorsActive(discussing(on))).toBe(true)
   })
 
-  it('are forced off when everyone may arrange, and refuse to come back on in that mode', () => {
-    const room = discussing(buildRetro())
-    const everyone = expectOk(setRetroArrangeMode(room, 'p1', 'everyone')) as RetroRoom
-    expect(everyone.cursorsEnabled).toBe(false)
-    expect(cursorsActive(everyone)).toBe(false)
-    expect(setRetroCursorsEnabled(everyone, 'p1', true)).toEqual({
-      ok: false,
-      error: 'INVALID_PAYLOAD',
-    })
+  it('can be switched off again', () => {
+    const on = expectOk(setRetroCursorsEnabled(buildRetro(), 'p1', true)) as RetroRoom
+    const off = expectOk(setRetroCursorsEnabled(on, 'p1', false)) as RetroRoom
+    expect(cursorsActive(discussing(off))).toBe(false)
+  })
+
+  it('stay as they are when the facilitator changes who may arrange', () => {
+    const on = expectOk(setRetroCursorsEnabled(buildRetro(), 'p1', true)) as RetroRoom
+    const onlyFacilitator = expectOk(setRetroArrangeMode(on, 'p1', 'facilitator')) as RetroRoom
+    expect(onlyFacilitator.cursorsEnabled).toBe(true)
+    const everyone = expectOk(setRetroArrangeMode(onlyFacilitator, 'p1', 'everyone')) as RetroRoom
+    expect(everyone.cursorsEnabled).toBe(true)
   })
 
   it('are shown in the view so the switch reflects the room', () => {
     const view = toRoomView(buildRetro(), 'p2', 2000)
-    expect(view.kind === 'retro' && view.cursorsEnabled).toBe(true)
+    expect(view.kind === 'retro' && view.cursorsEnabled).toBe(false)
   })
 })
 
 describe('mayRelayLiveDrag', () => {
-  it('lets the facilitator drag and refuses everyone else by default', () => {
+  it('lets everyone drag by default, but never a stranger', () => {
     const room = buildRetro()
+    expect(room.arrangeMode).toBe('everyone')
     expect(mayRelayLiveDrag(room, 'p1')).toBe(true)
-    expect(mayRelayLiveDrag(room, 'p2')).toBe(false)
-  })
-
-  it('lets everyone drag once the facilitator allows it, but never a stranger', () => {
-    const room = expectOk(setRetroArrangeMode(buildRetro(), 'p1', 'everyone')) as RetroRoom
     expect(mayRelayLiveDrag(room, 'p2')).toBe(true)
     expect(mayRelayLiveDrag(room, 'stranger')).toBe(false)
+  })
+
+  it('leaves dragging to the facilitator once the room is restricted', () => {
+    const room = expectOk(setRetroArrangeMode(buildRetro(), 'p1', 'facilitator')) as RetroRoom
+    expect(mayRelayLiveDrag(room, 'p1')).toBe(true)
+    expect(mayRelayLiveDrag(room, 'p2')).toBe(false)
   })
 })

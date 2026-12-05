@@ -110,17 +110,17 @@ describe('resizing a card on the retro board', () => {
     )
   })
 
-  it('refuses a participant until the facilitator lets everyone arrange', async () => {
+  it('lets a participant resize by default, and refuses them once the facilitator restricts it', async () => {
     const { ana, bia } = await retroWithTwoPeople()
     const cardId = await biaWritesACard(bia)
     expect(
-      await bia.socket.emitWithAck('retro:card:resize', { cardId, width: 0.4, height: 0.4 }),
-    ).toEqual({ ok: false, error: 'FORBIDDEN' })
-    await ana.socket.emitWithAck('retro:arrange:set', { mode: 'everyone' })
-    await vi.waitFor(() => expect(bia.retro?.arrangeMode).toBe('everyone'))
-    expect(
       (await bia.socket.emitWithAck('retro:card:resize', { cardId, width: 0.4, height: 0.4 })).ok,
     ).toBe(true)
+    await ana.socket.emitWithAck('retro:arrange:set', { mode: 'facilitator' })
+    await vi.waitFor(() => expect(bia.retro?.arrangeMode).toBe('facilitator'))
+    expect(
+      await bia.socket.emitWithAck('retro:card:resize', { cardId, width: 0.3, height: 0.3 }),
+    ).toEqual({ ok: false, error: 'FORBIDDEN' })
   })
 
   it('rejects malformed payloads', async () => {

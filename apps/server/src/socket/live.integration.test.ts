@@ -73,8 +73,15 @@ async function retroWithTwoPeople() {
 }
 
 async function startDiscussion(ana: Client, bia: Client) {
+  await ana.socket.emitWithAck('retro:cursors:set', { enabled: true })
   await ana.socket.emitWithAck('retro:stage:set', { stage: 'discussing' })
   await vi.waitFor(() => expect(bia.retro?.stage).toBe('discussing'))
+  await vi.waitFor(() => expect(bia.retro?.cursorsEnabled).toBe(true))
+}
+
+async function onlyFacilitatorArranges(ana: Client, bia: Client) {
+  await ana.socket.emitWithAck('retro:arrange:set', { mode: 'facilitator' })
+  await vi.waitFor(() => expect(bia.retro?.arrangeMode).toBe('facilitator'))
 }
 
 const settle = () => new Promise((resolve) => setTimeout(resolve, 150))
@@ -99,8 +106,10 @@ describe('live cursors', () => {
     expect(bia.cursors).toHaveLength(0)
   })
 
-  it('ignores cursors while people are still writing', async () => {
+  it('ignores cursors while people are still writing, even when they are switched on', async () => {
     const { ana, bia } = await retroWithTwoPeople()
+    await ana.socket.emitWithAck('retro:cursors:set', { enabled: true })
+    await vi.waitFor(() => expect(bia.retro?.cursorsEnabled).toBe(true))
     bia.socket.emit('retro:cursor', { x: 0.5, y: 1 })
     await settle()
     expect(ana.cursors).toHaveLength(0)
@@ -133,16 +142,23 @@ describe('live cursors', () => {
     await vi.waitFor(() => expect(ana.frames.at(-1)?.cursors).toEqual([]))
   })
 
-  it('keeps cursors off while everyone may arrange', async () => {
+  it('start switched off in a new room, where everyone arranges', async () => {
     const { ana, bia } = await retroWithTwoPeople()
-    await startDiscussion(ana, bia)
-    await ana.socket.emitWithAck('retro:arrange:set', { mode: 'everyone' })
-    await vi.waitFor(() => expect(bia.retro?.cursorsEnabled).toBe(false))
-    const back = await ana.socket.emitWithAck('retro:cursors:set', { enabled: true })
-    expect(back).toEqual({ ok: false, error: 'INVALID_PAYLOAD' })
+    expect(bia.retro?.arrangeMode).toBe('everyone')
+    expect(bia.retro?.cursorsEnabled).toBe(false)
+    await ana.socket.emitWithAck('retro:stage:set', { stage: 'discussing' })
+    await vi.waitFor(() => expect(bia.retro?.stage).toBe('discussing'))
     bia.socket.emit('retro:cursor', { x: 0.5, y: 1 })
     await settle()
     expect(ana.cursors).toHaveLength(0)
+  })
+
+  it('can be switched on by the facilitator while everyone arranges', async () => {
+    const { ana, bia } = await retroWithTwoPeople()
+    await startDiscussion(ana, bia)
+    expect(bia.retro?.arrangeMode).toBe('everyone')
+    bia.socket.emit('retro:cursor', { x: 0.5, y: 1 })
+    await vi.waitFor(() => expect(ana.cursors.length).toBeGreaterThan(0))
   })
 
   it('clamps a cursor to the canvas', async () => {
@@ -172,6 +188,7 @@ describe('live drags', () => {
 
   it('ignores a drag from someone who may not arrange', async () => {
     const { ana, bia } = await retroWithTwoPeople()
+    await onlyFacilitatorArranges(ana, bia)
     const column = bia.retro?.columns[0]?.id ?? ''
     await bia.socket.emitWithAck('retro:card:add', { column, text: 'mine', anonymous: true })
     await vi.waitFor(() => expect(bia.retro?.cards).toHaveLength(1))
@@ -273,6 +290,7 @@ describe('closing the gaps the review found', () => {
 
   it('lets only someone who may arrange end a live drag', async () => {
     const { ana, bia } = await retroWithTwoPeople()
+    await onlyFacilitatorArranges(ana, bia)
     const column = bia.retro?.columns[0]?.id ?? ''
     await bia.socket.emitWithAck('retro:card:add', { column, text: 'x', anonymous: true })
     await vi.waitFor(() => expect(bia.retro?.cards).toHaveLength(1))
