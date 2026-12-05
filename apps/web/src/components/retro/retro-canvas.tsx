@@ -13,7 +13,7 @@ import {
   type RetroLiveItem,
   type RetroStickerKind,
 } from '@sprintkit/shared'
-import { GripVertical } from 'lucide-react'
+import { GripVertical, MoveDiagonal2 } from 'lucide-react'
 import { useReducedMotion } from 'motion/react'
 import { type KeyboardEvent, type PointerEvent, useEffect, useId, useRef, useState } from 'react'
 import { useCanvasCamera } from '../../hooks/use-canvas-camera.ts'
@@ -545,7 +545,7 @@ export function RetroCanvas({
             <div
               key={card.id}
               data-live-key={`card:${card.id}`}
-              className={`absolute focus-within:z-30 ${holding ? 'z-30' : 'z-10'} ${
+              className={`group/card absolute focus-within:z-30 ${holding ? 'z-30' : 'z-10'} ${
                 holding || inCarriedGroup
                   ? ''
                   : 'motion-safe:transition-[left,top] motion-safe:duration-150'
@@ -599,8 +599,10 @@ export function RetroCanvas({
                     setResizing(null)
                   }}
                   onKeyDown={(event) => handleResizeKey(event, card)}
-                  className="absolute -right-2 -bottom-2 z-20 size-5 cursor-nwse-resize touch-none rounded-full border border-border-strong bg-surface shadow-small-card"
-                />
+                  className="absolute -right-2 -bottom-2 z-20 inline-flex size-6 cursor-nwse-resize touch-none items-center justify-center rounded-full border border-border-strong bg-surface text-muted-foreground opacity-0 shadow-small-card transition-opacity focus-visible:opacity-100 group-hover/card:opacity-100 pointer-coarse:opacity-100"
+                >
+                  <MoveDiagonal2 className="size-3.5" aria-hidden="true" />
+                </button>
               )}
               {isPartner && (
                 <p className="absolute -bottom-5 left-0 font-mono text-xs text-primary">
