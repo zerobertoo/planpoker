@@ -39,23 +39,35 @@ try {
   await note.waitFor({ timeout: 10_000 })
 
   const bar = note.locator('fieldset')
-  check('the reaction bar is hidden until the pointer is over the note', (await bar.evaluate((el) => getComputedStyle(el).opacity)) === '0')
+  check(
+    'the reaction bar is hidden until the pointer is over the note',
+    (await bar.evaluate((el) => getComputedStyle(el).opacity)) === '0',
+  )
 
   await note.hover()
   await host.waitForTimeout(300)
-  check('the reaction bar shows on hover', (await bar.evaluate((el) => getComputedStyle(el).opacity)) === '1')
+  check(
+    'the reaction bar shows on hover',
+    (await bar.evaluate((el) => getComputedStyle(el).opacity)) === '1',
+  )
   if (screenshotDir) await host.screenshot({ path: `${screenshotDir}/reactions-hover.png` })
 
   const first = bar.locator('button').first()
   await first.click()
   await host.waitForTimeout(400)
   check('my reaction is marked as pressed', (await first.getAttribute('aria-pressed')) === 'true')
-  check('the note face shows the reaction count', (await note.textContent())?.includes('1') === true)
+  check(
+    'the note face shows the reaction count',
+    (await note.textContent())?.includes('1') === true,
+  )
 
   await guest.getByRole('button', { name: /canvas/i }).click()
   const guestNote = guest.locator('[data-live-key^="card:"]').first()
   await guestNote.waitFor({ timeout: 10_000 })
-  check('the guest sees the reaction on the note face', (await guestNote.textContent())?.includes('1') === true)
+  check(
+    'the guest sees the reaction on the note face',
+    (await guestNote.textContent())?.includes('1') === true,
+  )
   check(
     'the guest reaction is not pressed, only the host one is',
     (await guestNote.locator('fieldset button').first().getAttribute('aria-pressed')) === 'false',
@@ -65,7 +77,10 @@ try {
   await note.hover()
   await first.click()
   await host.waitForTimeout(400)
-  check('clicking again takes the reaction back', (await first.getAttribute('aria-pressed')) === 'false')
+  check(
+    'clicking again takes the reaction back',
+    (await first.getAttribute('aria-pressed')) === 'false',
+  )
 } catch (error) {
   console.log(`FAIL unexpected: ${error.message.split('\n')[0]}`)
   failures.push('unexpected')
