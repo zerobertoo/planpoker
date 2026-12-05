@@ -103,19 +103,29 @@ describe('moveRetroCard', () => {
     expectOk(moveRetroCard(discussing, 'p1', { cardId: 'c1', x: 1, y: 1 }))
   })
 
-  it('refuses anyone else while only the facilitator arranges', () => {
-    const room = withCard(buildRetro(), 'c1', 'good', 'p2')
+  it('refuses anyone else once the facilitator restricts arranging to themselves', () => {
+    const room = asRetro(
+      expectOk(
+        setRetroArrangeMode(withCard(buildRetro(), 'c1', 'good', 'p2'), 'p1', 'facilitator'),
+      ),
+    )
     expect(moveRetroCard(room, 'p2', { cardId: 'c1', x: 1, y: 1 })).toEqual({
       ok: false,
       error: 'FORBIDDEN',
     })
   })
 
-  it('lets everyone arrange once the facilitator allows it, whoever wrote the card', () => {
-    const room = asRetro(
-      expectOk(setRetroArrangeMode(withCard(buildRetro(), 'c1', 'good', 'p2'), 'p1', 'everyone')),
-    )
+  it('lets everyone arrange by default, whoever wrote the card', () => {
+    const room = withCard(buildRetro(), 'c1', 'good', 'p2')
     expectOk(moveRetroCard(room, 'p3', { cardId: 'c1', x: 1, y: 1 }))
+  })
+
+  it('still refuses someone who is not in the room', () => {
+    const room = withCard(buildRetro(), 'c1', 'good', 'p2')
+    expect(moveRetroCard(room, 'stranger', { cardId: 'c1', x: 1, y: 1 })).toEqual({
+      ok: false,
+      error: 'FORBIDDEN',
+    })
   })
 
   it('rejects an unknown card and numbers that are not numbers', () => {
@@ -142,17 +152,17 @@ describe('moveRetroCard', () => {
 })
 
 describe('setRetroArrangeMode', () => {
-  it('starts with only the facilitator arranging', () => {
-    expect(viewOf(buildRetro()).arrangeMode).toBe('facilitator')
+  it('starts with everyone arranging', () => {
+    expect(viewOf(buildRetro()).arrangeMode).toBe('everyone')
   })
 
   it('is the facilitator’s to change', () => {
-    expect(setRetroArrangeMode(buildRetro(), 'p2', 'everyone')).toEqual({
+    expect(setRetroArrangeMode(buildRetro(), 'p2', 'facilitator')).toEqual({
       ok: false,
       error: 'FORBIDDEN',
     })
-    const changed = asRetro(expectOk(setRetroArrangeMode(buildRetro(), 'p1', 'everyone')))
-    expect(viewOf(changed).arrangeMode).toBe('everyone')
+    const changed = asRetro(expectOk(setRetroArrangeMode(buildRetro(), 'p1', 'facilitator')))
+    expect(viewOf(changed).arrangeMode).toBe('facilitator')
   })
 
   it('refuses a mode that does not exist', () => {

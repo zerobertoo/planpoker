@@ -118,9 +118,11 @@ describe('grouping cards on the retro canvas', () => {
     })
   })
 
-  it('refuses a participant while only the facilitator arranges', async () => {
+  it('lets a participant group by default, and refuses them once the facilitator restricts it', async () => {
     const { ana, bia } = await retroWithTwoPeople()
     const [first, second] = await biaWritesTwoCards(bia)
+    await ana.socket.emitWithAck('retro:arrange:set', { mode: 'facilitator' })
+    await vi.waitFor(() => expect(bia.retro?.arrangeMode).toBe('facilitator'))
     expect(
       await bia.socket.emitWithAck('retro:card:group', {
         cardId: first,

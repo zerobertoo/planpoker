@@ -98,18 +98,23 @@ describe('arranging the retro board', () => {
     })
   })
 
-  it('refuses a participant while only the facilitator arranges, and lets them once allowed', async () => {
+  it('lets a participant arrange by default, and refuses them once the facilitator restricts it', async () => {
     const { ana, bia } = await retroWithTwoPeople()
     const cardId = await biaWritesACard(bia)
+    expect(bia.retro?.arrangeMode).toBe('everyone')
+    expect((await bia.socket.emitWithAck('retro:card:move', { cardId, x: 1, y: 1 })).ok).toBe(true)
+
+    expect((await bia.socket.emitWithAck('retro:arrange:set', { mode: 'facilitator' })).ok).toBe(
+      false,
+    )
+    expect((await ana.socket.emitWithAck('retro:arrange:set', { mode: 'facilitator' })).ok).toBe(
+      true,
+    )
+    await vi.waitFor(() => expect(bia.retro?.arrangeMode).toBe('facilitator'))
     expect(await bia.socket.emitWithAck('retro:card:move', { cardId, x: 1, y: 1 })).toEqual({
       ok: false,
       error: 'FORBIDDEN',
     })
-
-    expect((await bia.socket.emitWithAck('retro:arrange:set', { mode: 'everyone' })).ok).toBe(false)
-    expect((await ana.socket.emitWithAck('retro:arrange:set', { mode: 'everyone' })).ok).toBe(true)
-    await vi.waitFor(() => expect(bia.retro?.arrangeMode).toBe('everyone'))
-    expect((await bia.socket.emitWithAck('retro:card:move', { cardId, x: 1, y: 1 })).ok).toBe(true)
   })
 
   it('rejects malformed payloads', async () => {

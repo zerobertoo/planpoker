@@ -95,8 +95,8 @@ export function createRetroRoom(input: CreateRetroRoomInput): RetroRoom {
     actionItems: [],
     drafts: {},
     throwsEnabled: true,
-    arrangeMode: 'facilitator',
-    cursorsEnabled: true,
+    arrangeMode: 'everyone',
+    cursorsEnabled: false,
     song: null,
     picks: {},
   }
@@ -741,9 +741,7 @@ export function setRetroArrangeMode(
   if (room.kind !== 'retro') return failure('WRONG_MODE')
   if (participantId !== room.facilitatorId) return failure('FORBIDDEN')
   if (!RETRO_ARRANGE_MODES.includes(mode)) return failure('INVALID_PAYLOAD')
-  // Cursors show who is where, so next to drags by anyone they would attribute those drags.
-  const cursorsEnabled = mode === 'everyone' ? false : room.cursorsEnabled
-  return { ok: true, value: { ...room, arrangeMode: mode, cursorsEnabled } }
+  return { ok: true, value: { ...room, arrangeMode: mode } }
 }
 
 export function setRetroCursorsEnabled(
@@ -753,7 +751,6 @@ export function setRetroCursorsEnabled(
 ): RuleResult<Room> {
   if (room.kind !== 'retro') return failure('WRONG_MODE')
   if (participantId !== room.facilitatorId) return failure('FORBIDDEN')
-  if (enabled && room.arrangeMode === 'everyone') return failure('INVALID_PAYLOAD')
   return { ok: true, value: { ...room, cursorsEnabled: enabled } }
 }
 

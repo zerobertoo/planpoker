@@ -149,7 +149,8 @@ export const ptBR: Copy = {
       readOnlyHint: 'Só quem facilita arruma o quadro.',
       cursorsOn: 'Cursores ligados',
       cursorsOff: 'Cursores desligados',
-      cursorsBlockedByArranging: 'Os cursores ficam desligados enquanto todos podem arrumar',
+      cursorsRevealDraggers:
+        'Enquanto todos podem arrumar, um cursor ao lado de um card em movimento mostra quem o move',
       hideCursors: 'Esconder os outros cursores',
       showCursors: 'Mostrar os outros cursores',
       camera: {

@@ -18,6 +18,7 @@ The project is named SprintKit: planning poker is its first module, and a sprint
 - Retro timer panel with a progress ring, a "+1 min" for the facilitator and an end chime that each person can mute.
 - Song of the retro plays in the page for YouTube, in sync for everyone, with a personal volume.
 - Retro canvas notes can be resized by whoever may arrange (drag the corner handle, or use the arrow keys), and everybody sees the new size.
+- On the retro canvas everyone can arrange by default, like on a shared whiteboard; the facilitator can restrict it to themselves. Live cursors now start switched off, and the facilitator can switch them on even while everyone arranges.
 - Reaction bar under each canvas note, shown on hover or focus, with the most used reactions on the note face.
 
 - Rooms with a facilitator, a connected-participants list and hidden votes until the reveal.
