@@ -1,8 +1,10 @@
-import type { RetroCardView } from '@sprintkit/shared'
+import { RETRO_STICKER_KINDS, type RetroCardView, type RetroStickerKind } from '@sprintkit/shared'
 import { useCallback, useRef, useState } from 'react'
 import { useCopy } from '../../hooks/use-copy.ts'
 import { useDismissOnOutside } from '../../hooks/use-dismiss-on-outside.ts'
+import { topReactions } from '../../lib/retro-reactions.ts'
 import { RetroCard } from './retro-card.tsx'
+import { StickerIcon } from './sticker-icons.tsx'
 
 type RetroCardActions = Omit<Parameters<typeof RetroCard>[0], 'card'>
 
@@ -24,10 +26,12 @@ export function RetroStickyNote({ card, columnIndex, ...actions }: RetroStickyNo
   const [open, setOpen] = useState(false)
   const close = useCallback(() => setOpen(false), [])
   useDismissOnOutside(open, close, rootRef)
-  const stickerTotal = card.stickers.reduce((total, sticker) => total + sticker.count, 0)
+  const { shown, hidden } = topReactions(card.stickers, 3)
+  const isMine = (kind: RetroStickerKind) =>
+    card.stickers.find((entry) => entry.kind === kind)?.mine
 
   return (
-    <div ref={rootRef} className="relative size-full">
+    <div ref={rootRef} className="group/note relative size-full">
       <button
         type="button"
         aria-expanded={open}
@@ -42,9 +46,37 @@ export function RetroStickyNote({ card, columnIndex, ...actions }: RetroStickyNo
         </span>
         <span className="flex items-center justify-between gap-1 font-mono text-xs">
           <span className="truncate">{card.authorName ?? copy.retro.noAuthor}</span>
-          {stickerTotal > 0 && <span aria-hidden="true">+{stickerTotal}</span>}
+          {shown.length > 0 && (
+            <span aria-hidden="true" className="flex shrink-0 items-center gap-1">
+              {shown.map(({ kind, count }) => (
+                <span key={kind} className="inline-flex items-center gap-0.5">
+                  <StickerIcon kind={kind} className="size-3.5" />
+                  {count}
+                </span>
+              ))}
+              {hidden > 0 && <span>+{hidden}</span>}
+            </span>
+          )}
         </span>
       </button>
+      <fieldset className="absolute top-full left-0 z-20 m-0 mt-1 flex w-max max-w-[16rem] flex-wrap gap-0.5 rounded-2xl border border-border bg-surface p-0.5 opacity-0 shadow-small-card transition-opacity focus-within:opacity-100 group-hover/note:opacity-100">
+        <legend className="sr-only">{copy.retro.stickers}</legend>
+        {RETRO_STICKER_KINDS.map((kind) => (
+          <button
+            key={kind}
+            type="button"
+            aria-pressed={isMine(kind) ?? false}
+            aria-label={copy.retro.stickerNames[kind]}
+            title={copy.retro.stickerNames[kind]}
+            onClick={() => actions.onSetSticker(card.id, kind, !isMine(kind))}
+            className={`inline-flex size-7 cursor-pointer items-center justify-center rounded-full hover:bg-accent motion-safe:transition-transform motion-safe:hover:scale-125 ${
+              isMine(kind) ? 'bg-accent text-primary' : ''
+            }`}
+          >
+            <StickerIcon kind={kind} className="size-4" />
+          </button>
+        ))}
+      </fieldset>
       {open && (
         <ul className="absolute top-0 left-0 z-40 m-0 w-72 max-w-[80vw] p-0">
           <RetroCard card={card} {...actions} />
