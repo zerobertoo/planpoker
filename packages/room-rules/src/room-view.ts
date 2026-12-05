@@ -84,6 +84,8 @@ function toRetroRoomView(room: RetroRoom, viewerId: string, now: number): RetroR
       picked: viewerPicks.has(card.id),
       x: card.x,
       y: card.y,
+      width: card.width,
+      height: card.height,
       groupId: card.groupId,
       stickers: RETRO_STICKER_KINDS.flatMap((kind) => {
         const pasted = card.stickers.filter((sticker) => sticker.kind === kind)

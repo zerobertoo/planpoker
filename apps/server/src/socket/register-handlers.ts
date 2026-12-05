@@ -30,6 +30,7 @@ import {
   renameRetroColumn,
   renameRetroGroup,
   resetRound,
+  resizeRetroCard,
   resolveRetroThrow,
   revealRound,
   setRetroArrangeMode,
@@ -80,6 +81,7 @@ import {
   removeRetroColumnPayloadSchema,
   renameRetroColumnPayloadSchema,
   renameRetroGroupPayloadSchema,
+  resizeRetroCardPayloadSchema,
   retroCursorPayloadSchema,
   retroDragEndPayloadSchema,
   retroDragPayloadSchema,
@@ -699,6 +701,18 @@ export function registerSocketHandlers(dependencies: SocketDependencies): void {
           if (!parsed.success) return fail('INVALID_PAYLOAD')
           return applyRule(socket, (room, participantId) =>
             moveRetroCard(room, participantId, parsed.data),
+          )
+        }),
+      ),
+    )
+    socket.on('retro:card:resize', (payload, ack) =>
+      respond(
+        ack,
+        throttled(async () => {
+          const parsed = resizeRetroCardPayloadSchema.safeParse(payload)
+          if (!parsed.success) return fail('INVALID_PAYLOAD')
+          return applyRule(socket, (room, participantId) =>
+            resizeRetroCard(room, participantId, parsed.data),
           )
         }),
       ),

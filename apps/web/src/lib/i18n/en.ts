@@ -139,6 +139,8 @@ export const en = {
       dropped: (text: string) => `Dropped: ${text}`,
       cancelled: 'Move cancelled',
       handle: (text: string) => `Move card: ${text}`,
+      resizeHandle: (text: string) => `Resize card: ${text}`,
+      resized: (text: string) => `Resized: ${text}`,
       everyoneArranges: 'Everyone can arrange',
       onlyFacilitatorArranges: 'Only the facilitator arranges',
       readOnlyHint: 'Only the facilitator arranges the board.',

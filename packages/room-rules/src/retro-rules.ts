@@ -1,5 +1,8 @@
 import {
   areCursorsActive,
+  CANVAS_CARD_HEIGHT,
+  CANVAS_CARD_WIDTH,
+  clampCardSize,
   clampGroupToCanvas,
   clampToCanvas,
   layoutGroup,
@@ -428,6 +431,8 @@ export function addRetroCard(
       room.cards,
       room.columns.findIndex(({ id }) => id === input.column),
     ),
+    width: CANVAS_CARD_WIDTH,
+    height: CANVAS_CARD_HEIGHT,
     groupId: null,
     stickers: [],
   }
@@ -704,6 +709,27 @@ export function moveRetroCard(
         card.id === input.cardId ? { ...card, ...position, groupId: null } : card,
       ),
     }),
+  }
+}
+
+export function resizeRetroCard(
+  room: Room,
+  participantId: string,
+  input: { cardId: string; width: number; height: number },
+): RuleResult<Room> {
+  if (room.kind !== 'retro') return failure('WRONG_MODE')
+  if (!mayArrange(room, participantId)) return failure('FORBIDDEN')
+  if (!Number.isFinite(input.width) || !Number.isFinite(input.height)) {
+    return failure('INVALID_PAYLOAD')
+  }
+  if (!room.cards.some(({ id }) => id === input.cardId)) return failure('INVALID_PAYLOAD')
+  const size = clampCardSize(input)
+  return {
+    ok: true,
+    value: {
+      ...room,
+      cards: room.cards.map((card) => (card.id === input.cardId ? { ...card, ...size } : card)),
+    },
   }
 }
 

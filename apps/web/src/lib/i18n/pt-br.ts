@@ -142,6 +142,8 @@ export const ptBR: Copy = {
       dropped: (text: string) => `Soltou: ${text}`,
       cancelled: 'Movimento cancelado',
       handle: (text: string) => `Mover card: ${text}`,
+      resizeHandle: (text: string) => `Redimensionar card: ${text}`,
+      resized: (text: string) => `Redimensionado: ${text}`,
       everyoneArranges: 'Todos podem arrumar',
       onlyFacilitatorArranges: 'Só quem facilita arruma',
       readOnlyHint: 'Só quem facilita arruma o quadro.',

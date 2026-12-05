@@ -28,6 +28,7 @@ import {
   moveByKey,
   worldSize,
 } from '../../lib/retro-canvas-geometry.ts'
+import { resizeByKey, resizeFromHandle } from '../../lib/retro-card-resize.ts'
 import { RetroCanvasGroup } from './retro-canvas-group.tsx'
 import { RetroCanvasToolbar } from './retro-canvas-toolbar.tsx'
 import { RetroCard } from './retro-card.tsx'
@@ -46,6 +47,7 @@ interface RetroCanvasProps {
   canArrange: boolean
   canModerate: boolean
   onMove: (cardId: string, x: number, y: number) => void
+  onResize: (cardId: string, width: number, height: number) => void
   onGroupCard: (cardId: string, target: GroupRetroCardPayload['target']) => void
   onRenameGroup: (groupId: string, title: string) => void
   onMoveGroup: (groupId: string, x: number, y: number) => void
@@ -95,6 +97,7 @@ export function RetroCanvas({
   canArrange,
   canModerate,
   onMove,
+  onResize,
   onGroupCard,
   onRenameGroup,
   onMoveGroup,
@@ -111,6 +114,12 @@ export function RetroCanvas({
   const [carrying, setCarrying] = useState<Carrying | null>(null)
   const [keyboardCarrying, setKeyboardCarrying] = useState<Carrying | null>(null)
   const [carryingGroup, setCarryingGroup] = useState<CarryingGroup | null>(null)
+  const [resizing, setResizing] = useState<{
+    cardId: string
+    width: number
+    height: number
+  } | null>(null)
+  const resizeRef = useRef<{ startX: number; startY: number; card: RetroCardView } | null>(null)
   const [announcement, setAnnouncement] = useState('')
   const [hideCursors, setHideCursors] = useState(false)
   const reducedMotion = useReducedMotion() ?? false
@@ -252,6 +261,50 @@ export function RetroCanvas({
     setCarrying(null)
     if (!drag || !dropped) return
     settleCard(card, dropped)
+  }
+
+  function sizeOf(card: RetroCardView): { width: number; height: number } {
+    return resizing?.cardId === card.id ? resizing : card
+  }
+
+  function startResize(event: PointerEvent<HTMLButtonElement>, card: RetroCardView) {
+    if (!canArrange || event.button !== 0) return
+    event.stopPropagation()
+    event.currentTarget.setPointerCapture(event.pointerId)
+    resizeRef.current = { startX: event.clientX, startY: event.clientY, card }
+    setResizing({ cardId: card.id, width: card.width, height: card.height })
+  }
+
+  function continueResize(event: PointerEvent<HTMLButtonElement>) {
+    const active = resizeRef.current
+    if (!active) return
+    const next = resizeFromHandle(
+      active.card,
+      { dx: event.clientX - active.startX, dy: event.clientY - active.startY },
+      unit * camera.cameraRef.current.scale,
+      laneCount,
+    )
+    setResizing({ cardId: active.card.id, ...next })
+  }
+
+  function endResize() {
+    const active = resizeRef.current
+    const final = resizing
+    resizeRef.current = null
+    setResizing(null)
+    if (!active || !final) return
+    if (final.width === active.card.width && final.height === active.card.height) return
+    onResize(active.card.id, final.width, final.height)
+    setAnnouncement(copy.retro.canvas.resized(active.card.text))
+  }
+
+  function handleResizeKey(event: KeyboardEvent<HTMLButtonElement>, card: RetroCardView) {
+    if (!canArrange) return
+    const next = resizeByKey(card, event.key, event.shiftKey, laneCount)
+    if (!next) return
+    event.preventDefault()
+    onResize(card.id, next.width, next.height)
+    setAnnouncement(copy.retro.canvas.resized(card.text))
   }
 
   function handleKey(event: KeyboardEvent<HTMLButtonElement>, card: RetroCardView) {
@@ -484,6 +537,7 @@ export function RetroCanvas({
         ))}
         {cards.map((card) => {
           const place = positionOf(card)
+          const size = sizeOf(card)
           const holding = carrying?.cardId === card.id || keyboardCarrying?.cardId === card.id
           const inCarriedGroup = groupOffset?.groupId === card.groupId && card.groupId !== null
           const isPartner = dropTarget?.kind === 'card' && dropTarget.cardId === card.id
@@ -499,8 +553,8 @@ export function RetroCanvas({
               style={{
                 left: place.x * unit,
                 top: place.y * unit,
-                width: CANVAS_CARD_WIDTH * unit,
-                height: CANVAS_CARD_HEIGHT * unit,
+                width: size.width * unit,
+                height: size.height * unit,
               }}
             >
               {canArrange && (
@@ -532,6 +586,22 @@ export function RetroCanvas({
                 onSetVisibility={onSetVisibility}
                 onSetSticker={onSetSticker}
               />
+              {canArrange && (
+                <button
+                  type="button"
+                  aria-label={copy.retro.canvas.resizeHandle(card.text)}
+                  title={copy.retro.canvas.resizeHandle(card.text)}
+                  onPointerDown={(event) => startResize(event, card)}
+                  onPointerMove={continueResize}
+                  onPointerUp={endResize}
+                  onPointerCancel={() => {
+                    resizeRef.current = null
+                    setResizing(null)
+                  }}
+                  onKeyDown={(event) => handleResizeKey(event, card)}
+                  className="absolute -right-2 -bottom-2 z-20 size-5 cursor-nwse-resize touch-none rounded-full border border-border-strong bg-surface shadow-small-card"
+                />
+              )}
               {isPartner && (
                 <p className="absolute -bottom-5 left-0 font-mono text-xs text-primary">
                   {copy.retro.canvas.group.dropHint}

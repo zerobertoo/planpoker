@@ -67,6 +67,7 @@ interface RoomStore {
   setRetroSong: (song: SetRetroSongPayload) => Promise<void>
   setRetroSongPlayback: (playing: boolean, positionMs: number) => Promise<void>
   moveRetroCard: (cardId: string, x: number, y: number) => Promise<void>
+  resizeRetroCard: (cardId: string, width: number, height: number) => Promise<void>
   groupRetroCard: (cardId: string, target: GroupRetroCardPayload['target']) => Promise<void>
   addRetroActionItem: (item: AddRetroActionItemPayload) => Promise<void>
   updateRetroActionItem: (item: UpdateRetroActionItemPayload) => Promise<void>
@@ -249,6 +250,8 @@ export const useRoomStore = create<RoomStore>((set, get) => {
     setRetroSong: (song) => act(() => socket.emitWithAck('retro:song:set', song)),
     moveRetroCard: (cardId, x, y) =>
       act(() => socket.emitWithAck('retro:card:move', { cardId, x, y })),
+    resizeRetroCard: (cardId, width, height) =>
+      act(() => socket.emitWithAck('retro:card:resize', { cardId, width, height })),
     groupRetroCard: (cardId, target) =>
       act(() => socket.emitWithAck('retro:card:group', { cardId, target })),
     addRetroActionItem: (item) => act(() => socket.emitWithAck('retro:action:add', item)),

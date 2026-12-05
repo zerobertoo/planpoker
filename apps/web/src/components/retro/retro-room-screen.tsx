@@ -69,6 +69,7 @@ export function RetroRoomScreen({ view }: { view: RetroRoomView }) {
   const updateRetroActionItem = useRoomStore((state) => state.updateRetroActionItem)
   const deleteRetroActionItem = useRoomStore((state) => state.deleteRetroActionItem)
   const moveRetroCard = useRoomStore((state) => state.moveRetroCard)
+  const resizeRetroCard = useRoomStore((state) => state.resizeRetroCard)
   const groupRetroCard = useRoomStore((state) => state.groupRetroCard)
   const renameRetroGroup = useRoomStore((state) => state.renameRetroGroup)
   const moveRetroGroup = useRoomStore((state) => state.moveRetroGroup)
@@ -311,6 +312,7 @@ export function RetroRoomScreen({ view }: { view: RetroRoomView }) {
             canArrange={isFacilitator || view.arrangeMode === 'everyone'}
             canModerate={isFacilitator}
             onMove={(cardId, x, y) => void moveRetroCard(cardId, x, y)}
+            onResize={(cardId, width, height) => void resizeRetroCard(cardId, width, height)}
             onGroupCard={(cardId, target) => void groupRetroCard(cardId, target)}
             onRenameGroup={(groupId, title) => void renameRetroGroup(groupId, title)}
             onMoveGroup={(groupId, x, y) => void moveRetroGroup(groupId, x, y)}
