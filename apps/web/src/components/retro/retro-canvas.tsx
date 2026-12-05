@@ -31,7 +31,6 @@ import {
 import { resizeByKey, resizeFromHandle } from '../../lib/retro-card-resize.ts'
 import { RetroCanvasGroup } from './retro-canvas-group.tsx'
 import { RetroCanvasToolbar } from './retro-canvas-toolbar.tsx'
-import { RetroCard } from './retro-card.tsx'
 import { RetroLiveLayer } from './retro-live-layer.tsx'
 import { RetroStickyNote } from './retro-sticky-note.tsx'
 
@@ -150,7 +149,7 @@ export function RetroCanvas({
     contentBounds: contentBoundsInPixels,
     reducedMotion,
   })
-  const scale = camera.cameraRef.current.scale
+  const _scale = camera.cameraRef.current.scale
 
   function contentBoundsInPixels() {
     const boxes = [
@@ -545,11 +544,17 @@ export function RetroCanvas({
             <div
               key={card.id}
               data-live-key={`card:${card.id}`}
-              className={`group/card absolute focus-within:z-30 ${holding ? 'z-30' : 'z-10'} ${
-                holding || inCarriedGroup
-                  ? ''
-                  : 'motion-safe:transition-[left,top] motion-safe:duration-150'
-              } ${isPartner ? 'rounded-md outline-2 outline-primary outline-dashed' : ''}`}
+              className={`note-in group/card absolute rounded-sm focus-within:z-30 ${
+                holding ? 'z-30' : 'z-10'
+              } ${
+                holding
+                  ? 'shadow-card motion-safe:-rotate-1 motion-safe:scale-[1.04] motion-safe:transition-[transform,box-shadow] motion-safe:duration-150'
+                  : inCarriedGroup
+                    ? ''
+                    : 'motion-safe:transition-[left,top,transform,box-shadow] motion-safe:duration-200 motion-safe:ease-out'
+              } ${resizing?.cardId === card.id ? 'ring-2 ring-primary/50 ring-offset-2 ring-offset-transparent' : ''} ${
+                isPartner ? 'outline-2 outline-primary outline-dashed' : ''
+              }`}
               style={{
                 left: place.x * unit,
                 top: place.y * unit,

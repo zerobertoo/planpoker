@@ -621,8 +621,9 @@ describe('retro room view', () => {
 
     for (const viewerId of ['p1', 'p2']) {
       const view = toRoomView(room, viewerId, 9000)
-      const anonymousCard = view.kind === 'retro' && view.cards.find(({ id }) => id === 'secret')
-      expect(anonymousCard && anonymousCard.authorName).toBeNull()
+      const anonymousCard =
+        view.kind === 'retro' ? view.cards.find(({ id }) => id === 'secret') : undefined
+      expect(anonymousCard?.authorName).toBeNull()
 
       const serialized = JSON.stringify(view)
       expect(serialized).not.toContain('authorId')

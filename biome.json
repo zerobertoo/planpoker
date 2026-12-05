@@ -9,6 +9,7 @@
       "!reference",
       "!.claude",
       "!.impeccable",
+      "!graphify-out",
       "!**/*.md"
     ]
   },

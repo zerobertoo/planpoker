@@ -39,17 +39,15 @@ try {
   await note.waitFor({ timeout: 10_000 })
 
   const bar = note.locator('fieldset')
+  const barOpacity = () => bar.evaluate((el) => getComputedStyle(el.parentElement).opacity)
   check(
     'the reaction bar is hidden until the pointer is over the note',
-    (await bar.evaluate((el) => getComputedStyle(el).opacity)) === '0',
+    (await barOpacity()) === '0',
   )
 
   await note.hover()
   await host.waitForTimeout(300)
-  check(
-    'the reaction bar shows on hover',
-    (await bar.evaluate((el) => getComputedStyle(el).opacity)) === '1',
-  )
+  check('the reaction bar shows on hover', (await barOpacity()) === '1')
   if (screenshotDir) await host.screenshot({ path: `${screenshotDir}/reactions-hover.png` })
 
   const first = bar.locator('button').first()
