@@ -31,7 +31,6 @@ import {
 import { resizeByKey, resizeFromHandle } from '../../lib/retro-card-resize.ts'
 import { RetroCanvasGroup } from './retro-canvas-group.tsx'
 import { RetroCanvasToolbar } from './retro-canvas-toolbar.tsx'
-import { RetroCard } from './retro-card.tsx'
 import { RetroLiveLayer } from './retro-live-layer.tsx'
 import { RetroStickyNote } from './retro-sticky-note.tsx'
 
@@ -150,7 +149,7 @@ export function RetroCanvas({
     contentBounds: contentBoundsInPixels,
     reducedMotion,
   })
-  const scale = camera.cameraRef.current.scale
+  const _scale = camera.cameraRef.current.scale
 
   function contentBoundsInPixels() {
     const boxes = [
