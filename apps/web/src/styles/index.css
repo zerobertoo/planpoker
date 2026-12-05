@@ -171,6 +171,17 @@
   .pulse-dot {
     animation: status-pulse 2s infinite;
   }
+
+  .note-in {
+    animation: note-in 220ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+}
+
+@keyframes note-in {
+  from {
+    opacity: 0;
+    scale: 0.92;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

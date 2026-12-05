@@ -545,11 +545,17 @@ export function RetroCanvas({
             <div
               key={card.id}
               data-live-key={`card:${card.id}`}
-              className={`group/card absolute focus-within:z-30 ${holding ? 'z-30' : 'z-10'} ${
-                holding || inCarriedGroup
-                  ? ''
-                  : 'motion-safe:transition-[left,top] motion-safe:duration-150'
-              } ${isPartner ? 'rounded-md outline-2 outline-primary outline-dashed' : ''}`}
+              className={`note-in group/card absolute rounded-sm focus-within:z-30 ${
+                holding ? 'z-30' : 'z-10'
+              } ${
+                holding
+                  ? 'shadow-card motion-safe:-rotate-1 motion-safe:scale-[1.04] motion-safe:transition-[transform,box-shadow] motion-safe:duration-150'
+                  : inCarriedGroup
+                    ? ''
+                    : 'motion-safe:transition-[left,top,transform,box-shadow] motion-safe:duration-200 motion-safe:ease-out'
+              } ${resizing?.cardId === card.id ? 'ring-2 ring-primary/50 ring-offset-2 ring-offset-transparent' : ''} ${
+                isPartner ? 'outline-2 outline-primary outline-dashed' : ''
+              }`}
               style={{
                 left: place.x * unit,
                 top: place.y * unit,
